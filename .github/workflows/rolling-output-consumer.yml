@@ -1,5 +1,6 @@
 name: Rolling output consumer experiment
 
+# Repeat the same matrix once on a fresh standard runner to check host variability.
 on:
   push:
     branches: [agent/rolling-output-consumer-linux-2026-11-29]
