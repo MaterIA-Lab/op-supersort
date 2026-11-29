@@ -6,11 +6,11 @@ _Last updated: 2026-11-29._
 
 ## Where we are
 
-One byte per position makes the full stable sort of overlapping
-32-element windows 1.495–1.617× as fast on the four registered fresh
-inputs. Both series of real flight durations exceeded 1.50× against
-the strongest measured reference on a single Ryzen 7 5800X thread.
-[Measured results](runs/2026-11-29-rolling-slot-state/README.md)
+The one-byte order representation retained the advantage after adding
+a first consumer. On the Ryzen the fused score and full index output
+ran 1.495–1.581× as fast at 16 MiB on fresh random keys. Two Linux
+VMs reproduced a smaller gain, 1.228–1.272×, for the same task.
+[Consumer and portability results](runs/2026-11-29-rolling-output-consumer/README.md)
 
 Using one tag for nearby equal keys despite intervening exceptions
 missed 1.30×. With 32 and 128 MiB of repeated-key records, sorting
@@ -41,6 +41,13 @@ times as trimming each field individually.
 [Direct-span decision](runs/2026-11-24-key-correction-decision/README.md) · [Wide-key experiment](runs/2026-11-24-varying-bit-argsort/README.md)
 
 ## What works so far
+
+**Scoring a window while writing the sorted indices.** On the two
+flight replays the compact sort and a separate scan took 1.864–1.902
+ms. The same sort with the score computed during output took
+0.999–1.019 ms and ran 1.607–1.636× as fast as the strongest reference
+that wrote both outputs. These comparisons are on the Ryzen.
+[Flight replay](runs/2026-11-29-rolling-output-consumer/README.md#flight-duration-replays)
 
 **Reusing the short position of the departing sample.** Store the
 order of 32 active samples in 32 bytes. Give the arriving sample
@@ -74,6 +81,8 @@ The caveats matter:
 **Assembling disjoint archive batches.** With real batch sizes and synthetic record payloads, remapping was at least 1.5× faster than copying into a new output in seven of eight cases. With an already-resident buffer, remapping cleared 1.5× in the two cases where nearly every page lined up. This measures assembly of two already-ordered ranges. [Measured results](runs/2026-11-12-gharchive-disjoint-merge/summary.md)
 
 ## What does not work
+
+- **Generalizing the Ryzen's reported gain to the tested Linux hosts.** All six primary comparisons per Linux runner missed 1.30×. The sort by itself reached 1.216–1.281× across the two VMs. The operating system, processor, virtualization and compiler also differ from the Ryzen run. [Cross-host timings](runs/2026-11-29-rolling-output-consumer/README.md#primary-comparisons)
 
 - **Extending the same byte-slot layout to width 64.** The larger
   state spans two registers. It reached 1.175–1.359× on uniform keys
@@ -110,7 +119,7 @@ The caveats matter:
 
 ## What comes next
 
-- Check the width-32 header on a second AVX2 CPU and in a consumer that needs all ranks of each window. [Header and stated contract](prototypes/humans/rolling-slot-argsort/README.md)
+- Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Keep index-only incremental updates with vector blends as references for full rolling argsort. [Rolling argsort references](runs/2026-11-29-rolling-window-validation/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
 
@@ -119,10 +128,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-31 runs: 1 works, 3 promising, 19 failed, 6 diagnostic, 2 setup.
+32 runs: 1 works, 4 promising, 19 failed, 6 diagnostic, 2 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-11-29 23:02 | [Scoring the ordered window while writing its indices](runs/2026-11-29-rolling-output-consumer/) | 🟡 promising | Fused scoring reached 1.495–1.581× on the Ryzen and 1.228–1.272× on the two Linux runners on the primary synthetic inputs | Computing a rank-displacement score while emitting the indices reached 1.495–1.581× on the Ryzen at 16 MiB. Two Linux runners reproduced the direction of the gain at 1.228–1.272×. |
 | 2026-11-29 22:37 | [Updating the sorted window in one vector of cyclic slots](runs/2026-11-29-rolling-slot-state/) | ✅ works | 1.495–1.617× on four width-32 holdouts, including 1.517–1.617× on two real flight series | Keeping a 32-element window's order as bytes ran 1.495–1.617× as fast as the strongest reference on four fresh inputs. Both unseen segments of actual flight durations exceeded 1.50× and every output was checked. |
 | 2026-11-29 20:38 | [Shared-order rolling argsort against faster incremental updates](runs/2026-11-29-rolling-window-validation/) | ❌ failed | 0.835–0.876× on four primary comparisons at width 32 | Sorting shared keys once fell to 0.835–0.876× of the fastest reference on the four main 32-element comparisons. The new incremental reference shifts only indices using vector instructions and won all 16 comparisons. |
 | 2026-11-27 13:55 | [Reusing packed rank groups across sliding windows](runs/2026-11-27-rolling-rank-chunks/) | ❌ failed | 0.647–0.950× on primary inputs across two passes | Keeping already packed indices between adjacent windows was slower than packing them again, even though only one or two groups changed. The fastest cached variant ran at 0.647–0.950× the speed of the best reference on the main inputs. |

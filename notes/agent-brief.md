@@ -16,7 +16,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 | Line | Status | Evidence | Next step |
 |---|---|---|---|
-| Cyclic byte slots for stable rolling argsort (idea 15) | Meets the gate at width 32 on the registered host | 1.495–1.578× on two fresh uniform inputs, 1.517–1.617× on two disjoint BTS segments. One streaming build passed 4/4. 1,188 calls verified. Aligned public API repeated 1.588–1.637× on the real inputs. At width 64 the uniform range was 1.175–1.359× with 1/2 passes. | Owner notified directly. A reusable C++20 header is available. Use the absolute-index output contract when testing a second host. [Evidence](../runs/2026-11-29-rolling-slot-state/README.md) |
+| Rank displacement from the byte permutation (idea 15a) | Fused path passes on Ryzen at 16 MiB, below the gate on two Linux VMs | Fused Ryzen 1.495–1.581× uniform and 1.607–1.636× flights. EPYC VM 1.228–1.238×, Xeon VM 1.229–1.272× on uniform. Linux builds share one executable hash. 2,160 calls verified. | Retain fused index blend as a control and preserve the full output. [Results](../runs/2026-11-29-rolling-output-consumer/README.md) |
+| Cyclic byte slots for stable rolling argsort (idea 15) | Meets the gate at width 32 on the registered Ryzen host | 1.495–1.578× on two fresh uniform inputs, 1.517–1.617× on two disjoint BTS segments. One streaming build passed 4/4. 1,188 calls verified. Aligned public API repeated 1.588–1.637× on the real inputs. At width 64 the uniform range was 1.175–1.359× with 1/2 passes. | Owner notified directly. A reusable C++20 header is available. See idea 15a for the port to Linux and the first consumer. [Evidence](../runs/2026-11-29-rolling-slot-state/README.md) |
 | Filter a shared sorted union for rolling argsort (idea 14a) | Closed for the tested full-output contract | 0.835–0.876× at width 32 on two fresh uniform seeds and two flight duration segments, 0/4 passed. Index-only AVX2 blend led all 16 cells; 1,584 calls verified. | Keep index-only blend with cached and streaming stores as references. [Validation](../runs/2026-11-29-rolling-window-validation/README.md) |
 | Reuse packed rank groups in rolling argsort (idea 14) | Closed at widths 32 and 64 | Best variant 0.647–0.950× across four primary comparisons in each pass, with 0/8 passes for either variant. All 1,296 calls verified. | See idea 14a for the stronger incremental reference. [Results](../runs/2026-11-27-rolling-rank-chunks/README.md) |
 | Masks for repeated keys with exceptions (idea 13) | Closed for one sampled key in each fixed 64-row block | 1.004-1.086× at 32 and 128 MiB with 1/8 replacements and 0/4 gate passes for either sorter. The mask sorted 9.0-10.1% more tags than exact contiguous runs. A 1/4-replacement control reached 1.132-1.138×. All 540 calls verified. | Keep SIMD-detected equal runs as a reference. [Results and geometry](../runs/2026-11-24-exception-mask-sort/README.md) |
@@ -34,6 +35,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 | Patching vqsort phases for uint32 random keys | Closed (prior research) | E055–E072 all failed; best saved about 4.4 of 9.4 ms needed. | Do not retry. |
 
 ## Do not retry
+
+- **Treating a rank-displacement post-pass as equivalent to fusing the score.** On the Ryzen flight replays the two-pass ratio was 1.284–1.293× against the best two-pass reference. The byte dot product fused with output reached 1.607–1.636× against the best scorer. Linux missed the gate in all checked primary comparisons. [Consumer results](../runs/2026-11-29-rolling-output-consumer/README.md)
 
 - **Using the width-32 result as evidence for the same construction at width 64.** The two-vector streaming variant reached 1.175–1.359× on uniform keys and 1.213–1.226× on 16-key inputs. Width 64 has one uniform gate pass in two. [Controls](../runs/2026-11-29-rolling-slot-state/README.md#controls-and-limits)
 
@@ -68,6 +71,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 - **Single-phase replacements inside vqsort** for high-entropy uint32 keys, and **dispatching between known sorters**. See [prior research](prior-research.md) and [GOAL.md](../GOAL.md).
 
 ## Controls and references to beat
+
+- **Rolling argsort with a rank statistic.** Write the full stable permutation and every row's squared chronological displacement. Include absolute-index SIMD scores fused with the blend, and a separate SIMD scan after cached or streaming writes. Choose the fastest observed matched reference per case. [Protocol](../runs/2026-11-29-rolling-output-consumer/protocol.md)
 
 - **Width-32 rolling argsort.** The cyclic-byte streaming variant emits all stable absolute uint32 indices in approximately 1.0–1.1 ms for 131,072 windows on the measured Zen 3 thread. Race it and the previous index-only vector blend with appropriate store modes. The standalone header uses streaming with aligned output and cached stores otherwise. [Benchmark and header](../runs/2026-11-29-rolling-slot-state/README.md)
 
@@ -137,7 +142,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-31 runs: 1 works, 3 promising, 19 failed, 6 diagnostic, 2 setup.
+32 runs: 1 works, 4 promising, 19 failed, 6 diagnostic, 2 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -172,6 +177,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-11-27-rolling-rank-chunks](../runs/2026-11-27-rolling-rank-chunks/) | 2026-11-27 13:55 | failed | 14. Reuse packed rank groups across sliding windows | 0.647–0.950× on primary inputs across two passes | Fastest verified median across independent sorts, incremental sorted arrays and stateless extraction from a shared sorted union | cached packed rank groups for 32- and 64-element sliding windows | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-11-29-rolling-window-validation](../runs/2026-11-29-rolling-window-validation/) | 2026-11-29 20:38 | failed | 14a. Filter a shared sorted union for complete rolling argsorts | 0.835–0.876× on four primary comparisons at width 32 | Fastest median of ten verified references, including four index-only incremental variants | shared-order packing as a speedup for the registered rolling argsort | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-11-29-rolling-slot-state](../runs/2026-11-29-rolling-slot-state/) | 2026-11-29 22:37 | works | 15. Keep the sorted window as reusable byte-sized slots | 1.495–1.617× on four width-32 holdouts, including 1.517–1.617× on two real flight series | Fastest verified median of seven references, the index-only vector blend with streaming stores in every case | — | reusable width-32 AVX2 rolling argsort | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
+| [2026-11-29-rolling-output-consumer](../runs/2026-11-29-rolling-output-consumer/) | 2026-11-29 23:02 | promising | 15a. Compute rank displacement from the byte permutation during output | Fused scoring reached 1.495–1.581× on the Ryzen and 1.228–1.272× on the two Linux runners on the primary synthetic inputs | Fastest verified reference per task and input, including an incremental AVX2 implementation that scores each row as it writes it | — | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 
 Summaries, oldest first:
 
@@ -206,4 +212,5 @@ Summaries, oldest first:
 - **2026-11-27-rolling-rank-chunks** (failed): Keeping already packed indices between adjacent windows was slower than packing them again, even though only one or two groups changed. The fastest cached variant ran at 0.647–0.950× the speed of the best reference on the main inputs.
 - **2026-11-29-rolling-window-validation** (failed): Sorting shared keys once fell to 0.835–0.876× of the fastest reference on the four main 32-element comparisons. The new incremental reference shifts only indices using vector instructions and won all 16 comparisons.
 - **2026-11-29-rolling-slot-state** (works): Keeping a 32-element window's order as bytes ran 1.495–1.617× as fast as the strongest reference on four fresh inputs. Both unseen segments of actual flight durations exceeded 1.50× and every output was checked.
+- **2026-11-29-rolling-output-consumer** (promising): Computing a rank-displacement score while emitting the indices reached 1.495–1.581× on the Ryzen at 16 MiB. Two Linux runners reproduced the direction of the gain at 1.228–1.272×.
 <!-- RUNS:END -->

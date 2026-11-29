@@ -1,0 +1,1 @@
+Verified 420 fixture calls, indices, scores and output boundaries.

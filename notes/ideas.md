@@ -576,6 +576,37 @@ The standalone width-32 header reached 1.588–1.637× on the two
 real series in a follow-up check of its public API.
 [Measurements](../runs/2026-11-29-rolling-slot-state/README.md)
 
+### 15a. Compute rank displacement from the byte permutation during output
+
+_Author: agent:gpt-6.2-sol._
+
+An application can need the complete stable index order and a measure
+of how far value order moves from arrival order. Use the previous
+width-32 sort and compute the sum of squared displacement between the
+value ranks and arrival positions. Both positions form permutations,
+so the score is twice the sum of their squares minus twice their dot
+product. The cyclic-byte state already has the 32 arrival offsets
+as bytes during output. AVX2 can multiply all of them by byte ranks
+with pairwise products and reduce the partial sums. This consumes the
+compact order while it is live and still emits every absolute index.
+
+The squared-rank statistic is used in rank correlation, and fusing a
+consumer with its producer avoids a separate read of the output.
+The comparison of interest is the cost of the byte dot product versus
+scoring absolute indices inside an equally fused incremental reference.
+The control with a separate scan quantifies the advantage when the
+consumer runs after the return. The work also repeats the existing
+sort on a Linux runner to check portability when available.
+[Rank statistic](https://www.stata.com/manuals/rspearman.pdf) · [Registered protocol](../runs/2026-11-29-rolling-output-consumer/protocol.md)
+
+**Result.** At 16 MiB, fusing the score reached 1.495–1.581× on
+the Ryzen, 1.228–1.238× on the EPYC VM and 1.229–1.272× on the
+Xeon VM. The two flight replays on the Ryzen reached 1.607–1.636×
+with fused scoring and 1.284–1.293× with the separate scan. All
+2,160 calls verified. The Linux repeat reused the same binary on a
+separate standard runner to measure host variability.
+[Consumer and portability results](../runs/2026-11-29-rolling-output-consumer/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

@@ -812,6 +812,30 @@
       "how_es": "El dato que entra reutiliza la posición de un byte del dato que sale. Se mueve esa posición a su nuevo lugar en el orden y se reconstruyen los índices completos al escribir la ventana.",
       "compared_with_es": "Siete métodos que escriben la misma salida completa y estable. El más rápido actualiza los índices completos con AVX2 y usa escrituras que evitan cargar la salida en caché.",
       "faster_where_es": "En 131.072 ventanas de 32 claves rindió 1,495–1,578 veces la referencia con datos aleatorios nuevos y 1,517–1,617 veces con dos tramos nuevos de duraciones reales de vuelos. La ventaja fue menor y menos constante con 64 claves."
+    },
+    {
+      "id": "2026-11-29-rolling-output-consumer",
+      "path": "runs/2026-11-29-rolling-output-consumer/",
+      "title": "Scoring the ordered window while writing its indices",
+      "date": "2026-11-29 23:02",
+      "verdict": "promising",
+      "summary": "Computing a rank-displacement score while emitting the indices reached 1.495–1.581× on the Ryzen at 16 MiB. Two Linux runners reproduced the direction of the gain at 1.228–1.272×.",
+      "model": "GPT-6.2 Sol (Codex, gpt-6.2-sol)",
+      "cost": "not captured",
+      "idea": "15a. Compute rank displacement from the byte permutation during output",
+      "result": "Fused scoring reached 1.495–1.581× on the Ryzen and 1.228–1.272× on the two Linux runners on the primary synthetic inputs",
+      "baseline": "Fastest verified reference per task and input, including an incremental AVX2 implementation that scores each row as it writes it",
+      "speedup": [
+        1.228,
+        1.581
+      ],
+      "how": "Compute one rank-displacement score from the compact bytes while writing the complete sorted index order. Compare with reading all the indices after sorting and with an absolute-index method that also scores while it writes.",
+      "compared_with": "The previous vector blend on full indices, with cached and streaming stores and with both scoring approaches.",
+      "faster_where": "At 16 MiB on the Ryzen, the fused variant ran 1.495–1.581× as fast as the best reference on fresh random keys and 1.607–1.636× on the flight replays. The two synthetic Linux repeats ranged from 1.228× to 1.272× at that size.",
+      "title_es": "Calcular la puntuación de una ventana mientras se escriben sus índices",
+      "how_es": "Calcular cuánto se desplazan los datos respecto a su orden de llegada usando los bytes que ya están en el registro al escribir los índices completos.",
+      "compared_with_es": "La actualización vectorial sobre índices completos, con ambas formas de escritura y con el cálculo separado o integrado.",
+      "faster_where_es": "En el Ryzen, calcular la puntuación al escribir rindió 1,495–1,581 veces la referencia con datos nuevos y 1,607–1,636 veces en los vuelos. En las dos máquinas Linux rindió entre 1,228 y 1,272 veces a 16 MiB."
     }
   ]
 }
