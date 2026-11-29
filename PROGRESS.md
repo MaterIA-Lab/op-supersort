@@ -6,11 +6,11 @@ _Last updated: 2026-11-29._
 
 ## Where we are
 
-Sorting the data shared by overlapping windows once reached
-0.835–0.876× of a stronger incremental update on fresh random inputs
-and real flight durations at width 32. The new update was fastest
-in all 16 measured cases.
-[Rolling window validation](runs/2026-11-29-rolling-window-validation/README.md)
+One byte per position makes the full stable sort of overlapping
+32-element windows 1.495–1.617× as fast on the four registered fresh
+inputs. Both series of real flight durations exceeded 1.50× against
+the strongest measured reference on a single Ryzen 7 5800X thread.
+[Measured results](runs/2026-11-29-rolling-slot-state/README.md)
 
 Using one tag for nearby equal keys despite intervening exceptions
 missed 1.30×. With 32 and 128 MiB of repeated-key records, sorting
@@ -42,6 +42,13 @@ times as trimming each field individually.
 
 ## What works so far
 
+**Reusing the short position of the departing sample.** Store the
+order of 32 active samples in 32 bytes. Give the arriving sample
+the departing sample's slot, and restore absolute positions while
+writing each window. The standalone header reproduced a 1.588–1.637×
+gain on the two previously evaluated flight series, with aligned
+output. [Reusable C++ header](prototypes/humans/rolling-slot-argsort/README.md)
+
 **Updating the order of indices with vector instructions.** For
 windows of 32 keys, keeping the sorted indices and moving several at
 a time ran 1.799–1.897× as fast as the best older incremental update
@@ -67,6 +74,10 @@ The caveats matter:
 **Assembling disjoint archive batches.** With real batch sizes and synthetic record payloads, remapping was at least 1.5× faster than copying into a new output in seven of eight cases. With an already-resident buffer, remapping cleared 1.5× in the two cases where nearly every page lined up. This measures assembly of two already-ordered ranges. [Measured results](runs/2026-11-12-gharchive-disjoint-merge/summary.md)
 
 ## What does not work
+
+- **Extending the same byte-slot layout to width 64.** The larger
+  state spans two registers. It reached 1.175–1.359× on uniform keys
+  and cleared the target in one of two cases. [Width-64 controls](runs/2026-11-29-rolling-slot-state/README.md#controls-and-limits)
 
 - **Sorting the shared inputs to speed up full rolling argsort.** It beat the older incremental method on 32-element windows. The new index update took less time on all fresh synthetic and flight series. [Validation results](runs/2026-11-29-rolling-window-validation/README.md)
 
@@ -99,6 +110,7 @@ The caveats matter:
 
 ## What comes next
 
+- Check the width-32 header on a second AVX2 CPU and in a consumer that needs all ranks of each window. [Header and stated contract](prototypes/humans/rolling-slot-argsort/README.md)
 - Keep index-only incremental updates with vector blends as references for full rolling argsort. [Rolling argsort references](runs/2026-11-29-rolling-window-validation/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
 
@@ -107,10 +119,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-30 runs: 3 promising, 19 failed, 6 diagnostic, 2 setup.
+31 runs: 1 works, 3 promising, 19 failed, 6 diagnostic, 2 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-11-29 22:37 | [Updating the sorted window in one vector of cyclic slots](runs/2026-11-29-rolling-slot-state/) | ✅ works | 1.495–1.617× on four width-32 holdouts, including 1.517–1.617× on two real flight series | Keeping a 32-element window's order as bytes ran 1.495–1.617× as fast as the strongest reference on four fresh inputs. Both unseen segments of actual flight durations exceeded 1.50× and every output was checked. |
 | 2026-11-29 20:38 | [Shared-order rolling argsort against faster incremental updates](runs/2026-11-29-rolling-window-validation/) | ❌ failed | 0.835–0.876× on four primary comparisons at width 32 | Sorting shared keys once fell to 0.835–0.876× of the fastest reference on the four main 32-element comparisons. The new incremental reference shifts only indices using vector instructions and won all 16 comparisons. |
 | 2026-11-27 13:55 | [Reusing packed rank groups across sliding windows](runs/2026-11-27-rolling-rank-chunks/) | ❌ failed | 0.647–0.950× on primary inputs across two passes | Keeping already packed indices between adjacent windows was slower than packing them again, even though only one or two groups changed. The fastest cached variant ran at 0.647–0.950× the speed of the best reference on the main inputs. |
 | 2026-11-24 16:16 | [Sorting repeated keys together across exception gaps](runs/2026-11-24-exception-mask-sort/) | ❌ failed | 1.004-1.086× on four primary comparisons | A mask grouped nearby equal keys despite interruptions, but the fixed blocks produced more tags than exact runs on the four main inputs. The full sort reached 1.004-1.086× against the run-based reference. |

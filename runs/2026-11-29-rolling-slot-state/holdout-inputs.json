@@ -1,0 +1,19 @@
+{
+  "observations_sha256": "bc5c4b324ced2fd550201ce9aad931a3e3f1cb83b2c07d2cc52154d7f7404c29",
+  "segments": [
+    {
+      "start": 131135,
+      "count": 131103,
+      "sha256": "235076b1e830a871ab4fac2ee3302f28ef6bbe85fcf3bfe13c23a100a194cf87",
+      "first_bucket": 12150,
+      "last_bucket": 23815
+    },
+    {
+      "start": 262270,
+      "count": 131103,
+      "sha256": "3ab9a3e0e209c695cb85039395c457b4977750507a832d896e9ddcbac75f6780",
+      "first_bucket": 23819,
+      "last_bucket": 35170
+    }
+  ]
+}

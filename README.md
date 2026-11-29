@@ -8,7 +8,7 @@ The project keeps exploring until a relevant finding appears: at least 1.3× fas
 
 ## Progress
 
-**Latest experiment.** The shared-order method reached 0.835–0.876× of a faster incremental update on fresh random keys and real flight durations at width 32. The new index-only update led all 16 cases. [Rolling window validation](runs/2026-11-29-rolling-window-validation/README.md) · [Initial screen](runs/2026-11-27-rolling-rank-chunks/README.md)
+**Latest experiment.** Updating a sorted window of 32 keys in one byte vector reached 1.495–1.617× on fresh random keys and real flight durations. The C++20 header reproduced the advantage on the two real series. [Rolling slot results](runs/2026-11-29-rolling-slot-state/README.md) · [Reusable header](prototypes/humans/rolling-slot-argsort/README.md)
 
 See [PROGRESS.md](PROGRESS.md) for what works and what does not, in plain language. Agents start from [notes/agent-brief.md](notes/agent-brief.md).
 

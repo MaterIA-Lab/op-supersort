@@ -1,0 +1,35 @@
+{
+  "started_utc": "2026-11-29T22:44:35.350698+00:00",
+  "finished_utc": "2026-11-29T22:44:35.655142+00:00",
+  "logical_cpu": 8,
+  "threads": 1,
+  "measured_calls": 28,
+  "warmups": 8,
+  "untimed_unaligned_flight_calls": 2,
+  "library_fixture_calls": 110,
+  "library_input_rejections": 3,
+  "standalone_example_flags": [
+    "-O0",
+    "-O3"
+  ],
+  "flags": [
+    "-O3",
+    "-march=znver3",
+    "-std=c++20",
+    "-DNDEBUG",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic"
+  ],
+  "compiler": "g++ (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r2) 16.1.0",
+  "source_sha256": {
+    "prototypes/humans/rolling-slot-argsort/rolling_slot_argsort.hpp": "76046db6e943ec4bc19b85843f007eec3f99e6ae79e36cf1f33c651c34d9b4f8",
+    "prototypes/agents/rolling-slot-state/library-check.cpp": "1e100ef7a0c84e69c096161cfb16eface902f3686d638e0585dc8869e5900141",
+    "prototypes/humans/rolling-slot-argsort/example.cpp": "e227edc21be34cb91a5dabf8148dd052e60d099eba988cf9254ae75af7172f26"
+  },
+  "extracted_reference_sha256": "6f8e638ad88f004c47f85f69e054909ba91426dd14a863e7f3543892ff8e1651",
+  "binary_sha256": "a3f0b25f3edcf737cdc464428e5145f78eaa0e141757c991b6860fbb2daccbcc",
+  "raw_sha256": "bcb5c54b7dd7cae9e97b7c54a2c72c23aa55f4962f624325990d8e8a9eae89d0",
+  "input_metadata_sha256": "ea43bfd05c623e413f4c4fb380e337557045078202d2b101cd6cda2cb85a4935",
+  "external_compute_spend": 0
+}
