@@ -758,6 +758,33 @@
       "how_es": "Ordenar de una vez los datos compartidos por varias ventanas consecutivas. Guardar en grupos compactos los índices de cada ventana y actualizar solo los grupos donde entra o sale un índice.",
       "compared_with_es": "Ordenar cada ventana por separado, actualizar el orden anterior, y ordenar los datos compartidos y volver a compactar los índices en cada ventana.",
       "faster_where_es": "Las dos variantes quedaron por detrás en 131.072 ventanas sintéticas de 32 o 64 claves. Con 32 claves ganó volver a compactar las posiciones. Con 64 ganó actualizar una lista pequeña y escribir la salida directamente."
+    },
+    {
+      "id": "2026-11-29-rolling-window-validation",
+      "path": "runs/2026-11-29-rolling-window-validation/",
+      "title": "Shared-order rolling argsort against faster incremental updates",
+      "date": "2026-11-29 20:38",
+      "verdict": "failed",
+      "summary": "Sorting shared keys once fell to 0.835–0.876× of the fastest reference on the four main 32-element comparisons. The new incremental reference shifts only indices using vector instructions and won all 16 comparisons.",
+      "model": "GPT-6.2 Sol (Codex, gpt-6.2-sol)",
+      "cost": "not captured",
+      "idea": "14a. Filter a shared sorted union for complete rolling argsorts",
+      "result": "0.835–0.876× on four primary comparisons at width 32",
+      "baseline": "Fastest median of ten verified references, including four index-only incremental variants",
+      "speedup": [
+        0.835,
+        0.876
+      ],
+      "closes": [
+        "shared-order packing as a speedup for the registered rolling argsort"
+      ],
+      "how": "Sort the data shared by nearby windows once and select the indices that belong to each window from that order.",
+      "compared_with": "The earlier rolling methods and new incremental methods that move only the indices. The fastest new variant uses CPU vector instructions to move several indices at once and write each full window.",
+      "faster_where": "The shared sort reached 0.835–0.876× of the fastest reference on fresh random data and actual flight durations at width 32. The improved incremental reference ran 1.799–1.897× as fast as the prior incremental methods in those four cases.",
+      "title_es": "Ordenación de ventanas compartidas frente a una actualización incremental más rápida",
+      "how_es": "Ordenar una vez los datos compartidos por ventanas cercanas y seleccionar de ese orden los índices de cada ventana.",
+      "compared_with_es": "Los métodos anteriores y varias actualizaciones que mueven solo los índices. La más rápida usa instrucciones vectoriales para mover varios índices juntos y escribir la ventana completa.",
+      "faster_where_es": "Con ventanas de 32 elementos, la ordenación compartida rindió entre 0,835 y 0,876 veces la referencia más rápida en datos aleatorios nuevos y duraciones reales de vuelos. La actualización mejorada rindió entre 1,799 y 1,897 veces los métodos incrementales anteriores en esos cuatro casos."
     }
   ]
 }

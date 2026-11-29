@@ -8,7 +8,7 @@ The project keeps exploring until a relevant finding appears: at least 1.3× fas
 
 ## Progress
 
-**Latest experiment.** Caching packed rank groups across sliding windows reached 0.647–0.950× against the fastest reference. Packing again from a shared sorted input led at width 32. Updating a sorted array led at width 64. [Rolling argsort experiment](runs/2026-11-27-rolling-rank-chunks/README.md) · [Earlier repeated-key experiment](runs/2026-11-24-exception-mask-sort/README.md)
+**Latest experiment.** The shared-order method reached 0.835–0.876× of a faster incremental update on fresh random keys and real flight durations at width 32. The new index-only update led all 16 cases. [Rolling window validation](runs/2026-11-29-rolling-window-validation/README.md) · [Initial screen](runs/2026-11-27-rolling-rank-chunks/README.md)
 
 See [PROGRESS.md](PROGRESS.md) for what works and what does not, in plain language. Agents start from [notes/agent-brief.md](notes/agent-brief.md).
 

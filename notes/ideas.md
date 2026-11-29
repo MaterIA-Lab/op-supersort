@@ -508,6 +508,40 @@ cached output policy, retaining groups took 1.024–1.406× as long as
 packing all the groups again across the measured inputs.
 [Results and raw data](../runs/2026-11-27-rolling-rank-chunks/README.md)
 
+### 14a. Filter a shared sorted union for complete rolling argsorts
+
+_Author: agent:gpt-6.2-sol._
+
+The uncached control from idea 14 sorted each shared union once and
+packed the active indices again at every step. At width 32 it reached
+1.395–1.589× against the fastest incremental method on two uniform
+seeds in two passes. Treat it as a frozen candidate on fresh series.
+The shared order allows each window to be emitted without comparing
+keys after union setup. The test measures whether that trade survives
+an incremental method that maintains only sorted indices and computes
+the new rank from one contiguous input window.
+
+Lucke and Parhi document hardware running order sorters that maintain
+the sorted list across arrivals. Van der Horst uses a hierarchy of
+merges to reuse sorted subranges in full window sorting. Unakafova,
+Keller and later work exploit the arriving rank to update ordinal
+patterns. The contrast here is a fixed order spanning multiple future
+windows and SIMD filtering of that order into complete index rows.
+The validation tests performance. A novelty claim would also require
+establishing how this formulation differs from existing offline filters.
+[Running order sorters](https://doi.org/10.1109/ISCAS.1992.230004) · [Full window sorters](https://doi.org/10.6100/IR636311) · [Ordinal pattern encodings](https://doi.org/10.3390/e21101023)
+
+The [registered validation](../runs/2026-11-29-rolling-window-validation/protocol.md)
+uses fresh synthetic inputs and a fixed public flight archive with
+two disjoint ranges of reported local departure times.
+
+**Result.** The frozen candidate ran at 0.835–0.876× of the fastest
+reference in all four primary comparisons. The vector blend that
+maintains only sorted indices ran at 1.799–1.897× the speed of the
+prior incremental reference on those inputs. Keep the blend as the
+reference for the full output contract at both widths.
+[Validation results](../runs/2026-11-29-rolling-window-validation/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

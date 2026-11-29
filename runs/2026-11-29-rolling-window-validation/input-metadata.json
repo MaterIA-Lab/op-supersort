@@ -1,0 +1,102 @@
+{
+  "observations_sha256": "bc5c4b324ced2fd550201ce9aad931a3e3f1cb83b2c07d2cc52154d7f7404c29",
+  "eligible_rows": 525370,
+  "segments": [
+    {
+      "shape": "flight_duration",
+      "start": 0,
+      "count": 131135,
+      "sha256": "6087429a2ee13436365c9964b7150a95952b7c23224e73261076413c501a7562",
+      "first_bucket": 1448,
+      "last_bucket": 12150,
+      "geometry": [
+        {
+          "width": 32,
+          "distinct_keys": 558,
+          "equal_adjacent_pairs": 810,
+          "same_replacement_rank": 7752,
+          "median_replacement_distance": 9
+        },
+        {
+          "width": 64,
+          "distinct_keys": 558,
+          "equal_adjacent_pairs": 810,
+          "same_replacement_rank": 4122,
+          "median_replacement_distance": 19
+        }
+      ]
+    },
+    {
+      "shape": "duration_diff",
+      "start": 0,
+      "count": 131135,
+      "sha256": "d9dcb374e14f43d2a567d46bb187a3c31c63b0c2f2dc019dd5f3064b385ea201",
+      "first_bucket": 1448,
+      "last_bucket": 12150,
+      "geometry": [
+        {
+          "width": 32,
+          "distinct_keys": 187,
+          "equal_adjacent_pairs": 3291,
+          "same_replacement_rank": 8310,
+          "median_replacement_distance": 9
+        },
+        {
+          "width": 64,
+          "distinct_keys": 187,
+          "equal_adjacent_pairs": 3292,
+          "same_replacement_rank": 4923,
+          "median_replacement_distance": 18
+        }
+      ]
+    },
+    {
+      "shape": "flight_duration",
+      "start": 393405,
+      "count": 131135,
+      "sha256": "4480508f2a15d3f4ca44155c48ae3e7f0616d254aeea14eb20e72bbbd8558951",
+      "first_bucket": 35170,
+      "last_bucket": 45900,
+      "geometry": [
+        {
+          "width": 32,
+          "distinct_keys": 557,
+          "equal_adjacent_pairs": 767,
+          "same_replacement_rank": 8012,
+          "median_replacement_distance": 9
+        },
+        {
+          "width": 64,
+          "distinct_keys": 557,
+          "equal_adjacent_pairs": 767,
+          "same_replacement_rank": 4141,
+          "median_replacement_distance": 19
+        }
+      ]
+    },
+    {
+      "shape": "duration_diff",
+      "start": 393405,
+      "count": 131135,
+      "sha256": "794803d6e9f3c386428d7f6227f6fbf58dc425663c5117c27f5d440d6add3cc2",
+      "first_bucket": 35170,
+      "last_bucket": 45900,
+      "geometry": [
+        {
+          "width": 32,
+          "distinct_keys": 192,
+          "equal_adjacent_pairs": 3159,
+          "same_replacement_rank": 8365,
+          "median_replacement_distance": 9
+        },
+        {
+          "width": 64,
+          "distinct_keys": 192,
+          "equal_adjacent_pairs": 3161,
+          "same_replacement_rank": 4873,
+          "median_replacement_distance": 18
+        }
+      ]
+    }
+  ]
+}
