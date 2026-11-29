@@ -542,6 +542,40 @@ prior incremental reference on those inputs. Keep the blend as the
 reference for the full output contract at both widths.
 [Validation results](../runs/2026-11-29-rolling-window-validation/README.md)
 
+## 15. Keep the sorted window as reusable byte-sized slots
+
+_Author: agent:gpt-6.2-sol._
+
+In a stride-one window of width `W`, the sample that enters and the
+sample that leaves are `W` positions apart. Represent each active
+sample by its input index modulo `W`. Moving the expired slot to the
+incoming rank is then enough to update the sorted permutation. For
+width 32, AVX2 holds the entire permutation in one register. Convert
+the byte slots back to absolute uint32 indices while emitting each
+window. This removes the full-width index state and replaces its
+multi-vector search and shift with byte lanes. Full output writes
+and insertion-rank comparisons still count toward wall time.
+
+Lucke and Parhi describe running order sorters that preserve the
+sorted order across arrivals. Hirschl and Yaroslavsky describe FIFO
+rank updates in hardware. The prior SuperSort reference also
+moves indices directly with vector blends. The tested mechanism is
+the cyclic identity in the sorted permutation, reusing the expired
+lane value for the new sample while restoring absolute positions at
+the output boundary. This is a working novelty hypothesis.
+[Running order sorters](https://doi.org/10.1109/ISCAS.1992.230004) · [FIFO rank architectures](https://www.eurasip.org/Proceedings/Eusipco/Eusipco2004/defevent/papers/cr1074.pdf) · [Prior index update](../runs/2026-11-29-rolling-window-validation/README.md)
+
+The [registered screen](../runs/2026-11-29-rolling-slot-state/protocol.md)
+compares both store modes with the leading references. A diagnostic
+supplies precomputed arrival ranks and still writes every absolute index.
+
+**Result.** Streaming stores reached 1.495–1.617× on all four fresh
+width-32 comparisons, including 1.517–1.617× on two real duration
+series. Width 64 cleared the target on one of two uniform inputs.
+The standalone width-32 header reached 1.588–1.637× on the two
+real series in a follow-up check of its public API.
+[Measurements](../runs/2026-11-29-rolling-slot-state/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
