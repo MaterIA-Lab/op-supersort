@@ -1,0 +1,38 @@
+name: Rolling output consumer experiment
+
+on:
+  push:
+    branches: [agent/rolling-output-consumer-linux-2026-11-29]
+    paths:
+      - .github/workflows/rolling-output-consumer.yml
+      - prototypes/agents/rolling-output-consumer/**
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Benchmark Linux AVX2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Build and measure
+        run: |
+          grep -qw avx2 /proc/cpuinfo
+          grep -qw clflushopt /proc/cpuinfo
+          python3 -X utf8 prototypes/agents/rolling-output-consumer/run.py lab/consumer
+
+      - name: Emit benchmark evidence
+        run: |
+          printf 'ROLLING_COMMIT=%s\n' "$GITHUB_SHA"
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          for filename in ("metadata.json", "raw.csv.gz", "verification.txt"):
+              payload = (Path("lab/consumer") / filename).read_bytes()
+              print(f"ROLLING_DATA:{filename}:{base64.b64encode(payload).decode()}")
+          PY
