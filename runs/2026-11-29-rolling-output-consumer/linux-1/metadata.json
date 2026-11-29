@@ -1,0 +1,44 @@
+{
+  "started_utc": "2026-11-29T23:04:19.984773+00:00",
+  "finished_utc": "2026-11-29T23:04:26.337828+00:00",
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "hardware": {
+    "CPU(s)": "4",
+    "Model name": "AMD EPYC 7763 64-Core Processor",
+    "Hypervisor vendor": "Microsoft",
+    "L1d cache": "64 KiB (2 instances)",
+    "L2 cache": "1 MiB (2 instances)",
+    "L3 cache": "32 MiB (1 instance)"
+  },
+  "logical_cpu": 3,
+  "threads": 1,
+  "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "flags": [
+    "-O3",
+    "-march=haswell",
+    "-mclflushopt",
+    "-std=c++20",
+    "-DNDEBUG",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic"
+  ],
+  "with_flights": false,
+  "flight_hashes": {},
+  "warmups": 2,
+  "measured_rounds": 7,
+  "verified_calls": 648,
+  "source_sha256": {
+    "runs/2026-11-29-rolling-output-consumer/protocol.md": "85d1ace5c4f57fc0d6027e5e41677f9d08e790ecefcaec2de1fba8e409bc5122",
+    "prototypes/agents/rolling-window-validation/bench.cpp": "2d88413e69ef372638f936143c413d331fdb1e03333b0adc32a29128b2f6b3d3",
+    "prototypes/humans/rolling-slot-argsort/rolling_slot_argsort.hpp": "76046db6e943ec4bc19b85843f007eec3f99e6ae79e36cf1f33c651c34d9b4f8",
+    "prototypes/agents/rolling-output-consumer/bench.cpp": "a89eaab4b29e7e83cc01ad7f8fef95db380f781c72c4c079d37e227e7052da71",
+    "prototypes/agents/rolling-output-consumer/run.py": "fa585444faa714c4848495ebdeb823e4d06ca0c37d479df94c3c2580f16d2d4a"
+  },
+  "extracted_reference_sha256": "6f8e638ad88f004c47f85f69e054909ba91426dd14a863e7f3543892ff8e1651",
+  "binary_sha256": "a7c5ec81e33d81f3f9911657aeae3f4f1362dbf86a2cff38b374a4755e30beda",
+  "raw_sha256": "bc2d17dcf288466c94310f283e75e702948b09843f18043fde622df8c5c9dbf9",
+  "model": "gpt-6.2-sol",
+  "tokens": "not captured",
+  "session_cost": "not captured"
+}

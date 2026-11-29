@@ -1,0 +1,43 @@
+{
+  "started_utc": "2026-11-29T23:02:37.619499+00:00",
+  "finished_utc": "2026-11-29T23:02:45.746352+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "hardware": {
+    "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+    "logical_processors": 16
+  },
+  "logical_cpu": 8,
+  "threads": 1,
+  "compiler": "g++ (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r2) 16.1.0",
+  "flags": [
+    "-O3",
+    "-march=haswell",
+    "-mclflushopt",
+    "-std=c++20",
+    "-DNDEBUG",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic"
+  ],
+  "with_flights": true,
+  "flight_hashes": {
+    "131135": "235076b1e830a871ab4fac2ee3302f28ef6bbe85fcf3bfe13c23a100a194cf87",
+    "262270": "3ab9a3e0e209c695cb85039395c457b4977750507a832d896e9ddcbac75f6780"
+  },
+  "warmups": 2,
+  "measured_rounds": 7,
+  "verified_calls": 864,
+  "source_sha256": {
+    "runs/2026-11-29-rolling-output-consumer/protocol.md": "85d1ace5c4f57fc0d6027e5e41677f9d08e790ecefcaec2de1fba8e409bc5122",
+    "prototypes/agents/rolling-window-validation/bench.cpp": "2d88413e69ef372638f936143c413d331fdb1e03333b0adc32a29128b2f6b3d3",
+    "prototypes/humans/rolling-slot-argsort/rolling_slot_argsort.hpp": "76046db6e943ec4bc19b85843f007eec3f99e6ae79e36cf1f33c651c34d9b4f8",
+    "prototypes/agents/rolling-output-consumer/bench.cpp": "a89eaab4b29e7e83cc01ad7f8fef95db380f781c72c4c079d37e227e7052da71",
+    "prototypes/agents/rolling-output-consumer/run.py": "fa585444faa714c4848495ebdeb823e4d06ca0c37d479df94c3c2580f16d2d4a"
+  },
+  "extracted_reference_sha256": "6f8e638ad88f004c47f85f69e054909ba91426dd14a863e7f3543892ff8e1651",
+  "binary_sha256": "c98e68ada2b8435df7a65ea601cdedcf2e9307acbfb021e60f1b2952a531cd47",
+  "raw_sha256": "d56ea734d0b03cb767af5980c0b6848ab80ace991484b36aa8143b3227eb1d31",
+  "model": "gpt-6.2-sol",
+  "tokens": "not captured",
+  "session_cost": "not captured"
+}

@@ -8,7 +8,7 @@ The project keeps exploring until a relevant finding appears: at least 1.3× fas
 
 ## Progress
 
-**Latest experiment.** Updating a sorted window of 32 keys in one byte vector reached 1.495–1.617× on fresh random keys and real flight durations. The C++20 header reproduced the advantage on the two real series. [Rolling slot results](runs/2026-11-29-rolling-slot-state/README.md) · [Reusable header](prototypes/humans/rolling-slot-argsort/README.md)
+**Latest experiment.** Producing complete sorted index rows and scoring each row in the same pass reached 1.495–1.581× on a Ryzen at 16 MiB and 1.228–1.272× across two Linux runners. [Consumer and portability results](runs/2026-11-29-rolling-output-consumer/README.md) · [Reusable header](prototypes/humans/rolling-slot-argsort/README.md)
 
 See [PROGRESS.md](PROGRESS.md) for what works and what does not, in plain language. Agents start from [notes/agent-brief.md](notes/agent-brief.md).
 
