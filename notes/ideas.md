@@ -636,6 +636,40 @@ Exact stable indices passed all checks. Compact age tags are the
 competitive reference for this contract.
 [Audit and prior work](../runs/2026-11-30-rolling-slot-audit/README.md)
 
+### 15e. Reuse arrival comparisons to obtain the departing rank
+
+_Author: agent:gpt-6.2-sol._
+
+For each active key keep the number of later, strictly smaller keys.
+In input order the oldest key's byte already gives its stable rank.
+Comparing an entering key with the 31 survivors yields its insertion
+rank and identifies exactly which survivors' counts to increment.
+Shift the counts by one byte, add those increments, and append zero.
+Keep the sorted byte permutation in a different register and give its
+interval move both ranks. The sorting state can now advance without
+finding the zero-age byte or comparing the departing key again. The
+test is whether this independent recurrence reduces time even after
+charging for the live counts and writing identical full index rows.
+
+Berger et al.'s Overlap Algorithm already updates right inversion
+counts using the entering sample's comparisons. It uses the counts
+to encode an ordinal pattern. Hirschl and Yaroslavsky's FIFO sorter
+keeps full ranks per sample. The proposed CPU schedule uses the first
+inversion count as the departure rank and reduces the same arrival
+mask for insertion while maintaining a separate output permutation.
+The inversion recurrence itself is established. A prepared-rank
+diagnostic times the same interval move and output with both ranks
+already supplied.
+[Overlap Algorithm](https://doi.org/10.3390/e21101023) · [FIFO rank sorter](https://www.eurasip.org/Proceedings/Eusipco/Eusipco2004/defevent/papers/cr1074.pdf) · [Registered screen](../runs/2026-11-30-rolling-rank-reuse/protocol.md)
+
+**Result.** The fastest live-count variant per input reached
+0.999-1.017× across the two builds on four fresh 16 MiB inputs.
+Both layouts verified every index and missed the 1.30× gate.
+Prepared rank pairs reached at most 1.006×. On a separate 16 MiB
+input, writing a known ascending order through the same output
+kernel cut about 5% of the age-tag sort's time.
+[Results and calibration](../runs/2026-11-30-rolling-rank-reuse/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

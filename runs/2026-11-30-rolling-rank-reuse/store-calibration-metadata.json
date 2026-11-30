@@ -1,0 +1,31 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+  "logical_cpu": 8,
+  "threads": 1,
+  "compiler": "g++ (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r2) 16.1.0",
+  "flags": [
+    "-O3",
+    "-std=c++20",
+    "-DNDEBUG",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-march=znver3"
+  ],
+  "highway": "a3f6f68fcc368e5e3025ca25805eabda9d8a456f",
+  "warmups": 2,
+  "measured_rounds": 7,
+  "started_utc": "2026-11-30T14:11:55.981897+00:00",
+  "finished_utc": "2026-11-30T14:11:57.175459+00:00",
+  "verified_calls": 108,
+  "seed": 9628511,
+  "sha256": {
+    "store-calibration.cpp": "18b48e806d48648564bf18850cc575492e911e9b0dbc3f96ffbc7a0930773436",
+    "store-protocol.md": "386dc4adbdcb191c25ea743af4d0da16761f569b48979663b2c9acac8fd16883",
+    "rank-reuse.cpp": "72b3de8863ccdfa2ac027bd145c96670eb90bfcfb0730096d17e2945c0c25167",
+    "audit-archived.inc": "c87089056988bbd6d0ca489cdbc3883b9f5994920968132bb8a27fb2f0eba281",
+    "store-calibration.exe": "5fae500a939195b4f87864797396f974b9d3f7f1f788f271cdc62bd1715c4317",
+    "store-calibration.csv": "e53f7cb1e79f31a904eb2375a5351305b98569ba82a015f97030b54de1292740"
+  }
+}

@@ -863,6 +863,33 @@
       "how_es": "Los dos métodos mantienen el orden en 32 bytes. Uno reutiliza la posición circular del dato que sale. El otro actualiza la distancia de cada dato al más antiguo y asigna al nuevo la posición más reciente.",
       "compared_with_es": "Etiquetas de edad en AVX2 y los siete métodos originales, incluido Highway VQSort por ventana. Todos devuelven los índices absolutos y mantienen el orden de los empates.",
       "faster_where_es": "Las cuatro pruebas nuevas de 16 MiB dieron 0,971–1,048 veces la velocidad de la referencia en el Ryzen con la compilación original y 0,984–1,042 con la alternativa. Los dos tramos originales de vuelos dieron 0,990–0,999 con la compilación original."
+    },
+    {
+      "id": "2026-11-30-rolling-rank-reuse",
+      "path": "runs/2026-11-30-rolling-rank-reuse/",
+      "title": "Reusing arrival comparisons to find the departing rank",
+      "date": "2026-11-30 14:12",
+      "verdict": "failed",
+      "summary": "Live inversion counts reached 0.999-1.017× against the best reference on four fresh 16 MiB inputs across two builds. Writing known ordered rows reached 1.054× against an ordinary age-tag sort in a separate 16 MiB diagnostic.",
+      "model": "GPT-6.2 Sol (Codex, gpt-6.2-sol)",
+      "cost": "not captured",
+      "idea": "15e. Reuse arrival comparisons to obtain the departing rank",
+      "result": "0.999-1.017× on four fresh 16 MiB inputs across both builds",
+      "baseline": "Fastest verified width-32 reference, including compact AVX2 age tags, cyclic slots and two input-based rank scans",
+      "closes": [
+        "live right inversion counts for 32-key rolling argsort with full absolute index output"
+      ],
+      "speedup": [
+        0.999,
+        1.017
+      ],
+      "how": "Compare each entering key with the keys that stay. Keep a count of how many later keys are smaller than each active key. When a key leaves, its count already gives its position in the sorted window.",
+      "compared_with": "Incremental sorters that find the departing position in the previous order or compute it from the input keys. Each timed sorter writes the full stable order for every window.",
+      "faster_where": "On four fresh 16 MiB inputs on the Ryzen, reusing comparisons reached 0.999-1.017× across two builds. All variants missed 1.30×. The two flight segments reached 0.957-1.004×.",
+      "title_es": "Reutilizar las comparaciones de entrada para obtener el rango de salida",
+      "how_es": "Comparar cada dato nuevo con los que permanecen en la ventana. Guardar para cada dato cuántos de los que llegaron después son más pequeños. Ese recuento da la posición ordenada del dato más antiguo cuando sale.",
+      "compared_with_es": "Métodos incrementales que buscan la posición del dato saliente en el orden anterior o la calculan a partir de las claves. Todos escriben el orden completo y mantienen el orden de los empates.",
+      "faster_where_es": "En cuatro entradas nuevas de 16 MiB en el Ryzen, la reutilización rindió entre 0,999 y 1,017 veces la mejor referencia probada en las dos compilaciones. Los dos tramos de vuelos dieron entre 0,957 y 1,004 veces la referencia."
     }
   ]
 }

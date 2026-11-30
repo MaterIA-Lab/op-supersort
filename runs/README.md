@@ -85,4 +85,6 @@ python -X utf8 runs/2026-11-24-exception-mask-sort/geometry.py
 python -X utf8 runs/2026-11-16-linux-producer-placement/analyze.py \
   runs/2026-11-16-linux-producer-placement/runner-1.csv \
   runs/2026-11-16-linux-producer-placement/runner-2.csv
+python -X utf8 prototypes/agents/rolling-rank-reuse/run.py runs/2026-11-30-rolling-rank-reuse/native --report-only
+python -X utf8 prototypes/agents/rolling-rank-reuse/run.py runs/2026-11-30-rolling-rank-reuse/portable --report-only
 ```

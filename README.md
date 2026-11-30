@@ -8,7 +8,7 @@ The project keeps exploring until a relevant finding appears: at least 1.3× fas
 
 ## Progress
 
-**Latest experiment.** The stable order of 32-key windows passed all correctness checks. Cyclic byte slots reached 0.971–1.048× against compact AVX2 age tags on four fresh inputs, below the 1.30× target. [Revalidation and prior work](runs/2026-11-30-rolling-slot-audit/README.md) · [Reusable header](prototypes/humans/rolling-slot-argsort/README.md)
+**Latest experiment.** Reusing arrival comparisons to find the departing rank reached 0.999-1.017× of the fastest measured sorter on four fresh 16 MiB inputs across two builds. A separate calibration spent about 5% less time writing already-known index rows at that size. [Rank reuse and output calibration](runs/2026-11-30-rolling-rank-reuse/README.md) · [Reusable argsort header](prototypes/humans/rolling-slot-argsort/README.md)
 
 See [PROGRESS.md](PROGRESS.md) for what works and what does not, in plain language. Agents start from [notes/agent-brief.md](notes/agent-brief.md).
 
