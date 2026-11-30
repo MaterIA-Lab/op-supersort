@@ -1,0 +1,108 @@
+{
+  "target": "portable",
+  "flags": [
+    "-O3",
+    "-std=c++20",
+    "-DNDEBUG",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-march=haswell",
+    "-mclflushopt"
+  ],
+  "compiler": "g++ (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r2) 16.1.0",
+  "highway": "a3f6f68fcc368e5e3025ca25805eabda9d8a456f",
+  "source_sha256": {
+    "runs/2026-11-30-rolling-slot-audit/protocol.md": "9645268114b3bf6b8b20bff50ab573b400684a8f3a0c566d8696a7979ef8a35c",
+    "prototypes/agents/rolling-slot-audit/bench.cpp": "6a4bc8f64689afe0c68960e1d55ebd6d424a518b91c8dd40ec5b5913a5a45ade",
+    "prototypes/agents/rolling-slot-audit/run.py": "eaa1b33b1678a3417293d3f2fb5577cb44185241da56e00b2ab9f514d35ecbf9",
+    "prototypes/agents/rolling-rank-chunks/bench.cpp": "44e244ae4ac34ebc33bf55000644d22a19c261fb03bb7a2b31b0d18d249d4306",
+    "prototypes/agents/rolling-window-validation/bench.cpp": "2d88413e69ef372638f936143c413d331fdb1e03333b0adc32a29128b2f6b3d3",
+    "prototypes/agents/rolling-slot-state/bench.cpp": "4fa6fe750b821dc270d0254c201f5ae06f9407dc377c0334e643c38f5340d3b0",
+    "prototypes/humans/rolling-slot-argsort/rolling_slot_argsort.hpp": "76046db6e943ec4bc19b85843f007eec3f99e6ae79e36cf1f33c651c34d9b4f8",
+    "runs/2026-11-30-rolling-rank-reuse/protocol.md": "9e8b56083d45deb01e40f1f3be138c97af97dd4c3b99c0359ad77d3ab6627eaa",
+    "prototypes/agents/rolling-rank-reuse/kernels.inc": "6f9ff680f2d61277378caabdf5275a56cab15a3f3e184a8622673a27688a8a89",
+    "prototypes/agents/rolling-rank-reuse/run.py": "34c0fcb3136adaf19b6cf735f67cd8a5465a94802711ad34029c09f7a45545a4"
+  },
+  "generated_source_sha256": {
+    "rank-reuse.cpp": "72b3de8863ccdfa2ac027bd145c96670eb90bfcfb0730096d17e2945c0c25167",
+    "audit-archived.inc": "c87089056988bbd6d0ca489cdbc3883b9f5994920968132bb8a27fb2f0eba281"
+  },
+  "binary_sha256": "04f04e30e8c9579085521b6fd8fba2a12bda3d68b4cee62bacc47c87b3086670",
+  "started_utc": "2026-11-30T14:10:13.450945+00:00",
+  "finished_utc": "2026-11-30T14:10:29.584295+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+  "logical_cpu": 8,
+  "threads": 1,
+  "warmups": 2,
+  "measured_rounds": 7,
+  "verified_calls": 2160,
+  "with_flights": true,
+  "raw_sha256": "8d26c898007481d67842ff067adb5530b353d0155a2d72dae514501b31c56fe4",
+  "inputs": [
+    {
+      "windows": 131072,
+      "shape": "uniform",
+      "input": 7118291,
+      "sha256": "37b7974d553b1077a1f7f2144378db412446a6d3b24af71d89aa5c6332d9ca3a"
+    },
+    {
+      "windows": 131072,
+      "shape": "uniform",
+      "input": 7346047,
+      "sha256": "5a047193fc2aa3c4bb321f10512a8f91501b73caf3d73c66be19eb979772b783"
+    },
+    {
+      "windows": 131072,
+      "shape": "uniform",
+      "input": 7595833,
+      "sha256": "a9d9ad05ea8c9564c3c02f356bb8a2fd7332ef49028f3ee01328140e5553f72a"
+    },
+    {
+      "windows": 131072,
+      "shape": "uniform",
+      "input": 7821491,
+      "sha256": "ae73c037e9fe31751b474be7e01eee76167757ca5d00ce3d7c9f7a9924ba5d1d"
+    },
+    {
+      "windows": 131072,
+      "shape": "keys16",
+      "input": 8139203,
+      "sha256": "0fdef5cd7901a32bcd0743a84599fb68dc93c20f3f10948661c969271f069fc1"
+    },
+    {
+      "windows": 131072,
+      "shape": "keys16",
+      "input": 8433721,
+      "sha256": "77257e57275240ae441606d9933772b26bde5ef3effe7a9c7fe3ab7d5a56f346"
+    },
+    {
+      "windows": 1024,
+      "shape": "uniform",
+      "input": 8719019,
+      "sha256": "01e9c1704fb5c3501412896f90af32614c134f9adb9846ce4470fe87703312d9"
+    },
+    {
+      "windows": 524288,
+      "shape": "uniform",
+      "input": 9037211,
+      "sha256": "5cb60d2abbe2e91506d9ef851c18fd9dc808d3ea47c0e59bf1af37f8691d88c2"
+    },
+    {
+      "windows": 131072,
+      "shape": "bts_replay",
+      "input": 131135,
+      "sha256": "235076b1e830a871ab4fac2ee3302f28ef6bbe85fcf3bfe13c23a100a194cf87"
+    },
+    {
+      "windows": 131072,
+      "shape": "bts_replay",
+      "input": 262270,
+      "sha256": "3ab9a3e0e209c695cb85039395c457b4977750507a832d896e9ddcbac75f6780"
+    }
+  ],
+  "model": "gpt-6.2-sol",
+  "tokens": "not captured",
+  "session_cost": "not captured"
+}

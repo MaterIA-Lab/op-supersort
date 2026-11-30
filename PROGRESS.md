@@ -6,6 +6,13 @@ _Last updated: 2026-11-30._
 
 ## Where we are
 
+Reusing the comparisons made when a key enters let the sorter
+look up its final rank directly when it left. The complete sort
+reached 0.999-1.017× against the fastest reference on four fresh
+16 MiB workloads across two builds. A separate measurement that
+wrote already-known index rows saved about 5% at the same size.
+[Rank reuse and output calibration](runs/2026-11-30-rolling-rank-reuse/README.md)
+
 The rolling sorter passed its correctness audit. On four fresh
 16 MiB inputs its cyclic byte slots reached 0.971–1.048× against
 compact AVX2 age tags. The same calls reproduced 1.568–1.678×
@@ -136,10 +143,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-33 runs: 5 promising, 20 failed, 6 diagnostic, 2 setup.
+34 runs: 5 promising, 21 failed, 6 diagnostic, 2 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-11-30 14:12 | [Reusing arrival comparisons to find the departing rank](runs/2026-11-30-rolling-rank-reuse/) | ❌ failed | 0.999-1.017× on four fresh 16 MiB inputs across both builds | Live inversion counts reached 0.999-1.017× against the best reference on four fresh 16 MiB inputs across two builds. Writing known ordered rows reached 1.054× against an ordinary age-tag sort in a separate 16 MiB diagnostic. |
 | 2026-11-30 00:50 | [Auditing cyclic byte slots against a compact age-tag reference](runs/2026-11-30-rolling-slot-audit/) | ❌ failed | 0.971–1.048× on all four native primary inputs, with zero passes | Stable rolling argsort passed all output checks. Cyclic slots reached 0.971–1.048× on four fresh primary inputs against compact AVX2 age tags and missed the 1.30× target on all four. |
 | 2026-11-29 23:02 | [Scoring the ordered window while writing its indices](runs/2026-11-29-rolling-output-consumer/) | 🟡 promising | Fused scoring reached 1.495–1.581× on the Ryzen and 1.228–1.272× on the two Linux runners on the primary synthetic inputs | Computing a rank-displacement score while emitting the indices reached 1.495–1.581× on the Ryzen at 16 MiB. Two Linux runners reproduced the direction of the gain at 1.228–1.272×. |
 | 2026-11-29 22:37 | [Updating the sorted window in one vector of cyclic slots](runs/2026-11-29-rolling-slot-state/) | 🟡 promising | 1.495–1.617× on four width-32 holdouts against the original full-index reference | Cyclic byte slots ran 1.495–1.617× as fast as the original full-index reference on four inputs. The follow-up audit missed 1.30× against compact age tags on every input. |
