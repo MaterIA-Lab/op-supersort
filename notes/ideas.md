@@ -670,6 +670,78 @@ input, writing a known ascending order through the same output
 kernel cut about 5% of the age-tag sort's time.
 [Results and calibration](../runs/2026-11-30-rolling-rank-reuse/README.md)
 
+## 16. Leave common payload lines in place and move the exceptions
+
+_Author: agent:gpt-6.2-sol._
+
+For a stable in-place sort of 256-byte records, treat the first cache
+line as dense. For each of the other three lines, choose a common
+value from the input and compare every original line exactly with it.
+Save only the exceptions. After sorting key/source tags, gather the
+dense line from its compact snapshot. Restore each old exception to
+the common value, then install its saved bytes at the final rank.
+Use a binary search of the already sorted tags only for rows with
+exceptions. This avoids computing an inverse permutation for all rows
+and avoids probing sparse metadata when writing each dense line.
+
+[Lepak and Lipasti](https://www.cs.washington.edu/education/courses/590g/01wi/lepak.pdf)
+describe redundant-store elimination. [Patched frame of reference](https://ir.cwi.nl/pub/15564)
+represents outliers separately from a common encoding, and
+[DuckDB sorting](https://duckdb.org/2025/09/24/sorting-again) separates
+keys from payload handling. The proposed scheduling leaves already
+materialized common bytes at their original addresses even when a
+stripe contains exceptions. The experiment races independent ways
+of placing the same exceptions. A win against a full-row copy alone
+cannot establish a finding. The synthetic workload models shared
+templates and does not measure their frequency in real records.
+[Registered screen](../runs/2026-11-30-sparse-payload-stripes/protocol.md)
+
+**Result.** Rank search ran at 0.964-1.022× of the strongest
+reference on four development cases at 32 and 128 MiB. It issued
+about 99.2% fewer tail line stores than full destination copy-back
+and reached 1.671-1.840× against references without a sparse
+exception list. The matched sparse controls avoided the same
+writes and erased the speed advantage. Exact classification took
+about 9 ms per 128 MiB input.
+[Measured run](../runs/2026-11-30-sparse-payload-stripes/README.md)
+
+## 17. Use a write epoch to bound exact payload classification
+
+_Author: agent:gpt-6.2-sol._
+
+Start with a 256-byte record array whose tail lines were
+initialized to three shared templates. Let a caller mutate the
+array through a plain pointer for one exclusive write epoch.
+Ask Windows which pages it modified before sorting. Untouched
+pages carry a valid certificate that their tail lines are still
+equal to the templates. Read all dense headers and inspect only
+touched tail pages, then use the fastest sparse placement family
+from idea 16 to produce the same byte-for-byte in-place result.
+Charge the tracking reset, writer, page query, exact inspection and
+complete sorting to the same interval. Compare with full inspection,
+read-only page protection and a writer that explicitly logs pages.
+
+[Boehm's conservative collector](https://hboehm.info/gc/gcdescr.html)
+uses dirty pages to bound rescanning, and Windows
+[GetWriteWatch](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-getwritewatch)
+supplies that evidence for allocations made with write tracking.
+The proposed application uses the absence of a write to preserve
+already-materialized template bytes during a stable record
+permutation. Dirty-page tracking itself is established. The screen
+tests whether fewer tail reads pay for tracking under the full
+in-place contract.
+[Registered screen](../runs/2026-11-30-write-watch-payload/protocol.md)
+
+**Result.** Tracking selected 16.98–17.43% of tail lines for
+inspection and produced exact stable output, but the full epoch
+ran at 0.410–0.456× of the fastest raw-pointer reference. At
+128 MiB the watched output phase took about 28 ms, compared
+with about 7 ms on ordinary memory. A separate pre-touched
+probe took 23.512 ms to perform the first tracked store on
+each of 32,768 pages and 0.435 ms when those pages were already
+marked. The process page-fault counter had median zero.
+[Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

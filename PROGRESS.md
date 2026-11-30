@@ -6,6 +6,22 @@ _Last updated: 2026-11-30._
 
 ## Where we are
 
+Windows tracking found exactly which pages a writer changed and let
+the sorter skip about 83% of tail comparisons. The complete
+write-and-sort operation ran at 0.410-0.456× of ordinary full
+inspection followed by sparse output. On 128 MiB the first tracked
+store on each page took 23.512 ms in a separate probe. Writing
+already marked pages took 0.435 ms.
+[Write tracking and first-store probe](runs/2026-11-30-write-watch-payload/README.md)
+
+A stable sort of 256-byte records left repeated payload lines
+at their original addresses. The trial issued about 99.2% fewer
+tail-line writes than full copy-back. The rank-search variant
+reached 1.671-1.840× against the best comparators without sparse
+exception lists and 0.964-1.022× against controls that also
+preserved the common lines.
+[Sparse payload screen](runs/2026-11-30-sparse-payload-stripes/README.md)
+
 Reusing the comparisons made when a key enters let the sorter
 look up its final rank directly when it left. The complete sort
 reached 0.999-1.017× against the fastest reference on four fresh
@@ -143,10 +159,12 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-34 runs: 5 promising, 21 failed, 6 diagnostic, 2 setup.
+36 runs: 5 promising, 23 failed, 6 diagnostic, 2 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
+| 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |
 | 2026-11-30 14:12 | [Reusing arrival comparisons to find the departing rank](runs/2026-11-30-rolling-rank-reuse/) | ❌ failed | 0.999-1.017× on four fresh 16 MiB inputs across both builds | Live inversion counts reached 0.999-1.017× against the best reference on four fresh 16 MiB inputs across two builds. Writing known ordered rows reached 1.054× against an ordinary age-tag sort in a separate 16 MiB diagnostic. |
 | 2026-11-30 00:50 | [Auditing cyclic byte slots against a compact age-tag reference](runs/2026-11-30-rolling-slot-audit/) | ❌ failed | 0.971–1.048× on all four native primary inputs, with zero passes | Stable rolling argsort passed all output checks. Cyclic slots reached 0.971–1.048× on four fresh primary inputs against compact AVX2 age tags and missed the 1.30× target on all four. |
 | 2026-11-29 23:02 | [Scoring the ordered window while writing its indices](runs/2026-11-29-rolling-output-consumer/) | 🟡 promising | Fused scoring reached 1.495–1.581× on the Ryzen and 1.228–1.272× on the two Linux runners on the primary synthetic inputs | Computing a rank-displacement score while emitting the indices reached 1.495–1.581× on the Ryzen at 16 MiB. Two Linux runners reproduced the direction of the gain at 1.228–1.272×. |

@@ -8,7 +8,7 @@ The project keeps exploring until a relevant finding appears: at least 1.3× fas
 
 ## Progress
 
-**Latest experiment.** Reusing arrival comparisons to find the departing rank reached 0.999-1.017× of the fastest measured sorter on four fresh 16 MiB inputs across two builds. A separate calibration spent about 5% less time writing already-known index rows at that size. [Rank reuse and output calibration](runs/2026-11-30-rolling-rank-reuse/README.md) · [Reusable argsort header](prototypes/humans/rolling-slot-argsort/README.md)
+**Latest experiment.** Windows page tracking skipped about 83% of tail-line checks, and the complete write-and-sort operation ran at 0.410-0.456× of the fastest reference. A probe measured the slowdown on the first tracked store to each page. [Write-watch screen](runs/2026-11-30-write-watch-payload/README.md)
 
 See [PROGRESS.md](PROGRESS.md) for what works and what does not, in plain language. Agents start from [notes/agent-brief.md](notes/agent-brief.md).
 

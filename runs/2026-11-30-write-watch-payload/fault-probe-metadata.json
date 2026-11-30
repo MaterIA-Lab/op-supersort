@@ -1,0 +1,31 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+  "logical_cpu": 8,
+  "threads": 1,
+  "compiler": "g++ (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r2) 16.1.0",
+  "flags": [
+    "-O3",
+    "-march=znver3",
+    "-std=c++20",
+    "-DNDEBUG",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic"
+  ],
+  "page_bytes": 4096,
+  "link_flags": [
+    "-lpsapi"
+  ],
+  "warmups": 1,
+  "measured_rounds": 5,
+  "verified_calls": 36,
+  "started_utc": "2026-11-30T17:16:21.254809+00:00",
+  "finished_utc": "2026-11-30T17:16:21.797067+00:00",
+  "sha256": {
+    "fault-probe.cpp": "5f99b1506aceed2c0822361045b5dbecfce3d61cd397cdaf475ad0492fd0f216",
+    "fault-protocol.md": "17a4c0d38fcd41fa46a802de002dee5c8046dadeaebd75d9f38fa10d74027ff0",
+    "fault-probe.csv": "58de54b44a63045b50d5f819add723ab7136871289e9d7803ce7aabe2aa613d5",
+    "fault-probe.exe": "a3c1f93abe26af6b391d24d5c888176410b12261dfb391d949b5b19a5d2de43a"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "phase": "development",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+  "logical_cpu": 8,
+  "threads": 1,
+  "page_bytes": 4096,
+  "compiler": "g++ (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r2) 16.1.0",
+  "flags": [
+    "-O3",
+    "-march=znver3",
+    "-std=c++20",
+    "-DNDEBUG",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic"
+  ],
+  "highway": "a3f6f68fcc368e5e3025ca25805eabda9d8a456f",
+  "started_utc": "2026-11-30T17:13:51.972196+00:00",
+  "finished_utc": "2026-11-30T17:14:31.708205+00:00",
+  "warmups": 1,
+  "measured_rounds": 5,
+  "verified_calls": 432,
+  "source_sha256": {
+    "prototypes/agents/write-watch-payload/bench.cpp": "a267c9442668fbdf0423fdf923a6c15a0846ee737728620d9683143304901fc5",
+    "runs/2026-11-30-write-watch-payload/protocol.md": "02880b9a84dcbbddb13555223246f3bee94a5ba859241a5fede25628f7bf46a5",
+    "prototypes/agents/write-watch-payload/run.py": "b0045c11ae7f4a9e7cbf88abb8abb1543e61012854145993a8621be85496c9b1",
+    "prototypes/agents/sparse-payload-stripes/bench.cpp": "6ddcd9a34cca2ef8503ac7155afad05bd7b45943c6ef6babb0eae76f1edefad9",
+    "prototypes/agents/sparse-payload-stripes/run.py": "e239a88682e3616eedda51dec1f4146a2ab52b75dc9316240d1f4aba20cbb106"
+  },
+  "binary_sha256": "f2240205d2d2d869ca67c71616f3fc4fc8a36f8a05a2f4f13355cf20c7c420cc",
+  "raw_sha256": "4fe453e05d5550ccdb3added271231bbadad478940ee187717e2acabe2a97616",
+  "model": "gpt-6.2-sol",
+  "tokens": "not captured",
+  "session_cost": "not captured"
+}
