@@ -1,0 +1,41 @@
+{
+  "target": "portable",
+  "started_utc": "2026-11-29T23:50:44.119713+00:00",
+  "finished_utc": "2026-11-29T23:50:51.055697+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
+  "logical_cpu": 8,
+  "threads": 1,
+  "compiler": "g++ (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r2) 16.1.0",
+  "flags": [
+    "-O3",
+    "-std=c++20",
+    "-DNDEBUG",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-march=haswell",
+    "-mclflushopt"
+  ],
+  "highway_commit": "a3f6f68fcc368e5e3025ca25805eabda9d8a456f",
+  "verified_calls": 1260,
+  "warmups": 2,
+  "rounds": 7,
+  "source_sha256": {
+    "runs/2026-11-30-rolling-slot-audit/protocol.md": "9645268114b3bf6b8b20bff50ab573b400684a8f3a0c566d8696a7979ef8a35c",
+    "prototypes/agents/rolling-slot-audit/bench.cpp": "6a4bc8f64689afe0c68960e1d55ebd6d424a518b91c8dd40ec5b5913a5a45ade",
+    "prototypes/agents/rolling-slot-audit/run.py": "eaa1b33b1678a3417293d3f2fb5577cb44185241da56e00b2ab9f514d35ecbf9",
+    "prototypes/agents/rolling-rank-chunks/bench.cpp": "44e244ae4ac34ebc33bf55000644d22a19c261fb03bb7a2b31b0d18d249d4306",
+    "prototypes/agents/rolling-window-validation/bench.cpp": "2d88413e69ef372638f936143c413d331fdb1e03333b0adc32a29128b2f6b3d3",
+    "prototypes/agents/rolling-slot-state/bench.cpp": "4fa6fe750b821dc270d0254c201f5ae06f9407dc377c0334e643c38f5340d3b0",
+    "prototypes/humans/rolling-slot-argsort/rolling_slot_argsort.hpp": "76046db6e943ec4bc19b85843f007eec3f99e6ae79e36cf1f33c651c34d9b4f8"
+  },
+  "extracted_sha256": "c87089056988bbd6d0ca489cdbc3883b9f5994920968132bb8a27fb2f0eba281",
+  "input_metadata_sha256": "1b55b1b4d6bb48a223e44b679176859d20216a05a76431ed143820d7b9453a9d",
+  "binary_sha256": "32f0b3dc4dae84ff088a8666595e4eb5aa6290b98833c24e952521e5cd3e7dea",
+  "raw_sha256": "3c93cd06dc28c5d72a47819a7ff5d3f6f9b8a238e6fdbe0b0549f66a9aa475a3",
+  "model": "gpt-6.2-sol",
+  "tokens": "not captured",
+  "session_cost": "not captured",
+  "external_compute_spend": 0
+}

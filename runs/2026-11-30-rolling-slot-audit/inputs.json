@@ -1,0 +1,23 @@
+{
+  "nyc_export_sha256": "897edda73c93d6457da063e32ec4653bcec7e67908fa76ed6d6fcad0f46c5807",
+  "segments": {
+    "nyc-0": {
+      "rows": 8223,
+      "distinct_keys": 248,
+      "sha256": "eba10cfe8dd58c2f9b06ffd82a18061e855c312d590d2b8327cf813cc9a6f322"
+    },
+    "nyc-16384": {
+      "rows": 8223,
+      "distinct_keys": 269,
+      "sha256": "5222a289d144fe77d6ab0e773cefaa64de19dfcf65f204af527f3234a4e76f8f"
+    },
+    "bts-131135": {
+      "rows": 131103,
+      "sha256": "235076b1e830a871ab4fac2ee3302f28ef6bbe85fcf3bfe13c23a100a194cf87"
+    },
+    "bts-262270": {
+      "rows": 131103,
+      "sha256": "3ab9a3e0e209c695cb85039395c457b4977750507a832d896e9ddcbac75f6780"
+    }
+  }
+}

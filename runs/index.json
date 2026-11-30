@@ -791,12 +791,12 @@
       "path": "runs/2026-11-29-rolling-slot-state/",
       "title": "Updating the sorted window in one vector of cyclic slots",
       "date": "2026-11-29 22:37",
-      "verdict": "works",
-      "summary": "Keeping a 32-element window's order as bytes ran 1.495–1.617× as fast as the strongest reference on four fresh inputs. Both unseen segments of actual flight durations exceeded 1.50× and every output was checked.",
+      "verdict": "promising",
+      "summary": "Cyclic byte slots ran 1.495–1.617× as fast as the original full-index reference on four inputs. The follow-up audit missed 1.30× against compact age tags on every input.",
       "model": "GPT-6.2 Sol (Codex, gpt-6.2-sol)",
       "cost": "not captured",
       "idea": "15. Keep the sorted window as reusable byte-sized slots",
-      "result": "1.495–1.617× on four width-32 holdouts, including 1.517–1.617× on two real flight series",
+      "result": "1.495–1.617× on four width-32 holdouts against the original full-index reference",
       "baseline": "Fastest verified median of seven references, the index-only vector blend with streaming stores in every case",
       "opens": [
         "reusable width-32 AVX2 rolling argsort"
@@ -807,11 +807,11 @@
       ],
       "how": "Give the arriving sample the one-byte slot of the sample that leaves. Move that slot to its new place in the sorted order, then expand the slots into full input indices when writing the window.",
       "compared_with": "Seven methods that write the same complete, stable output. The strongest one maintains and moves the absolute indices using AVX2 and writes with streaming stores.",
-      "faster_where": "For 131,072 windows of 32 keys, the byte slots ran 1.495–1.578× as fast on fresh random keys and 1.517–1.617× on two new flight-duration series. The width-64 controls had a smaller, less consistent gain.",
+      "faster_where": "For 131,072 windows of 32 keys, cyclic slots reached 1.495–1.617× against the original full-index reference. The age-tag audit reproduced the comparison and reached a maximum of 1.048× against age tags on its four primary inputs.",
       "title_es": "Actualizar el orden de la ventana con posiciones de un byte",
       "how_es": "El dato que entra reutiliza la posición de un byte del dato que sale. Se mueve esa posición a su nuevo lugar en el orden y se reconstruyen los índices completos al escribir la ventana.",
       "compared_with_es": "Siete métodos que escriben la misma salida completa y estable. El más rápido actualiza los índices completos con AVX2 y usa escrituras que evitan cargar la salida en caché.",
-      "faster_where_es": "En 131.072 ventanas de 32 claves rindió 1,495–1,578 veces la referencia con datos aleatorios nuevos y 1,517–1,617 veces con dos tramos nuevos de duraciones reales de vuelos. La ventaja fue menor y menos constante con 64 claves."
+      "faster_where_es": "En 131.072 ventanas de 32 claves alcanzó 1,495–1,617 veces la velocidad de la referencia original de índices completos. La auditoría posterior reprodujo esa comparación y llegó a un máximo de 1,048 veces frente a las etiquetas de edad en sus cuatro pruebas principales."
     },
     {
       "id": "2026-11-29-rolling-output-consumer",
@@ -836,6 +836,33 @@
       "how_es": "Calcular cuánto se desplazan los datos respecto a su orden de llegada usando los bytes que ya están en el registro al escribir los índices completos.",
       "compared_with_es": "La actualización vectorial sobre índices completos, con ambas formas de escritura y con el cálculo separado o integrado.",
       "faster_where_es": "En el Ryzen, calcular la puntuación al escribir rindió 1,495–1,581 veces la referencia con datos nuevos y 1,607–1,636 veces en los vuelos. En las dos máquinas Linux rindió entre 1,228 y 1,272 veces a 16 MiB."
+    },
+    {
+      "id": "2026-11-30-rolling-slot-audit",
+      "path": "runs/2026-11-30-rolling-slot-audit/",
+      "title": "Auditing cyclic byte slots against a compact age-tag reference",
+      "date": "2026-11-30 00:50",
+      "verdict": "failed",
+      "summary": "Stable rolling argsort passed all output checks. Cyclic slots reached 0.971–1.048× on four fresh primary inputs against compact AVX2 age tags and missed the 1.30× target on all four.",
+      "model": "GPT-6.2 Sol (Codex, gpt-6.2-sol)",
+      "cost": "not captured",
+      "idea": "15b. Audit cyclic byte slots against compact age counters",
+      "result": "0.971–1.048× on all four native primary inputs, with zero passes",
+      "baseline": "Fastest verified median among age-tagged AVX2 updates and the seven original references",
+      "closes": [
+        "the 1.30× cyclic-slot claim for complete width-32 rolling argsort"
+      ],
+      "speedup": [
+        0.971,
+        1.048
+      ],
+      "how": "Keep the entire sorted window in 32 bytes. The cyclic implementation reuses the departing key's slot. The reference decrements the remaining keys' byte-sized distances from the oldest key and assigns the arriving key the newest position.",
+      "compared_with": "AVX2 age tags and the seven original methods, including independent Highway VQSort. All return every stable absolute index. Both compact implementations were timed with cached and streaming output.",
+      "faster_where": "The four fresh 16 MiB cases reached 0.971–1.048× on the Ryzen with native flags and 0.984–1.042× with alternate flags. The original two flight segments reached 0.990–0.999× against age tags with native flags.",
+      "title_es": "Auditoría de las posiciones circulares frente a las etiquetas de edad",
+      "how_es": "Los dos métodos mantienen el orden en 32 bytes. Uno reutiliza la posición circular del dato que sale. El otro actualiza la distancia de cada dato al más antiguo y asigna al nuevo la posición más reciente.",
+      "compared_with_es": "Etiquetas de edad en AVX2 y los siete métodos originales, incluido Highway VQSort por ventana. Todos devuelven los índices absolutos y mantienen el orden de los empates.",
+      "faster_where_es": "Las cuatro pruebas nuevas de 16 MiB dieron 0,971–1,048 veces la velocidad de la referencia en el Ryzen con la compilación original y 0,984–1,042 con la alternativa. Los dos tramos originales de vuelos dieron 0,990–0,999 con la compilación original."
     }
   ]
 }

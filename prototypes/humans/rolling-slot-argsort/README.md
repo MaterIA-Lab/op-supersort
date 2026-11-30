@@ -38,6 +38,11 @@ For an aligned performance check of the public API, rerun both
 registered flight holdout series against the frozen index blend with
 streaming stores, using the same output contract and CPU. Time the
 whole call, including API validation, after flushing both buffers.
-Use seven measured calls after two warm-ups. This checks that the
-library retains the speedup on previously evaluated inputs.
-[Experiment and evidence](../../../runs/2026-11-29-rolling-slot-state/README.md)
+Use seven measured calls after two warm-ups. This repeats the
+comparison with the original full-index reference.
+[Original experiment](../../../runs/2026-11-29-rolling-slot-state/README.md)
+
+The stronger audit added 131,072 correctness checks of the public
+API. With the original compiler target, the header reached
+0.971–1.048× against the compact AVX2 age-tag reference on four
+fresh 16 MiB inputs. [Audit and reproduction](../../../runs/2026-11-30-rolling-slot-audit/README.md)
