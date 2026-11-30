@@ -569,12 +569,13 @@ The [registered screen](../runs/2026-11-29-rolling-slot-state/protocol.md)
 compares both store modes with the leading references. A diagnostic
 supplies precomputed arrival ranks and still writes every absolute index.
 
-**Result.** Streaming stores reached 1.495–1.617× on all four fresh
-width-32 comparisons, including 1.517–1.617× on two real duration
-series. Width 64 cleared the target on one of two uniform inputs.
-The standalone width-32 header reached 1.588–1.637× on the two
-real series in a follow-up check of its public API.
-[Measurements](../runs/2026-11-29-rolling-slot-state/README.md)
+**Original result.** Streaming stores reached 1.495–1.617× against
+the full-width index blend on four fresh width-32 inputs, including
+1.517–1.617× on two real duration series. Width 64 cleared the
+target on one of two uniform inputs. The standalone width-32 header
+reached 1.588–1.637× against the full-width reference on the two real
+series. The audit in idea 15b closes the original performance claim.
+[Original measurements](../runs/2026-11-29-rolling-slot-state/README.md)
 
 ### 15a. Compute rank displacement from the byte permutation during output
 
@@ -606,6 +607,34 @@ with fused scoring and 1.284–1.293× with the separate scan. All
 2,160 calls verified. The Linux repeat reused the same binary on a
 separate standard runner to measure host variability.
 [Consumer and portability results](../runs/2026-11-29-rolling-output-consumer/README.md)
+
+### 15b. Audit cyclic byte slots against compact age counters
+
+_Author: agent:gpt-6.2-sol._
+
+The original gate compared the cyclic permutation with full-width
+index updates. A closer reference keeps the value order as byte-sized
+ages. A vector decrement advances all surviving positions, and the
+replacement gets the newest age. This is a software adaptation of
+age-tagged running sorters with the same full stable output contract.
+It pits the candidate's circular identity and phase correction against
+compact age tags, rather than charging the reference for wide state.
+
+Age counters per sorted position appear in prior 1-D median hardware.
+The `Mediator` sliding median implementation also stores and reuses
+indices into a circular queue. The proposed difference to assess is
+the combination of a complete stable byte permutation and direct
+absolute-index emission on AVX2. Test the original frozen source and
+public header against both reference families on fresh inputs.
+[Age-counter architecture](https://www.academia.edu/7117006/An_efficient_implementation_of_1_D_median_filter) · [Circular median-index code](https://github.com/craffel/median-filter/blob/master/Mediator.h) · [Registered audit](../runs/2026-11-30-rolling-slot-audit/protocol.md)
+
+**Result.** Cyclic state reached 0.971–1.048× on four fresh 16 MiB
+uniform cases at width 32. The alternate compiler target reached
+0.984–1.042× on the same processor. All 20 comparisons stayed below
+1.30×, including the two original BTS segments in both builds.
+Exact stable indices passed all checks. Compact age tags are the
+competitive reference for this contract.
+[Audit and prior work](../runs/2026-11-30-rolling-slot-audit/README.md)
 
 ## Rejected or out of scope
 

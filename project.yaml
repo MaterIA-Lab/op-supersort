@@ -12,10 +12,10 @@ budget:
   limit: null # No fixed project cap.
 tags: [performance, sorting, cpu, algorithms]
 results:
-  - metric: Stable rolling argsort of 32-key windows on two fresh flight duration series
-    value: 1.517-1.617x
-    baseline: Fastest measured index-only AVX2 blend with streaming stores on one Ryzen 7 5800X thread
-    link: runs/2026-11-29-rolling-slot-state/README.md
+  - metric: Stable rolling argsort of 32-key windows on four fresh uniform inputs with 16 MiB output
+    value: 0.971–1.048x
+    baseline: Fastest AVX2 age-tag update with streaming stores on one Ryzen 7 5800X thread
+    link: runs/2026-11-30-rolling-slot-audit/README.md
   - metric: Direct-span speed ratio on fresh 128 MiB synthetic arrays with 0.098% random key replacements
     value: 1.004–1.137x
     baseline: Fastest cache-buffered merge in each case on one Ryzen 7 5800X thread

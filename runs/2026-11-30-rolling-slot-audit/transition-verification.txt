@@ -1,0 +1,1 @@
+Verified 131072 public argsort calls with every phase, outgoing rank, and incoming rank. Checked distinct and tied arrivals where possible, aligned and unaligned outputs, the two rows around each transition, and adjacent canaries.

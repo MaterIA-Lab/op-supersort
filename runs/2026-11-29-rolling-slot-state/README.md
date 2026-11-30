@@ -1,31 +1,36 @@
 ---
 title: Updating the sorted window in one vector of cyclic slots
 date: 2026-11-29 22:37
-verdict: works
-summary: Keeping a 32-element window's order as bytes ran 1.495–1.617× as fast as the strongest reference on four fresh inputs. Both unseen segments of actual flight durations exceeded 1.50× and every output was checked.
+verdict: promising
+summary: Cyclic byte slots ran 1.495–1.617× as fast as the original full-index reference on four inputs. The follow-up audit missed 1.30× against compact age tags on every input.
 model: GPT-6.2 Sol (Codex, gpt-6.2-sol)
 cost: not captured
 idea: 15. Keep the sorted window as reusable byte-sized slots
-result: 1.495–1.617× on four width-32 holdouts, including 1.517–1.617× on two real flight series
+result: 1.495–1.617× on four width-32 holdouts against the original full-index reference
 baseline: Fastest verified median of seven references, the index-only vector blend with streaming stores in every case
 opens: [reusable width-32 AVX2 rolling argsort]
 speedup: 1.495-1.617
 how: Give the arriving sample the one-byte slot of the sample that leaves. Move that slot to its new place in the sorted order, then expand the slots into full input indices when writing the window.
 compared_with: Seven methods that write the same complete, stable output. The strongest one maintains and moves the absolute indices using AVX2 and writes with streaming stores.
-faster_where: For 131,072 windows of 32 keys, the byte slots ran 1.495–1.578× as fast on fresh random keys and 1.517–1.617× on two new flight-duration series. The width-64 controls had a smaller, less consistent gain.
+faster_where: For 131,072 windows of 32 keys, cyclic slots reached 1.495–1.617× against the original full-index reference. The age-tag audit reproduced the comparison and reached a maximum of 1.048× against age tags on its four primary inputs.
 title_es: Actualizar el orden de la ventana con posiciones de un byte
 how_es: El dato que entra reutiliza la posición de un byte del dato que sale. Se mueve esa posición a su nuevo lugar en el orden y se reconstruyen los índices completos al escribir la ventana.
 compared_with_es: Siete métodos que escriben la misma salida completa y estable. El más rápido actualiza los índices completos con AVX2 y usa escrituras que evitan cargar la salida en caché.
-faster_where_es: En 131.072 ventanas de 32 claves rindió 1,495–1,578 veces la referencia con datos aleatorios nuevos y 1,517–1,617 veces con dos tramos nuevos de duraciones reales de vuelos. La ventaja fue menor y menos constante con 64 claves.
+faster_where_es: En 131.072 ventanas de 32 claves alcanzó 1,495–1,617 veces la velocidad de la referencia original de índices completos. La auditoría posterior reprodujo esa comparación y llegó a un máximo de 1,048 veces frente a las etiquetas de edad en sus cuatro pruebas principales.
 ---
 
 # Updating the sorted window in one vector of cyclic slots
 
-**Decision. The streaming byte-slot variant passed all four
-width-32 holdouts.** The unchanged executable took at most 77% of
-the best reference time in both development comparisons and all four
-holdouts. The two real series also cleared 1.50×. The reusable C++20
-header reproduced the gain on the same two real series.
+**Revalidation, 2026-11-30.** The stronger comparison against compact
+AVX2 age tags put the cyclic implementation at 0.971–1.048× on four
+fresh primary inputs. It passed the independent correctness checks.
+This result closes the 1.30× claim under the project rules. [Audit](../2026-11-30-rolling-slot-audit/README.md)
+
+The original streaming byte-slot variant took at most 77% of the
+best full-index reference time in both development comparisons and
+all four width-32 holdouts. The two real series also cleared 1.50×
+against that reference. The reusable C++20 header reproduced that
+comparison on the same two real series.
 [Registered protocol](protocol.md) · [Prototype](../../prototypes/humans/rolling-slot-argsort/README.md)
 
 ## Primary timings

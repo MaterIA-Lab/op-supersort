@@ -8,7 +8,7 @@ The project keeps exploring until a relevant finding appears: at least 1.3× fas
 
 ## Progress
 
-**Latest experiment.** Producing complete sorted index rows and scoring each row in the same pass reached 1.495–1.581× on a Ryzen at 16 MiB and 1.228–1.272× across two Linux runners. [Consumer and portability results](runs/2026-11-29-rolling-output-consumer/README.md) · [Reusable header](prototypes/humans/rolling-slot-argsort/README.md)
+**Latest experiment.** The stable order of 32-key windows passed all correctness checks. Cyclic byte slots reached 0.971–1.048× against compact AVX2 age tags on four fresh inputs, below the 1.30× target. [Revalidation and prior work](runs/2026-11-30-rolling-slot-audit/README.md) · [Reusable header](prototypes/humans/rolling-slot-argsort/README.md)
 
 See [PROGRESS.md](PROGRESS.md) for what works and what does not, in plain language. Agents start from [notes/agent-brief.md](notes/agent-brief.md).
 
