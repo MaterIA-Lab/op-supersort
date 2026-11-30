@@ -890,6 +890,60 @@
       "how_es": "Comparar cada dato nuevo con los que permanecen en la ventana. Guardar para cada dato cuántos de los que llegaron después son más pequeños. Ese recuento da la posición ordenada del dato más antiguo cuando sale.",
       "compared_with_es": "Métodos incrementales que buscan la posición del dato saliente en el orden anterior o la calculan a partir de las claves. Todos escriben el orden completo y mantienen el orden de los empates.",
       "faster_where_es": "En cuatro entradas nuevas de 16 MiB en el Ryzen, la reutilización rindió entre 0,999 y 1,017 veces la mejor referencia probada en las dos compilaciones. Los dos tramos de vuelos dieron entre 0,957 y 1,004 veces la referencia."
+    },
+    {
+      "id": "2026-11-30-sparse-payload-stripes",
+      "path": "runs/2026-11-30-sparse-payload-stripes/",
+      "title": "Leaving common payload lines in place during a stable record sort",
+      "date": "2026-11-30 15:30",
+      "verdict": "failed",
+      "summary": "Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling.",
+      "model": "GPT-6.2 Sol (Codex, gpt-6.2-sol)",
+      "cost": "not captured",
+      "idea": "16. Leave common payload lines in place and move the exceptions",
+      "result": "0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases",
+      "baseline": "Fastest verified stable in-place sort including sparse row-wise gather and inverse-rank scatter",
+      "closes": [
+        "binary rank search for sparse exception placement in the registered workload"
+      ],
+      "speedup": [
+        0.964,
+        1.022
+      ],
+      "how": "Compare each record's payload lines with a common template. Save the exceptions, sort the key tags and move each saved line to its new position. The common bytes stay in the original array.",
+      "compared_with": "Full-record gathers, exact equal-line suppression in cycles, constant-stripe projection, and methods that also move only exceptions using a sparse gather table or an inverse permutation.",
+      "faster_where": "The rank-search variant reached 0.964-1.022× against sparse references on four synthetic 32 and 128 MiB workloads. It issued 99.20-99.24% fewer tail-line stores than full destination write-back.",
+      "title_es": "Ordenar registros conservando los fragmentos de datos repetidos",
+      "how_es": "Comparar los datos de cada registro con una plantilla común. Guardar las excepciones, ordenar las claves y recolocar los fragmentos que difieren. Los bytes comunes permanecen en la matriz original.",
+      "compared_with_es": "Copias de registros completos, ciclos que omiten escrituras iguales y métodos que también recolocan solo las excepciones mediante tablas de posiciones.",
+      "faster_where_es": "En cuatro casos sintéticos de 32 y 128 MiB, la búsqueda de posición rindió entre 0,964 y 1,022 veces la mejor referencia. Escribió un 99,20-99,24% menos de líneas de la parte repetida que una copia completa de la salida."
+    },
+    {
+      "id": "2026-11-30-write-watch-payload",
+      "path": "runs/2026-11-30-write-watch-payload/",
+      "title": "Testing Windows write tracking for sparse record payloads",
+      "date": "2026-11-30 17:16",
+      "verdict": "failed",
+      "summary": "Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive.",
+      "model": "GPT-6.2 Sol (Codex, gpt-6.2-sol)",
+      "cost": "not captured",
+      "idea": "17. Use a write epoch to bound exact payload classification",
+      "result": "0.410-0.456× on four sparse 32 and 128 MiB cases",
+      "baseline": "Fastest raw-pointer writer and stable in-place sorter per case, including ordinary memory with full template checks and read-only page tracking",
+      "closes": [
+        "Windows write-watch allocation for the registered sparse record epoch"
+      ],
+      "speedup": [
+        0.41,
+        0.456
+      ],
+      "how": "Initialize each record with common payload lines, then let a caller edit the array. Ask Windows for the pages written by that caller. Compare actual tail bytes only on those pages before returning the complete stable order.",
+      "compared_with": "Full template checks on ordinary memory, page protection that records the first write, and a separately reported writer that logs its own touched pages.",
+      "faster_where": "In four sparse cases on the Ryzen, write watch selected about 17% of the tail lines for inspection and ran at 0.410-0.456× of the fastest same-contract reference. A separate 128 MiB probe took 23.512 ms for the first tracked stores and 0.435 ms for later stores.",
+      "title_es": "Seguimiento de escrituras de Windows para ordenar registros repetidos",
+      "how_es": "Inicializar los registros con fragmentos comunes y dejar que el escritor los modifique. Consultar qué páginas recibieron escrituras y comprobar solo sus fragmentos antes de devolver el orden estable completo.",
+      "compared_with_es": "Comprobación completa en memoria ordinaria, protección de páginas que registra la primera escritura y un escritor que anota las páginas que modifica.",
+      "faster_where_es": "En cuatro casos sintéticos de 32 y 128 MiB, el seguimiento de Windows seleccionó cerca del 17% de los fragmentos para comprobar y rindió entre 0,410 y 0,456 veces la mejor referencia. En la prueba aislada de 128 MiB, la primera escritura en cada página sumó 23,512 ms frente a 0,435 ms cuando las páginas ya estaban marcadas."
     }
   ]
 }

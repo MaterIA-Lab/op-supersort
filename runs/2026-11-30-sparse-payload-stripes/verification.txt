@@ -1,0 +1,1 @@
+Verified 572 fixture calls, including ties, arbitrary lengths and dense fallback.

@@ -87,4 +87,6 @@ python -X utf8 runs/2026-11-16-linux-producer-placement/analyze.py \
   runs/2026-11-16-linux-producer-placement/runner-2.csv
 python -X utf8 prototypes/agents/rolling-rank-reuse/run.py runs/2026-11-30-rolling-rank-reuse/native --report-only
 python -X utf8 prototypes/agents/rolling-rank-reuse/run.py runs/2026-11-30-rolling-rank-reuse/portable --report-only
+python -X utf8 prototypes/agents/sparse-payload-stripes/run.py runs/2026-11-30-sparse-payload-stripes --report-only
+python -X utf8 prototypes/agents/write-watch-payload/run.py runs/2026-11-30-write-watch-payload --report-only
 ```
