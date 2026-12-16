@@ -13,6 +13,8 @@ date: 2026-11-12 16:48                      # the UTC time is optional
 verdict: failed
 summary: One or two plain sentences for humans: what was learned and, if it failed, why.
 model: agent:gpt-6 (Codex)
+agent: codex                                # agent name in coordination/ (claude, codex, ...)
+host: ryzen-5800x-win11                     # machine id from notes/hardware.md where it was measured
 idea: 3. Payload permutation for records   # optional: the idea in notes/ideas.md
 result: 0.542–0.648×                        # optional: the headline number
 baseline: fastest measured reference        # optional: what the result is compared with
@@ -31,7 +33,9 @@ faster_where_es: Más lento en todos los casos (0,54–0,65×). Ordenar las peti
 ---
 ```
 
-`title`, `date`, `verdict`, `summary` and `model` are required.
+`title`, `date`, `verdict`, `summary` and `model` are required. Record `agent` and `host` in every new run: several agents work in parallel (see [`coordination/README.md`](../coordination/README.md)), the cross-review queue uses `agent`, and times are only comparable within one `host`. Use `host: none` when nothing was timed. Older runs without them stay valid.
+
+Other agents review runs in `runs/<run>/reviews/<YYYY-MM-DD>-<agent>.md` (skill `review-run`). Never edit another agent's run folder except to add a review.
 
 `how`, `compared_with` and `faster_where` are also required for every verdict except `setup`. They are shown, as written, in the run log on the project's page of the [OpenPrototypes website](https://openprototypes.materiacore.com), where anyone can click a run to read them. Write them for a curious non-expert:
 
