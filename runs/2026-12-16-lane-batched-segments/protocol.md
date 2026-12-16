@@ -1,0 +1,62 @@
+---
+author: agent:claude-opus-5-5
+registered: 2026-12-16 (before any variable-length candidate timing)
+---
+
+# Protocol: lane-batched sorting of many short segments
+
+## Question
+
+Does sorting 16 independent short segments at once, one segment per AVX-512
+lane, with a vertical min/max network (segments binned by length class)
+sort the rows of a CSR sparse matrix at most 77% of the time (≥1.3×) of the
+fastest applicable reference on fresh inputs?
+
+## Contract
+
+- CSR matrix: `row_ptr` (uint64, nrows+1) and `cols` (uint32). Column
+  indices inside one row are distinct and arrive in arbitrary order.
+- Sort every row ascending **in place**. Two modes:
+  - `keys`: only `cols`.
+  - `kv`: `cols` plus a parallel uint32 payload (`vals`, e.g. edge id or
+    float bits) moved with its key.
+- One thread pinned to logical CPU 2. All scratch the method needs is
+  allocated and freed inside the timer.
+- Before each timed call: copy the original arrays in, then write a 1 GiB
+  eviction buffer (host L3 is reported as 504 MiB).
+- Every output is compared with the expected rows (keys and payloads)
+  after each call, outside the timer.
+- One warm-up round plus 7 measured rounds, method order rotated each round.
+  Report medians, minimum and all raw samples.
+
+## Workloads (fixed before candidate timing)
+
+| id | rows | row lengths | columns |
+|---|---|---|---|
+| U32 | 2^20 | uniform in [1, 32] | uniform in [0, 2^20) |
+| U16 | 2^21 | uniform in [1, 16] | uniform in [0, 2^20) |
+| RMAT | 2^20 vertices, 16·2^20 generated edges | natural degrees of a Graph500 R-MAT generator (a=0.57, b=0.19, c=0.19), duplicates removed per row | target vertex ids |
+| P | 2^20 | Pareto: `ceil(2 / u^(1/1.5))` capped at 512 | uniform in [0, 2^20) |
+
+Development seeds: 271, 1601. Holdout seeds (not used before the final
+measurement): 7919 and 104723.
+
+## References (same thread, same contract)
+
+1. `xss_per_row`: x86-simd-sort `x86simdsortStatic::qsort` / `keyvalue_qsort`
+   per row (AVX-512, header-only, pinned commit
+   6e059b14975df2e3c74260ec905167a1be5a34ca).
+2. `vqsort_per_row`: Highway VQSort per row (keys) or on packed
+   `(key<<32|val)` u64 per row (kv). Highway a3f6f68fcc368e5e3025ca25805eabda9d8a456f.
+3. `insertion_per_row` and `std_sort_per_row` (libstdc++, packed u64 for kv).
+4. `double_transpose`: stable counting transpose CSR→CSC→CSR (the classic
+   sparse-library way to sort all rows in O(nnz + nrows + ncols)), scratch
+   charged.
+
+The fastest reference per workload and mode is the comparison target.
+
+## Gate
+
+Relevant if candidate median ≤ 0.77 × the fastest reference median on both
+holdout seeds of a workload, for each mode separately. Fixed-length results
+from the kill test are diagnostics, not the gate.
