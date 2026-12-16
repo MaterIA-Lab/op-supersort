@@ -66,7 +66,7 @@ static inline void scalar_net(uint32_t *k, uint32_t *v) {
   }
   for (int i = 0; i < N; ++i) { k[i] = a[i]; if constexpr (KV) v[i] = b[i]; }
 }
-template <bool KV, int TS = 16>
+template <bool KV, int TS = 16, bool PF = false>
 struct ExactScalar {
   static constexpr int CAP = 64;
   uint32_t *PK[34][CAP]; uint32_t *PV[34][CAP]; uint32_t N[34][CAP]; int cnt[34] = {0};
@@ -95,6 +95,7 @@ struct ExactScalar {
   }
   inline void push(uint32_t *k, uint32_t *v, size_t n) {
     int c = n <= 32 ? (int)n : 33; int i = cnt[c];
+    if constexpr (PF) { _mm_prefetch((const char *)k, _MM_HINT_T0); if constexpr (KV) _mm_prefetch((const char *)v, _MM_HINT_T0); }
     PK[c][i] = k; PV[c][i] = v; N[c][i] = (uint32_t)n;
     if (__builtin_expect(++i == CAP, 0)) { cnt[c] = i; run(c); i = 0; }
     cnt[c] = i;
@@ -256,6 +257,11 @@ int main(int argc, char **argv) {
 #define EXACTREF(NAME, TSV) ms.push_back({NAME, [](uint32_t *keys, uint32_t *vals, int kv) { \
     if (kv) { static thread_local ExactScalar<true, TSV> g; for (size_t r = TB; r < TE; ++r) g.push(keys + RP[r], vals + RP[r], RP[r + 1] - RP[r]); g.finish(); } \
     else { static thread_local ExactScalar<false, TSV> g; for (size_t r = TB; r < TE; ++r) g.push(keys + RP[r], vals + RP[r], RP[r + 1] - RP[r]); g.finish(); } }});
+#define EXACTREFPF(NAME, TSV) ms.push_back({NAME, [](uint32_t *keys, uint32_t *vals, int kv) { \
+    if (kv) { static thread_local ExactScalar<true, TSV, true> g; for (size_t r = TB; r < TE; ++r) g.push(keys + RP[r], vals + RP[r], RP[r + 1] - RP[r]); g.finish(); } \
+    else { static thread_local ExactScalar<false, TSV, true> g; for (size_t r = TB; r < TE; ++r) g.push(keys + RP[r], vals + RP[r], RP[r + 1] - RP[r]); g.finish(); } }});
+  EXACTREFPF("exact_scalar6_net_pf", 6)
+  ms.push_back({"vqsort_per_row_pf", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) { std::vector<uint64_t> t(1024); ROWLOOP({ _mm_prefetch((const char *)(keys + RP[r + (r + 16 < TE ? 16 : 0)]), _MM_HINT_T0); _mm_prefetch((const char *)(vals + RP[r + (r + 16 < TE ? 16 : 0)]), _MM_HINT_T0); if (L > t.size()) t.resize(L); for (size_t j = 0; j < L; ++j) t[j] = (uint64_t)k[j] << 32 | v[j]; hwy::VQSort(t.data(), L, hwy::SortAscending()); for (size_t j = 0; j < L; ++j) { k[j] = t[j] >> 32; v[j] = (uint32_t)t[j]; } }) } else { ROWLOOP({ _mm_prefetch((const char *)(keys + RP[r + (r + 16 < TE ? 16 : 0)]), _MM_HINT_T0); hwy::VQSort(k, L, hwy::SortAscending()); }) } }});
   EXACTREF("exact_scalar4_net", 4) EXACTREF("exact_scalar6_net", 6) EXACTREF("exact_scalar8_net", 8) EXACTREF("exact_scalar12_net", 12)
   ms.push_back({"vqsort_per_row", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) { std::vector<uint64_t> t(1024); ROWLOOP({ if (L > t.size()) t.resize(L); for (size_t j = 0; j < L; ++j) t[j] = (uint64_t)k[j] << 32 | v[j]; hwy::VQSort(t.data(), L, hwy::SortAscending()); for (size_t j = 0; j < L; ++j) { k[j] = t[j] >> 32; v[j] = (uint32_t)t[j]; } }) } else { ROWLOOP(hwy::VQSort(k, L, hwy::SortAscending())) } }});
   ms.push_back({"std_sort_per_row", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) { std::vector<uint64_t> t(1024); ROWLOOP({ if (L > t.size()) t.resize(L); for (size_t j = 0; j < L; ++j) t[j] = (uint64_t)k[j] << 32 | v[j]; std::sort(t.data(), t.data() + L); for (size_t j = 0; j < L; ++j) { k[j] = t[j] >> 32; v[j] = (uint32_t)t[j]; } }) } else { ROWLOOP(std::sort(k, k + L)) } }});
@@ -265,6 +271,7 @@ int main(int argc, char **argv) {
   ms.push_back({"lane_batched", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) lanesort::sort_csr_kv(RP.data() + TB, TE - TB, keys, vals); else lanesort::sort_csr_keys(RP.data() + TB, TE - TB, keys); }});
   ms.push_back({"lane_batched_pow2", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) lanesort::sort_csr_kv<uint64_t, false>(RP.data() + TB, TE - TB, keys, vals); else lanesort::sort_csr_keys<uint64_t, false>(RP.data() + TB, TE - TB, keys); }});
   ms.push_back({"lane_bf_pow2", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) lanesort::sort_csr_kv_bf<uint64_t, false>(RP.data() + TB, TE - TB, keys, vals); else lanesort::sort_csr_keys_bf<uint64_t, false>(RP.data() + TB, TE - TB, keys); }});
+  ms.push_back({"lane_bf_pow2_pf", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) lanesort::sort_csr_kv_pf(RP.data() + TB, TE - TB, keys, vals); else lanesort::sort_csr_keys_pf(RP.data() + TB, TE - TB, keys); }});
   ms.push_back({"lane_bf_mid", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) lanesort::sort_csr_kv_bf<uint64_t, true>(RP.data() + TB, TE - TB, keys, vals); else lanesort::sort_csr_keys_bf<uint64_t, true>(RP.data() + TB, TE - TB, keys); }});
   ms.push_back({"diag_stream_touch", [](uint32_t *keys, uint32_t *vals, int kv) { size_t n = RP[TE]; __m512i z = _mm512_set1_epi32(touch_v); for (size_t i = RP[TB] & ~(size_t)15; i + 16 <= n; i += 16) { _mm512_storeu_si512(keys + i, _mm512_xor_si512(_mm512_loadu_si512(keys + i), z)); if (kv) _mm512_storeu_si512(vals + i, _mm512_xor_si512(_mm512_loadu_si512(vals + i), z)); } }});
 #else

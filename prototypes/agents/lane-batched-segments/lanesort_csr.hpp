@@ -223,7 +223,7 @@ void sort_csr_kv(const IdxT *row_ptr, size_t nrows, uint32_t *cols, uint32_t *va
 // Each row is appended to the queue of its length class chosen by table lookup;
 // the only data-dependent branch is "queue full", taken once per batch.
 // Classes: 0 = skip (n<=1), 1..K = lane-batched classes, K+1 = long rows (per-row sort).
-template <bool KV, bool MID>
+template <bool KV, bool MID, bool PF = false>
 struct Dispatch {
   static constexpr int NC = MID ? 8 : 6;
   static constexpr int CAP = 64;
@@ -284,6 +284,7 @@ struct Dispatch {
   }
   inline void push(uint32_t *k, uint32_t *v, size_t n) {
     int c = n <= 32 ? tbl[n] : NC - 1;
+    if constexpr (PF) { _mm_prefetch((const char *)k, _MM_HINT_T0); if constexpr (KV) _mm_prefetch((const char *)v, _MM_HINT_T0); }
     int i = cnt[c];
     PK[c][i] = k; if constexpr (KV) PV[c][i] = v; N[c][i] = (uint32_t)n;
     ++i;
@@ -302,6 +303,19 @@ void sort_csr_keys_bf(const IdxT *row_ptr, size_t nrows, uint32_t *cols) {
 template <typename IdxT, bool MID = false>
 void sort_csr_kv_bf(const IdxT *row_ptr, size_t nrows, uint32_t *cols, uint32_t *vals) {
   static thread_local Dispatch<true, MID> d;
+  for (size_t r = 0; r < nrows; ++r) { size_t b = row_ptr[r]; d.push(cols + b, vals + b, row_ptr[r + 1] - b); }
+  d.finish();
+}
+
+template <typename IdxT>
+void sort_csr_keys_pf(const IdxT *row_ptr, size_t nrows, uint32_t *cols) {
+  static thread_local Dispatch<false, false, true> d;
+  for (size_t r = 0; r < nrows; ++r) { size_t b = row_ptr[r]; d.push(cols + b, nullptr, row_ptr[r + 1] - b); }
+  d.finish();
+}
+template <typename IdxT>
+void sort_csr_kv_pf(const IdxT *row_ptr, size_t nrows, uint32_t *cols, uint32_t *vals) {
+  static thread_local Dispatch<true, false, true> d;
   for (size_t r = 0; r < nrows; ++r) { size_t b = row_ptr[r]; d.push(cols + b, vals + b, row_ptr[r + 1] - b); }
   d.finish();
 }
