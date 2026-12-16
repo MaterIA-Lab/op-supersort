@@ -245,6 +245,32 @@ rows above 16 already fill vectors row-wise, so the lane layout gains
 less at both ends. Pairs gain more than keys because the packed
 64-bit lanes move the payload for free inside the network.
 
+## Cold versus cache-resident rows (diagnostic)
+
+The registered contract starts with the rows in main memory (1 GiB
+eviction write before each call). Varying the number of U16 rows
+(keys, seed 1601, clang, 15 rounds) against the better of
+`exact_scalar6_net` and `grouped_net_ctrl`
+([size_trend_u16_keys.txt](size_trend_u16_keys.txt)):
+
+| rows | entries | flushed before each call | already in cache (no eviction) |
+|---:|---:|---:|---:|
+| 2^21 | 17.8 M | 1.45 | 1.46 |
+| 2^19 | 4.5 M | 1.45 | 1.17 |
+| 2^18 | 2.2 M | 1.46 | 1.16 |
+| 2^17 | 1.1 M | 1.43 | 1.22 |
+| 2^15 | 0.28 M | – | 1.25 |
+
+When the rows come from DRAM the ratio is stable at 1.43–1.49×. When
+they are already in cache it falls to 1.16–1.25×. At the full size
+(71 MiB of keys) the cache does not hold them, so both columns agree
+([warm_vs_flushed_u16_full.txt](warm_vs_flushed_u16_full.txt)). So
+part of the gain comes from how the batched sorter overlaps memory
+accesses (16 independent row loads per batch, then a long
+memory-free network) rather than from fewer instructions alone. This
+is an inferred explanation; no hardware counters were available in
+the VM. For small, cache-resident matrices the gain is below 1.3×.
+
 ## Thread scaling (4 threads)
 
 Rows are independent, so every method was run with 4 threads pinned
@@ -337,6 +363,8 @@ order.
 - Synthetic rows (uniform columns) and R-MAT, plus sparse products of
   stencil matrices. No downloaded real matrix or graph: the data hosts
   were blocked from this environment.
+- For cache-resident rows (U16 keys up to 4.5 M entries already in
+  cache) the gain was only 1.16-1.25×.
 - The registered contract is one thread. With 4 threads the gain
   fell to 1.10-2.11× (U16 1.19-1.40×, P 1.18-1.51×).
 - The holdout used AVX-512. The AVX2 port was measured on a

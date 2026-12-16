@@ -127,7 +127,7 @@ static void gen(const std::string &w, uint64_t seed, std::vector<uint32_t> &cols
   if (w.size() > 3 && (w.back() == 'S' || w.back() == 'R') && w.rfind("U16", 0) == 0) { order = w.substr(3); }
   if (w == "U32") fill_uniform(1u << 20, [] { return 1 + rnd() % 32; });
   else if (w.rfind("U16", 0) == 0) {
-    fill_uniform(1u << 21, [] { return 1 + rnd() % 16; });
+    fill_uniform((1u << 21) / (getenv("ROWS_DIV") ? atoi(getenv("ROWS_DIV")) : 1), [] { return 1 + rnd() % 16; });
     for (size_t r = 0; r < NROWS; ++r) { if (order == "S") std::sort(&cols[RP[r]], &cols[RP[r + 1]]); else if (order == "R") std::sort(&cols[RP[r]], &cols[RP[r + 1]], std::greater<uint32_t>()); }
   }
   else if (w == "P") fill_uniform(1u << 20, [] { double u = urand(); if (u < 1e-12) u = 1e-12; double x = std::ceil(2.0 / std::pow(u, 1.0 / 1.5)); return (size_t)std::min(x, 512.0); });
@@ -276,7 +276,7 @@ int main(int argc, char **argv) {
   for (int rep = -1; rep < reps; ++rep)
     for (size_t q = 0; q < ms.size(); ++q) {
       size_t mi = (q + (rep < 0 ? 0 : rep)) % ms.size();
-      K = K0; V = V0; flush_caches();
+      K = K0; V = V0; if (!getenv("NOFLUSH")) flush_caches();
       double t0 = now();
       if (NTHREADS == 1) { TB = 0; TE = NROWS; ms[mi].f(K.data(), V.data(), kv); }
       else {

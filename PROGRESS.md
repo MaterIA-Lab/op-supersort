@@ -13,7 +13,7 @@ alternative found on rows of 1–16 entries, and 2.00–2.38× on rows
 produced by multiplying 2D stencil matrices, with one thread and every
 output verified. Stronger references built while trying to disprove it
 cut the gain on rows of mostly 2–6 entries to 1.09–1.49× and on rows of
-1–32 entries to 1.23–1.28×, and with 4 threads the gains shrink. It
+1–32 entries to 1.23–1.28×. With 4 threads, or with rows already in cache, the gains shrink. It
 brings nothing on R-MAT graphs, where most entries sit in long rows.
 It is measured on one cloud machine only and needs a second host.
 [Lane-batched row sort](runs/2026-12-16-lane-batched-segments/README.md)
