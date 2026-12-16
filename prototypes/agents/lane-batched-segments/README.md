@@ -11,9 +11,11 @@ its own short row. Result and analysis:
 | File | What it is |
 |---|---|
 | `lanesort.hpp` | Batcher network generator, 16×16 dword and 8×8 qword register transposes, fixed-length batch kernels (kill test). |
-| `lanesort_csr.hpp` | Variable-length CSR kernels: masked row loads, length-class queues. `sort_csr_keys_bf` / `sort_csr_kv_bf` is the frozen candidate (`MID=false`). `sort_csr_keys` / `sort_csr_kv` are the earlier branchy variants. |
+| `lanesort_net.hpp` | Batcher odd-even merge network generated at compile time (any size). |
+| `lanesort_csr.hpp` | Variable-length CSR kernels: masked row loads, length-class queues. `sort_csr_keys_bf` / `sort_csr_kv_bf` is the frozen candidate (`MID=false`). `sort_csr_keys_pf` / `sort_csr_kv_pf` add a prefetch per queued row (post-holdout variant). `sort_csr_keys` / `sort_csr_kv` are the earlier branchy variants. |
+| `lanesort_avx2.hpp` | AVX2 port (8 lanes, classes up to 16 entries). |
 | `bench_fixed.cpp` | Kill test with fixed row lengths. |
-| `bench_csr.cpp` | Registered CSR benchmark: workloads U32, U16, P, RMAT; all references; `grouped_net_ctrl` ablation; output verification. |
+| `bench_csr.cpp` | CSR benchmark: workloads U32, U16(S/R), P, RMAT, F8/F13/F16/F24, stencil products L2D_FT/L2D_HASH/L3D_FT/L3D_HASH/L2D9; all references including `grouped_net_ctrl`, `exact_scalarT_net`, `exact_scalar6_net_pf`, `vqsort_per_row_pf`, `xss_net_ymm8`; output verification; `THREADS`, `CPU_STRIDE`, `NOFLUSH`, `ROWS_DIV` environment switches. Builds for AVX-512 or, with `-march=x86-64-v3`, AVX2. |
 | `run_holdout.sh` | The registered holdout invocation. |
 | `test_csr.cpp` | Randomized edge-case correctness test. |
 
@@ -28,6 +30,12 @@ lanesort::sort_csr_kv_bf(row_ptr, nrows, cols, vals);   // vals: uint32 payload 
 
 Requires AVX-512 F/BW/VL (tested on a Granite Rapids-class Xeon). Not
 stable for equal keys. Rows longer than 32 use x86-simd-sort.
+
+**When to use it.** On rows of random length the lane sorter was no
+faster than grouping rows by exact length and prefetching them
+(0.86-1.00× for keys). It pays off when rows share one length that
+leaves a vector partly idle (8, 13, 24 entries: 1.3-3.6×), and not at
+exactly 16. See the run for the numbers.
 
 ## Build and run
 
@@ -48,6 +56,10 @@ python ../../../runs/2026-12-16-lane-batched-segments/analyze.py holdout.csv
 ./bench_csr U16 7919 1 7 "xss_net_direct vqsort_per_row grouped_net_ctrl lane_bf_pow2"
 
 clang++ -O2 -march=native -std=c++20 -I$E/x86-simd-sort/src test_csr.cpp -o test_csr && ./test_csr
+
+# AVX2-only build: Highway built with -march=x86-64-v3 -DHWY_COMPILE_ONLY_STATIC=1 in highway/build-avx2
+clang++ -O3 -march=x86-64-v3 -DHWY_COMPILE_ONLY_STATIC=1 -std=c++20 -pthread -I$E/x86-simd-sort/src -I$E/highway \
+  bench_csr.cpp $E/highway/build-avx2/libhwy_contrib.a $E/highway/build-avx2/libhwy.a -o bench_csr_avx2
 ```
 
 The benchmark pins itself to logical CPU 2 and allocates a 1 GiB

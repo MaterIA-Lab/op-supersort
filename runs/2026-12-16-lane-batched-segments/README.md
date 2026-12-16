@@ -267,6 +267,15 @@ an 8-lane x86-simd-sort network for rows of ≤8 (one seed, below):
 14.34 ms (pairs); `xss_net_ymm8` 26.49 and 36.45 ms; scalar 8-network
 29.92 and 49.11 ms.
 
+GCC 13 build of the same source, same seeds, with the 8-lane and
+scalar-8 references in the main set ([uniform_gcc.csv](uniform_gcc.csv)):
+F8 1.40, 1.41 (keys) and 1.89, 1.60 (pairs); F13 1.98, 1.94 and 2.07,
+1.99; F16 1.51, 1.55 and 1.39, 1.51; F24 1.46, 1.50 and 1.51, 1.56;
+U16 1.19, 1.22 and 1.58, 1.66. The references are compiler-sensitive:
+with GCC the exact-length prefetching reference took 15.4–16.6 ms on
+F16 against 10.2–11.9 ms with clang, so the clang ratios are the
+conservative ones. F8 keys are 1.40× under GCC.
+
 The pattern is sharper than "uniform length": the lane layout wins
 when every row has the same length **and** that length leaves a
 row-wise network with idle lanes or awkward widths (8 in a 16-lane
@@ -455,6 +464,28 @@ order.
 - The importance of this workload class for GOAL.md is a decision for
   the owner. The owner was notified on 2026-12-16.
 - Tokens and cost: not captured.
+
+## Next steps and recovery checkpoint
+
+State at the end of the 2026-12-16 session (branch
+`agent/claude/lane-batched-segments`, claim `lane-batched-segments`
+kept open). `git push` was refused by the session's repository policy
+for the whole session, so this branch may reach the repository only
+from the bundle attached to the session report or a later session.
+
+1. Reproduce the fixed-length result (F8, F13, F24 and the stencil
+   products) on a second AVX-512 host; on an AVX2-only host use
+   `lanesort_avx2.hpp` and expect smaller gains.
+2. Find a real producer of fixed-length rows: SpGEMM of FEM or stencil
+   matrices from SuiteSparse, k-nearest-neighbour graphs with fixed k,
+   or rows padded to a fixed width. Keep `exact_scalar6_net_pf`,
+   `xss_net_ymm8` (with a prefetch) and `vqsort_per_row_pf` as references.
+3. Do not spend more time on random-length rows: with prefetching on
+   both sides the lane layout is worth about 1.1-1.3×.
+
+Commands: see the [prototype README](../../prototypes/agents/lane-batched-segments/README.md);
+`./bench_csr F13 31337 0 9 "exact_scalar6_net_pf vqsort_per_row_pf xss_net_ymm8 lane_bf_pow2"`
+reproduces one cell in about a minute.
 
 ## Reproduce
 
