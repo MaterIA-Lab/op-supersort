@@ -16,6 +16,7 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 | Line | Status | Evidence | Next step |
 |---|---|---|---|
+| Lane-batched sort of short CSR rows (idea 4) | Promising, one host; owner notified; broad exploration paused pending owner decision | Holdout (seeds 7919, 104723), clang/GCC: U16 1.86-2.12×, Pareto 1.39-1.89×, U32 keys 1.28-1.43×, U32 kv 1.23-1.47×, R-MAT 0.89-0.97×. Stencil A·A rows 1.30-2.47×. Ablation `grouped_net_ctrl` (same branch-free class queues, row-wise x86-simd-sort network) is the strongest control on U16 keys and cuts U32 keys to 1.20-1.32×. 2,304 holdout calls and 1.13 M random edge-case rows verified. | Second-host reproduction (AVX-512), real SuiteSparse/SNAP rows, 4-thread scaling, AVX2 port. Do not tune classes 12/24 again (slower). [Run](../runs/2026-12-16-lane-batched-segments/README.md) |
 | Bound payload inspection with Windows write watch (idea 17) | Closed for the tested exclusive writer and in-place output | 0.410-0.456× versus full template checks on ordinary memory across four sparse conditions. Only 16.98-17.43% of tail lines needed inspection. A 128 MiB first-store probe took 23.512 ms compared with 0.435 ms on already marked pages. Every row and marked page verified. | Preserve the explicit writer log as a control for instrumentable producers. [Results](../runs/2026-11-30-write-watch-payload/README.md) |
 | Preserve common payload lines in a stable in-place sort (idea 16) | Binary rank search closed on the registered synthetic batch | The prototype reached 0.964-1.022× against the best sparse placement control and 1.671-1.840× against the best comparator without sparse exceptions. It issued 99.2% fewer destination tail stores than full copy-back. All 468 calls verified. | Preserve sparse gather and inverse scatter as matched references for structured payloads. [Results](../runs/2026-11-30-sparse-payload-stripes/README.md) |
 | Live inversion counts for the departing rank (idea 15e) | Closed for complete width-32 index output on the Ryzen | 0.999-1.017× on four fresh 16 MiB inputs across two builds, with 27/56 paired round wins and all indices verified. Prepared rank pairs peaked at 1.006× there. A known-order emission control reached 1.054× against age tags at 16 MiB. | The measured output path has limited headroom when reducing rank work alone. [Results and calibration](../runs/2026-11-30-rolling-rank-reuse/README.md) |
@@ -75,6 +76,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 ## Controls and references to beat
 
+- **Many short independent segments (CSR rows).** Per row: x86-simd-sort `sort_n`/`kvsort_n` networks called directly at size 16/32/64 (bypassing `qsort`), vqsort, insertion for ≤8 plus networks. Also `grouped_net_ctrl`: rows queued branch-free by length class, then the row-wise network; it beat every per-row call on U16 keys (28 vs 37-49 ms). Double-transpose counting sort and one global vqsort on `(row, col)` were 5-40× slower at 2^20 columns. [Run](../runs/2026-12-16-lane-batched-segments/README.md)
+
 - **Rolling argsort with a rank statistic.** Write the full stable permutation and every row's squared chronological displacement. Include absolute-index SIMD scores fused with the blend, and a separate SIMD scan after cached or streaming writes. Choose the fastest observed matched reference per case. [Protocol](../runs/2026-11-29-rolling-output-consumer/protocol.md)
 
 - **Width-32 rolling argsort.** Compact age tags emit all stable absolute uint32 indices in 1.020–1.081 ms for 131,072 fresh uniform windows on the measured Zen 3 thread with native flags. Keep the two age-decrement schedules and both store modes. The standalone cyclic header uses streaming with aligned output and cached stores otherwise. [Audit](../runs/2026-11-30-rolling-slot-audit/README.md)
@@ -103,6 +106,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 ## Contracts used so far
 
+- **CSR row sort.** `row_ptr` uint64 and uint32 column ids distinct within each row, sorted in place per row; optional uint32 payload. One thread pinned to CPU 2, all scratch timed, 1 GiB eviction write before each call, 1 warm-up + 7 rounds rotated, every output checked. Workloads U32, U16, P (Pareto), R-MAT scale 20, plus stencil A·A rows. Dev seeds 271/1601, holdout 7919/104723. [Protocol](../runs/2026-12-16-lane-batched-segments/protocol.md)
+
 - **Offline rolling argsort.** 131,072 stride-one windows of 32 or 64 immutable uint32 keys, absolute source indices with stable ties, a reused contiguous window-major output, and one pinned Windows thread. Two uniform seeds, 16-key controls, and CLFLUSHOPT/MFENCE on input and output. Follow-up with two fresh seeds and two real BTS local scheduled departure segments, each keyed by actual duration and duration difference. [Protocol](../runs/2026-11-29-rolling-window-validation/protocol.md)
 
 - **Repeated-key bursts.** Immutable 64-byte records, parallel uint32 key column and a reused contiguous stable output. Scratch lifecycle timed, one pinned Windows thread and explicit cache flush. Bursts of 96-287 rows with 1/8 replacements at 32 and 128 MiB. Clean, 1/4-replacement and uniform controls at 32 MiB. [Protocol](../runs/2026-11-24-exception-mask-sort/protocol.md)
@@ -127,6 +132,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 ## Environment and harness notes
 
+- **claude-cloud-xeon-avx512 (2026-12-16):** Granite Rapids-class 4-vCPU KVM guest with AVX-512 and AMX, 504 MiB reported L3 (evict with ≥1 GiB), noise up to about 15% between invocations. In the scheduled session of 2026-12-16 `git push` was refused by the session's repository policy and SuiteSparse/SNAP hosts were blocked; work was committed locally only. [Hardware](hardware.md#claude-cloud-xeon-avx512)
+
 - **Parallel agents (2026-12-16):** claim a line with `coord.py claim` before working on it; run `coord.py sync` before closing a run; record `agent` and `host` in each run. `coord.py setup` registers a merge driver that rebuilds the generated ledger and keeps both sides when two agents only added text, so concurrent closes merge without conflicts. Only edits of the same existing text still conflict. Times from different hosts are never compared. [Protocol](../coordination/README.md) · [Setup run](../runs/2026-12-16-parallel-agents/README.md)
 - **Lichess replay:** Python 3.14 standard-library Zstandard reader and the shared FIDE Rust harness with an explicit 10,000-row fixture floor. The original per-window geometry, compressed timings and build metadata have been recovered and published. Their analyzer reproduces the recorded 6,048 verified calls. [Lichess Blitz replay](../runs/2026-11-23-lichess-rating-replay/README.md)
 - **2026-11-23:** project owner selected GPT-6.2 Sol (`gpt-6.2-sol`) for ongoing research. The key correction benchmark compiled on the Ryzen 7 5800X with rustc 1.96.0, `x86_64-pc-windows-msvc` and `-C target-cpu=znver3`. Upstream DeltaSort is pinned to `89322c7bfb8d5b28b179650d08249398cbe0a977`. Model and measurement details are recorded per run.
@@ -146,7 +153,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-37 runs: 5 promising, 23 failed, 6 diagnostic, 3 setup.
+38 runs: 6 promising, 23 failed, 6 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -187,6 +194,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-11-30-sparse-payload-stripes](../runs/2026-11-30-sparse-payload-stripes/) | 2026-11-30 15:30 | failed | 16. Leave common payload lines in place and move the exceptions | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Fastest verified stable in-place sort including sparse row-wise gather and inverse-rank scatter | binary rank search for sparse exception placement in the registered workload | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-11-30-write-watch-payload](../runs/2026-11-30-write-watch-payload/) | 2026-11-30 17:16 | failed | 17. Use a write epoch to bound exact payload classification | 0.410-0.456× on four sparse 32 and 128 MiB cases | Fastest raw-pointer writer and stable in-place sorter per case, including ordinary memory with full template checks and read-only page tracking | Windows write-watch allocation for the registered sparse record epoch | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-12-16-parallel-agents](../runs/2026-12-16-parallel-agents/) | 2026-12-16 15:00 | setup | — | — | — | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web) |
+| [2026-12-16-lane-batched-segments](../runs/2026-12-16-lane-batched-segments/) | 2026-12-16 16:05 | promising | 4. Batches of small sorts across SIMD lanes | 1.86-2.12× on U16 and 1.39-1.89× on Pareto rows (both modes, two builds); 1.30-2.47× on stencil SpGEMM rows; 0.89-0.97× on R-MAT | Fastest of x86-simd-sort and vqsort per row, x86-simd-sort in-register networks called directly, insertion hybrid, std::sort, double-transpose counting sort and one global vqsort, timed in the same invocation | — | lane-batched segmented sort for short CSR rows | Claude Opus 5.5 (claude-opus-5-5, scheduled Claude Code cloud session) |
 
 Summaries, oldest first:
 
@@ -227,4 +235,5 @@ Summaries, oldest first:
 - **2026-11-30-sparse-payload-stripes** (failed): Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling.
 - **2026-11-30-write-watch-payload** (failed): Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive.
 - **2026-12-16-parallel-agents** (setup): Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.
+- **2026-12-16-lane-batched-segments** (promising): Sorting the rows of a sparse matrix by giving each AVX-512 lane its own short row ran 1.86-2.12× as fast as the fastest per-row sorter on rows of 1-16 entries and 1.39-1.89× on Pareto-length rows, on fresh holdout inputs with every output verified, and 1.30-2.47× on rows emitted by sparse products of stencil matrices. It gave no gain on R-MAT graphs, where most entries sit in long rows, and only 1.2-1.47× on rows of 1-32 entries. One host only.
 <!-- RUNS:END -->

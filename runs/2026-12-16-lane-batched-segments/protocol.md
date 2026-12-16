@@ -60,3 +60,24 @@ The fastest reference per workload and mode is the comparison target.
 Relevant if candidate median ≤ 0.77 × the fastest reference median on both
 holdout seeds of a workload, for each mode separately. Fixed-length results
 from the kill test are diagnostics, not the gate.
+
+## Follow-up workloads (registered 2026-12-16 after the holdout, before measuring them)
+
+Real data hosts (SuiteSparse, SNAP) are blocked from the measuring
+host. As a substitute for a real producer, rows are produced by an
+actual sparse product C = A·A computed with Gustavson's row-wise
+algorithm, where A is a finite-difference Laplacian. The unsorted row
+order is the order the product algorithm emits:
+
+| id | A | C rows | entries per C row | row order |
+|---|---|---|---|---|
+| L2D_FT | 2D 5-point stencil, 1024×1024 grid | 2^20 | ≤13 | first touch (dense-marker accumulator) |
+| L2D_HASH | same | 2^20 | ≤13 | slot order of a linear-probing hash accumulator (size = next power of two ≥ 2·row bound, hash `j·0x9E3779B1 >> shift`) |
+| L3D_FT | 3D 7-point stencil, 128×128×64 grid | 2^20 | ≤25 | first touch |
+| L3D_HASH | same | 2^20 | ≤25 | hash-slot order |
+
+Natural grid numbering. The inputs are deterministic (seed ignored).
+The kv payload is the product value bit pattern position id as in the
+main workloads. Methods, timing, verification and the 1.30× gate are as
+above; the comparison includes `grouped_net_ctrl`. One invocation per
+cell, 7 measured rounds, clang build of the frozen candidate.

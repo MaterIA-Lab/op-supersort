@@ -90,6 +90,43 @@ static void gen(const std::string &w, uint64_t seed, std::vector<uint32_t> &cols
       RP[r + 1] = cols.size();
     }
     NROWS = nv;
+  } else if (w.rfind("L2D", 0) == 0 || w.rfind("L3D", 0) == 0) {
+    bool d3 = w[1] == '3', hash = w.find("HASH") != std::string::npos;
+    const int nx = d3 ? 128 : 1024, ny = d3 ? 128 : 1024, nz = d3 ? 64 : 1;
+    const size_t n = (size_t)nx * ny * nz;
+    // A: Laplacian stencil, rows sorted ascending
+    std::vector<uint64_t> ap(n + 1, 0); std::vector<uint32_t> aj;
+    for (int z = 0; z < nz; ++z) for (int y = 0; y < ny; ++y) for (int x = 0; x < nx; ++x) {
+      size_t i = ((size_t)z * ny + y) * nx + x;
+      if (d3 && z > 0) aj.push_back(i - (size_t)nx * ny);
+      if (y > 0) aj.push_back(i - nx);
+      if (x > 0) aj.push_back(i - 1);
+      aj.push_back(i);
+      if (x < nx - 1) aj.push_back(i + 1);
+      if (y < ny - 1) aj.push_back(i + nx);
+      if (d3 && z < nz - 1) aj.push_back(i + (size_t)nx * ny);
+      ap[i + 1] = aj.size();
+    }
+    RP.assign(n + 1, 0); cols.clear();
+    std::vector<uint32_t> mark(n, UINT32_MAX), row;
+    const int bound = d3 ? 49 : 25; int hs = 1; while (hs < 2 * bound) hs <<= 1; int shift = 32 - __builtin_ctz(hs);
+    std::vector<uint32_t> table(hs);
+    for (size_t i = 0; i < n; ++i) {
+      row.clear();
+      if (!hash) {
+        for (uint64_t a = ap[i]; a < ap[i + 1]; ++a) for (uint64_t b = ap[aj[a]]; b < ap[aj[a] + 1]; ++b) { uint32_t j = aj[b]; if (mark[j] != i) { mark[j] = i; row.push_back(j); } }
+      } else {
+        std::fill(table.begin(), table.end(), UINT32_MAX);
+        for (uint64_t a = ap[i]; a < ap[i + 1]; ++a) for (uint64_t b = ap[aj[a]]; b < ap[aj[a] + 1]; ++b) {
+          uint32_t j = aj[b]; uint32_t h = (uint32_t)(j * 0x9E3779B1u) >> shift;
+          while (table[h] != UINT32_MAX && table[h] != j) h = (h + 1) & (hs - 1);
+          table[h] = j;
+        }
+        for (int h = 0; h < hs; ++h) if (table[h] != UINT32_MAX) row.push_back(table[h]);
+      }
+      cols.insert(cols.end(), row.begin(), row.end()); RP[i + 1] = cols.size();
+    }
+    NROWS = n;
   } else { fprintf(stderr, "bad workload\n"); exit(1); }
 }
 
