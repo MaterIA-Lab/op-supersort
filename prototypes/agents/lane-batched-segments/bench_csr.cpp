@@ -19,6 +19,31 @@ static std::vector<uint8_t> evict(1ull << 30);
 static void flush_caches() { for (size_t i = 0; i < evict.size(); i += 64) evict[i]++; }
 static double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
+// Ablation control: same branch-free length-class queues as the candidate, but each
+// queued row is sorted row-wise by x86-simd-sort's in-register network.
+template <bool KV>
+struct GroupedNet {
+  static constexpr int NC = 6, CAP = 64;
+  uint32_t *PK[NC][CAP]; uint32_t *PV[NC][CAP]; uint32_t N[NC][CAP]; int cnt[NC] = {0}; uint8_t tbl[33];
+  GroupedNet() { for (int n = 0; n <= 32; ++n) tbl[n] = n <= 1 ? 0 : n <= 4 ? 1 : n <= 8 ? 2 : n <= 16 ? 3 : 4; }
+  template <int M> void rows(int c) {
+    using KT = zmm_vector<uint32_t>; using CMP = Comparator<KT, false>;
+    for (int i = 0; i < cnt[c]; ++i) { if constexpr (KV) kvsort_n<KT, KT, M>(PK[c][i], PV[c][i], (int)N[c][i]); else sort_n<KT, CMP, M>(PK[c][i], (int)N[c][i]); }
+  }
+  void run(int c) {
+    if (c == 0) return;
+    if (c <= 3) rows<16>(c); else if (c == 4) rows<32>(c);
+    else for (int i = 0; i < cnt[c]; ++i) { if constexpr (KV) x86simdsortStatic::keyvalue_qsort(PK[c][i], PV[c][i], (size_t)N[c][i]); else x86simdsortStatic::qsort(PK[c][i], (size_t)N[c][i]); }
+  }
+  inline void push(uint32_t *k, uint32_t *v, size_t n) {
+    int c = n <= 32 ? tbl[n] : NC - 1; int i = cnt[c];
+    PK[c][i] = k; if constexpr (KV) PV[c][i] = v; N[c][i] = (uint32_t)n;
+    if (__builtin_expect(++i == CAP, 0)) { cnt[c] = i; run(c); i = 0; }
+    cnt[c] = i;
+  }
+  void finish() { for (int c = 1; c < NC; ++c) if (cnt[c]) { run(c); cnt[c] = 0; } }
+};
+
 static size_t NROWS; static uint32_t NCOLS = 1u << 20;
 static std::vector<uint64_t> RP;
 
@@ -118,6 +143,9 @@ int main(int argc, char **argv) {
       hwy::VQSort(t.data(), n, hwy::SortAscending()); for (size_t i = 0; i < n; ++i) keys[i] = (uint32_t)t[i]; }
     else { std::vector<hwy::K64V64> t(n); for (size_t r = 0; r < NROWS; ++r) for (uint64_t i = RP[r]; i < RP[r + 1]; ++i) { t[i].key = (uint64_t)r << 32 | keys[i]; t[i].value = vals[i]; }
       hwy::VQSort(t.data(), n, hwy::SortAscending()); for (size_t i = 0; i < n; ++i) { keys[i] = (uint32_t)t[i].key; vals[i] = (uint32_t)t[i].value; } } }});
+  ms.push_back({"grouped_net_ctrl", [](uint32_t *keys, uint32_t *vals, int kv) {
+    if (kv) { static GroupedNet<true> g; for (size_t r = 0; r < NROWS; ++r) g.push(keys + RP[r], vals + RP[r], RP[r + 1] - RP[r]); g.finish(); }
+    else { static GroupedNet<false> g; for (size_t r = 0; r < NROWS; ++r) g.push(keys + RP[r], nullptr, RP[r + 1] - RP[r]); g.finish(); } }});
   ms.push_back({"vqsort_per_row", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) { std::vector<uint64_t> t(1024); ROWLOOP({ if (L > t.size()) t.resize(L); for (size_t j = 0; j < L; ++j) t[j] = (uint64_t)k[j] << 32 | v[j]; hwy::VQSort(t.data(), L, hwy::SortAscending()); for (size_t j = 0; j < L; ++j) { k[j] = t[j] >> 32; v[j] = (uint32_t)t[j]; } }) } else { ROWLOOP(hwy::VQSort(k, L, hwy::SortAscending())) } }});
   ms.push_back({"std_sort_per_row", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) { std::vector<uint64_t> t(1024); ROWLOOP({ if (L > t.size()) t.resize(L); for (size_t j = 0; j < L; ++j) t[j] = (uint64_t)k[j] << 32 | v[j]; std::sort(t.data(), t.data() + L); for (size_t j = 0; j < L; ++j) { k[j] = t[j] >> 32; v[j] = (uint32_t)t[j]; } }) } else { ROWLOOP(std::sort(k, k + L)) } }});
   ms.push_back({"insertion_per_row", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) { ROWLOOP(ins_sort_kv(k, v, L)) } else { ROWLOOP(ins_sort(k, L)) } }});

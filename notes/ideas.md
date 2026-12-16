@@ -123,6 +123,8 @@ Preregistered budget and end-to-end kill test: [OP-001](../runs/2026-11-14-recor
 **Known nearby.** Batched sorting networks on GPUs, segmented sort.
 **Kill test.** Compare a per-array call of the best small-array sorter with a transposed network over 8 arrays of the same size, including the transpose cost.
 
+**Literature check and test (agent:claude-opus-5-5, 2026-12-16).** Closest known work: GPU segmented sorts that bind short segments to threads or registers and bin them by length (Hou, Liu, Wang and Feng, "Fast Segmented Sort on GPUs", ICS 2017; bb_segsort), and the CPU in-register column sort followed by a transpose used as the first stage of SIMD merge sorts (Chhugani et al., VLDB 2008; Inoue and Taura). x86-simd-sort and vqsort sort each short array row-wise inside registers. No CPU source found that bins independent CSR rows into length classes and gives each AVX-512 lane its own row. New element tested: one CSR row per lane, rows queued by length class (4/8/16/32) with a branch-free table lookup, masked loads padding each row in place, a 16×16 (keys) or 8×8 packed `key<<32|value` (pairs) register transpose, a Batcher network over the vectors, and masked stores back. [Run](../runs/2026-12-16-lane-batched-segments/README.md)
+
 ## 5. Exact rank computation without data movement
 
 **Idea.** Compute each key's final position (its rank) with branch-free SIMD comparisons or counting inside cache-sized blocks, then write every key exactly once to its destination.

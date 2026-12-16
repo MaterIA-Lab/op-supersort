@@ -1,0 +1,214 @@
+---
+title: One CSR row per AVX-512 lane for sorting many short rows
+date: 2026-12-16 16:05
+verdict: promising
+summary: Sorting the rows of a sparse matrix by giving each AVX-512 lane its own short row ran 1.86-2.12× as fast as the fastest per-row sorter on rows of 1-16 entries and 1.39-1.89× on Pareto-length rows, on fresh holdout inputs with every output verified. It gave no gain on R-MAT graphs, where most entries sit in long rows, and only 1.2-1.47× on rows of 1-32 entries. One host only.
+model: Claude Opus 5.5 (claude-opus-5-5, scheduled Claude Code cloud session)
+agent: claude
+host: claude-cloud-xeon-avx512
+cost: not captured
+idea: 4. Batches of small sorts across SIMD lanes
+result: 1.86-2.12× on U16 and 1.39-1.89× on Pareto rows (both modes, two builds); 0.89-0.97× on R-MAT
+baseline: Fastest of x86-simd-sort and vqsort per row, x86-simd-sort in-register networks called directly, insertion hybrid, std::sort, double-transpose counting sort and one global vqsort, timed in the same invocation
+opens: [lane-batched segmented sort for short CSR rows]
+speedup: 1.39-2.12
+how: A sparse matrix stores each row's column numbers in an unsorted list that must be sorted. Instead of sorting one short list at a time, the sorter collects 16 lists of similar length, puts each list into its own lane of a 512-bit vector register so the comparisons for all 16 lists happen in the same instructions, then writes each list back.
+compared_with: The fastest of several ways to sort each row on the same machine and thread, including the vectorized libraries x86-simd-sort and vqsort called per row, their small-array networks called directly, insertion sort, std::sort, and sorting the whole matrix at once by transposing it twice or with one big vectorized sort.
+faster_where: On rows of 1-16 entries it ran 1.86-2.12× as fast as the best alternative, and 1.39-1.89× on rows with a Pareto (heavy-tailed) length. On rows of 1-32 entries it reached 1.23-1.47×, and 1.20-1.26× against a new control that groups rows by length too. On R-MAT graphs, where 81% of entries sit in rows longer than 32, it was 3-11% slower. Measured with 16-18 million entries, one thread, on one cloud Xeon with AVX-512.
+title_es: Una fila CSR por carril AVX-512 para ordenar muchas filas cortas
+how_es: Una matriz dispersa guarda los números de columna de cada fila en una lista desordenada que hay que ordenar. En lugar de ordenar una lista corta cada vez, el método reúne 16 listas de longitud parecida, coloca cada una en su propio carril de un registro vectorial de 512 bits para que las comparaciones de las 16 listas se hagan con las mismas instrucciones, y después devuelve cada lista a su sitio.
+compared_with_es: La más rápida de varias formas de ordenar cada fila en la misma máquina e hilo, incluidas las bibliotecas vectorizadas x86-simd-sort y vqsort llamadas por fila, sus redes para arreglos pequeños llamadas directamente, ordenación por inserción, std::sort, y ordenar toda la matriz de una vez transponiéndola dos veces o con una sola ordenación vectorizada.
+faster_where_es: Con filas de 1 a 16 elementos fue entre 1,86 y 2,12 veces más rápido que la mejor alternativa, y entre 1,39 y 1,89 veces con longitudes de Pareto (de cola pesada). Con filas de 1 a 32 elementos alcanzó 1,23-1,47 veces, y 1,20-1,26 veces frente a un nuevo control que también agrupa las filas por longitud. En grafos R-MAT, donde el 81% de los elementos está en filas de más de 32, fue entre un 3% y un 11% más lento. Medido con 16-18 millones de elementos, un hilo, en un Xeon en la nube con AVX-512.
+---
+
+# One CSR row per AVX-512 lane for sorting many short rows
+
+**Result.** On the registered holdout inputs the lane-batched sorter
+cleared the 1.30× gate on rows of 1–16 entries (U16) and on
+Pareto-length rows (P), in both modes and both compiler builds, and
+by at least 1.5× on U16 in every cell. It did not clear the gate on
+R-MAT graphs, and the rows of 1–32 entries (U32) are borderline once
+the strongest control is included. All 2,304 verified calls of the
+two holdout runs and 1.13 million randomized edge-case rows returned exactly
+the expected rows. One host only: this needs a second-host
+reproduction before it can be called a finding.
+[Protocol (registered before candidate timing)](protocol.md) ·
+[Prototype and reproduction](../../prototypes/agents/lane-batched-segments/README.md)
+
+## The workload
+
+A compressed sparse row (CSR) matrix stores, for each row, the column
+numbers of its nonzero entries. Many producers emit those column
+numbers unsorted: sparse matrix products (SpGEMM), graph construction
+from edge lists, assembly in finite elements. Libraries then sort every
+row. The rows are short: typical sparse matrices and graphs have
+averages of 5–50 entries per row. Sorting millions of independent
+tiny arrays is a different problem from sorting one large array:
+call overhead, unpredictable length-dependent branches and
+partially filled vectors dominate.
+
+## The mechanism
+
+1. Rows are read in order. A 33-entry table maps each length to a
+   class (≤1 skipped, ≤4, ≤8, ≤16, ≤32, longer). The row's pointer and
+   length are appended to its class queue without a data-dependent
+   branch. The only branch is "queue full", taken once per batch.
+2. A full queue becomes one batch: 16 rows (keys) or 8 rows (pairs).
+   Each row is read with one masked load, which pads the missing
+   entries with the maximum key in the register, without touching
+   memory beyond the row.
+3. A 16×16 register transpose puts entry *j* of all 16 rows in vector
+   *j*: each lane now holds one row. For key/value pairs each entry is
+   packed as `key<<32 | value` and an 8×8 transpose of 64-bit lanes is
+   used, which halves register pressure.
+4. A Batcher odd–even merge network sorts all lanes at once with
+   vertical `min`/`max` only (no shuffles inside the network).
+5. The inverse transpose and one masked store per row write the rows
+   back in place.
+
+Rows of ≤4 and ≤8 entries share one register between 4 or 2 rows, so
+a batch holds 64 or 32 rows. Rows longer than 32 go to x86-simd-sort.
+
+**What is new.** GPU segmented sorts bind short segments to threads or
+registers and bin them by length (Hou, Liu, Wang and Feng,
+[Fast Segmented Sort on GPUs](https://synergy.cs.vt.edu/pubs/papers/hou-fast-segment-ics17.pdf),
+ICS 2017; [bb_segsort](https://github.com/Funatiq/bb_segsort)). CPU
+SIMD merge sorts use a column sort plus transpose as their first
+stage for one array (Chhugani et al., VLDB 2008). The CPU libraries
+x86-simd-sort and vqsort sort a short array row-wise inside
+registers. I did not find a CPU implementation that gives each
+independent segment its own lane with branch-free length classes and
+masked in-place loads. The search was short (two web searches), so
+the novelty claim is provisional.
+
+## Holdout results
+
+Seeds 7919 and 104723, registered before any candidate timing. One
+thread pinned to CPU 2, 1 GiB eviction write before every call, one
+warm-up and 7 measured rounds with rotated method order. Medians in
+ms. The candidate is `lane_bf_pow2`. "Stream" is a diagnostic in-place
+load/xor/store pass over the same arrays (a memory floor, not a sort).
+
+Clang 18.1.3, `-O3 -march=native`:
+
+| workload | mode | seed | candidate | fastest reference | ref | speedup | stream |
+|---|---|---:|---:|---|---:|---:|---:|
+| U16 | keys | 104723 | 17.88 | vqsort_per_row | 36.77 | **2.057** | 5.72 |
+| U16 | keys | 7919 | 19.12 | vqsort_per_row | 40.62 | **2.124** | 6.55 |
+| U16 | kv | 104723 | 25.66 | xss_net_direct | 52.73 | **2.055** | 10.47 |
+| U16 | kv | 7919 | 25.43 | xss_net_direct | 50.14 | **1.972** | 9.78 |
+| P | keys | 104723 | 10.71 | vqsort_per_row | 16.37 | **1.529** | 2.46 |
+| P | keys | 7919 | 10.48 | vqsort_per_row | 16.25 | **1.551** | 2.22 |
+| P | kv | 104723 | 14.28 | vqsort_per_row | 26.95 | **1.888** | 2.70 |
+| P | kv | 7919 | 14.73 | vqsort_per_row | 26.70 | **1.812** | 3.96 |
+| U32 | keys | 104723 | 18.70 | xss_net_direct | 24.96 | 1.335 | 5.64 |
+| U32 | keys | 7919 | 19.15 | xss_net_direct | 27.39 | 1.430 | 5.60 |
+| U32 | kv | 104723 | 27.32 | xss_net_direct | 33.48 | 1.226 | 9.84 |
+| U32 | kv | 7919 | 26.17 | hybrid_ins8_net | 38.39 | 1.467 | 9.76 |
+| RMAT | keys | 104723 | 34.19 | xss_net_direct | 32.15 | 0.940 | 5.86 |
+| RMAT | keys | 7919 | 36.11 | xss_net_direct | 33.18 | 0.919 | 5.96 |
+| RMAT | kv | 104723 | 72.97 | vqsort_per_row | 64.71 | 0.887 | 9.64 |
+| RMAT | kv | 7919 | 72.16 | vqsort_per_row | 65.62 | 0.909 | 9.24 |
+
+GCC 13.3.0, same flags, same inputs, separate invocation:
+
+| workload | keys | kv |
+|---|---|---|
+| U16 | 1.863, 1.877 | 2.006, 1.962 |
+| P | 1.388, 1.512 | 1.729, 1.745 |
+| U32 | 1.298, 1.279 | 1.413, 1.391 |
+| RMAT | 0.970, 0.937 | 0.928, 0.962 |
+
+All references with all raw samples: [holdout_clang.csv](holdout_clang.csv),
+[holdout_gcc.csv](holdout_gcc.csv). Recompute with
+`python runs/2026-12-16-lane-batched-segments/analyze.py runs/2026-12-16-lane-batched-segments/holdout_clang.csv`.
+The double-transpose counting sort (the textbook sparse-library way,
+O(nnz)) took 150–1,375 ms because it scatters over 2^20 columns, and
+one global vqsort on `(row, column)` keys took 100–840 ms.
+
+## Ablation: is the gain from the lanes or from grouping by length?
+
+The candidate also removes the per-row branch on the row length. To
+separate the two effects, `grouped_net_ctrl` uses exactly the same
+branch-free length-class queues but sorts each queued row row-wise
+with x86-simd-sort's in-register network (`sort_n` / `kvsort_n`).
+This control was added after the holdout and is stronger than every
+registered reference on U16 keys, so it is reported here as part of
+the comparison. Clang, one invocation per row, development seed 271 and
+holdout seed 7919, medians in ms ([ablation_clang.csv](ablation_clang.csv)):
+
+| workload | mode | seed | candidate | grouped_net_ctrl | best of all others | speedup vs best incl. control |
+|---|---|---:|---:|---:|---:|---:|
+| U16 | keys | 271 | 18.23 | 28.04 | 39.20 | 1.54 |
+| U16 | keys | 7919 | 17.35 | 27.91 | 37.83 | 1.61 |
+| U16 | kv | 271 | 25.75 | 43.70 | 54.10 | 1.70 |
+| U16 | kv | 7919 | 24.55 | 42.54 | 50.23 | 1.73 |
+| P | keys | 271 | 10.80 | 19.28 | 16.33 | 1.51 |
+| P | keys | 7919 | 10.27 | 18.60 | 15.71 | 1.53 |
+| P | kv | 271 | 15.62 | 29.03 | 27.11 | 1.74 |
+| P | kv | 7919 | 14.21 | 27.91 | 26.59 | 1.87 |
+| U32 | keys | 271 | 18.47 | 24.31 | 25.03 | 1.32 |
+| U32 | keys | 7919 | 19.72 | 23.60 | 24.97 | **1.20** |
+| U32 | kv | 271 | 27.87 | 41.49 | 34.94 | 1.25 |
+| U32 | kv | 7919 | 27.21 | 41.27 | 34.38 | 1.26 |
+
+Grouping by length alone gives the row-wise network a large gain on
+U16 keys (about 44 → 28 ms), but the lane layout is still 1.5–1.9×
+faster on U16 and P. On U32 the stronger control brings the speedup
+to 1.20–1.32×, so U32 does not robustly clear the gate.
+
+## Kill test with fixed row lengths (diagnostic)
+
+Before the CSR version, 2^20–2^24 keys in rows of one fixed length
+were sorted in place (development seed 271). In cache (2^20 keys,
+clang), ns per row: L=8 keys 3.95 vs 16.38 (vqsort), L=16 keys 9.41
+vs 16.47 (x86-simd-sort network called with the exact size), L=32 keys
+19.28 vs 29.17, L=64 keys 59.2 vs 64.5. With 16 rows of 32 key/value
+pairs the 64 needed registers spilled and the 32-bit lane variant lost
+(49.8 vs 38.4 ns per row against the exact-size network); packing pairs into 64-bit lanes fixed it (32.5 ns,
+1.18×). The gain shrinks with row length because a single long row
+already fills vectors on its own; the mechanism targets rows of up to
+about 32 entries.
+
+## What failed or surprised
+
+- Adding classes of 12 and 24 entries cut comparator work but made
+  the sorter slower. Rows are queued at random among more classes,
+  and the remaining per-row cost, not the network, dominates at these
+  sizes.
+- With branches on the row length, the first version lost 10–20% to
+  mispredictions on uniform lengths. Branch-free queueing recovered it.
+- R-MAT: only 18.9% of entries lie in rows of ≤32. The long rows go to
+  `x86simdsortStatic::qsort`, which is slower than calling its
+  networks directly for 33–64 entries, so the candidate lost 3–11%.
+
+## Correctness
+
+Every timed call was compared, outside the timer, with rows sorted by
+insertion sort (keys and payloads). Zero mismatches across both
+holdout runs, the ablation and development runs.
+[`test_csr.cpp`](../../prototypes/agents/lane-batched-segments/test_csr.cpp)
+also checked 1,134,152 random rows of 0–300 entries with keys over
+the full uint32 range including 0, 0xFFFFFFFE and 0xFFFFFFFF, all
+four candidate variants, both compilers: zero failures. Column
+numbers are distinct within a row, as in CSR. With duplicate keys
+the network is not stable, so payloads of equal keys may change
+order.
+
+## Limitations
+
+- One host, a 4-vCPU cloud VM with run-to-run noise up to about 15%.
+  Cross-host reproduction is required before calling this a finding.
+- Synthetic rows (uniform columns). R-MAT is a standard synthetic
+  graph, not a real dataset. A real SpGEMM output or a real graph has
+  not been measured yet.
+- One thread. The rows are independent, so threads split trivially,
+  but the memory floor may cut the ratio at 4+ threads.
+- AVX-512 only. An AVX2 version would have 8 lanes and 16 registers.
+- The importance of this workload class for GOAL.md is a decision for
+  the owner. The owner was notified on 2026-12-16.
+- Tokens and cost: not captured.
+
+## Reproduce
+
+See the [prototype README](../../prototypes/agents/lane-batched-segments/README.md).
