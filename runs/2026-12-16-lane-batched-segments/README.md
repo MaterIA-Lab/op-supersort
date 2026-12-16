@@ -2,24 +2,24 @@
 title: One CSR row per AVX-512 lane for sorting many short rows
 date: 2026-12-16 16:05
 verdict: promising
-summary: Giving each AVX-512 lane its own short sparse-matrix row first looked 1.4-2.1× faster than per-row sorters, but a known-technique reference that groups rows by exact length and prefetches each row matched it on random short rows (0.86-1.00× for column numbers, 1.19-1.33× with values). The gain survives on rows of uniform length from stencil matrix products: 2.14-2.37× at 13 entries and 1.28-1.66× at 25, one thread, one host.
+summary: Giving each AVX-512 lane its own short sparse-matrix row first looked 1.4-2.1× faster than per-row sorters, but a known-technique reference that groups rows by exact length and prefetches each row matched it on random short rows (0.86-1.00× for column numbers, 1.19-1.33× with values). The gain survives on rows of one fixed length that does not fill a vector: 1.84-3.64× at 8 entries, 2.06-2.37× at 13, 1.33-1.66× at 24-25, but about 1.0× for keys at exactly 16. One thread, one host.
 model: Claude Opus 5.5 (claude-opus-5-5, scheduled Claude Code cloud session)
 agent: claude
 host: claude-cloud-xeon-avx512
 closes: [lane-batched sort as a general win for random-length short rows]
 cost: not captured
 idea: 4. Batches of small sorts across SIMD lanes
-result: vs strongest references incl. prefetch: random short rows 0.86-1.00× keys and 1.19-1.33× pairs; stencil SpGEMM rows 2.14-2.37× (13 entries) and 1.28-1.66× (25 entries); R-MAT 0.89-0.97×
+result: vs strongest references incl. prefetch: random-length rows 0.86-1.00× keys, 1.19-1.33× pairs; fixed-length rows 1.84-3.64× (8), 2.06-2.37× (13), 1.28-1.66× (24-25), 0.97-1.03× keys at 16; R-MAT 0.89-0.97×
 baseline: Fastest of per-row x86-simd-sort and vqsort, x86-simd-sort networks called directly, rows grouped by length class or exact length then sorted by scalar branch-free or x86-simd-sort networks with and without software prefetch, double-transpose counting sort and global vqsort, same invocation
-opens: [lane-batched sorting of uniform-length segments, such as stencil SpGEMM rows]
-speedup: 0.86-2.37
+opens: [lane-batched sorting of fixed-length segments whose length does not fill a vector]
+speedup: 0.86-3.64
 how: A sparse matrix stores each row's column numbers in an unsorted list that must be sorted. Instead of sorting one short list at a time, the sorter collects 16 lists of similar length, puts each list into its own lane of a 512-bit vector register so the comparisons for all 16 lists happen in the same instructions, then writes each list back.
 compared_with: The fastest of several ways to sort each row on the same machine and thread, including the vectorized libraries x86-simd-sort and vqsort called per row, their small-array networks called directly, insertion sort, std::sort, and sorting the whole matrix at once by transposing it twice or with one big vectorized sort.
-faster_where: One thread, one cloud Xeon with AVX-512, 13-26 million entries. Against the first set of references it ran 1.86-2.12× faster on random rows of 1-16 entries. A stronger reference built from known techniques (rows queued by exact length, a simple branch-free network for very short rows, and a prefetch of each row when it is queued) matched it: 0.86-1.00× for column numbers alone and 1.19-1.33× with values. On rows from multiplying 2D stencil matrices (all 13 entries) it stayed 2.14-2.37× faster, and 1.28-1.66× on 3D stencil rows (25 entries). R-MAT graphs were 3-11% slower.
+faster_where: One thread, one cloud Xeon with AVX-512, 13-26 million entries. Against the first set of references it ran 1.86-2.12× faster on random rows of 1-16 entries. A stronger reference built from known techniques (rows queued by exact length, a simple branch-free network for very short rows, and a prefetch of each row when it is queued) matched it: 0.86-1.00× for column numbers alone and 1.19-1.33× with values. When every row has the same length it stayed faster: 1.84-3.64× at 8 entries, 2.06-2.37× at 13 (random rows and 2D stencil products), 1.28-1.66× at 24-25, but only 0.97-1.03× for column numbers at exactly 16 entries, where one row fills one vector register. R-MAT graphs were 3-11% slower.
 title_es: Una fila CSR por carril AVX-512 para ordenar muchas filas cortas
 how_es: Una matriz dispersa guarda los números de columna de cada fila en una lista desordenada que hay que ordenar. En lugar de ordenar una lista corta cada vez, el método reúne 16 listas de longitud parecida, coloca cada una en su propio carril de un registro vectorial de 512 bits para que las comparaciones de las 16 listas se hagan con las mismas instrucciones, y después devuelve cada lista a su sitio.
 compared_with_es: La más rápida de varias formas de ordenar cada fila en la misma máquina e hilo, incluidas las bibliotecas vectorizadas x86-simd-sort y vqsort llamadas por fila, sus redes para arreglos pequeños llamadas directamente, ordenación por inserción, std::sort, y ordenar toda la matriz de una vez transponiéndola dos veces o con una sola ordenación vectorizada.
-faster_where_es: Un hilo, un Xeon en la nube con AVX-512, 13-26 millones de elementos. Frente al primer conjunto de referencias fue 1,86-2,12 veces más rápido en filas aleatorias de 1 a 16 elementos. Una referencia más fuerte hecha con técnicas conocidas (filas agrupadas por longitud exacta, una red sencilla sin saltos para filas muy cortas y una precarga de cada fila al encolarla) lo igualó: 0,86-1,00 veces solo con números de columna y 1,19-1,33 veces con valores. En filas del producto de matrices de estencil 2D (todas de 13 elementos) siguió siendo 2,14-2,37 veces más rápido, y 1,28-1,66 veces en filas de estencil 3D (25 elementos). Los grafos R-MAT fueron entre un 3% y un 11% más lentos.
+faster_where_es: Un hilo, un Xeon en la nube con AVX-512, 13-26 millones de elementos. Frente al primer conjunto de referencias fue 1,86-2,12 veces más rápido en filas aleatorias de 1 a 16 elementos. Una referencia más fuerte hecha con técnicas conocidas (filas agrupadas por longitud exacta, una red sencilla sin saltos para filas muy cortas y una precarga de cada fila al encolarla) lo igualó: 0,86-1,00 veces solo con números de columna y 1,19-1,33 veces con valores. Cuando todas las filas tienen la misma longitud siguió siendo más rápido: 1,84-3,64 veces con 8 elementos, 2,06-2,37 con 13 (filas aleatorias y productos de estencil 2D), 1,28-1,66 con 24-25, pero solo 0,97-1,03 veces sin valores con exactamente 16, donde una fila llena un registro vectorial. Los grafos R-MAT fueron entre un 3% y un 11% más lentos.
 ---
 
 # One CSR row per AVX-512 lane for sorting many short rows
@@ -242,6 +242,37 @@ pays its shuffles. That uniform-length case is the line worth
 reproducing. The stencil rows were registered after the holdout and
 are deterministic, so they need a fresh-input confirmation (other
 stencils, other grid sizes, real matrices).
+
+## Uniform-length rows on fresh inputs
+
+Registered after the prefetch control and before measuring
+([protocol](protocol.md#second-follow-up-uniform-length-rows-registered-2026-12-16-after-the-prefetch-control-before-measuring)):
+rows of exactly 8, 13, 16 or 24 random distinct columns, new seeds
+31337 and 65537, and the product rows of a 2D 9-point stencil (25
+entries). Frozen candidate, clang, 9 rounds. Speedup against the
+fastest registered reference ([uniform_clang.csv](uniform_clang.csv)),
+then against extra scalar exact-length networks for 8 and 12 entries
+([uniform_scalar_check_clang.csv](uniform_scalar_check_clang.csv)) and
+an 8-lane x86-simd-sort network for rows of ≤8 (one seed, below):
+
+| workload | keys | key/value pairs | strongest reference |
+|---|---:|---:|---|
+| F8 | 1.70, 1.77 (1.84 vs 8-lane network) | 3.36, 3.64 (2.54 vs 8-lane network) | vqsort with prefetch; x86-simd-sort 8-lane network |
+| F13 | 2.08, 2.23 (2.28, 2.06 vs scalar checks) | 2.13, 2.24 | exact_scalar6_net_pf, vqsort_pf, grouped, scalar 8 |
+| F16 | **0.97, 1.03** | 1.31, 1.34 | exact_scalar6_net_pf |
+| F24 | 1.49, 1.66 | 1.36, 1.33 | vqsort_pf, xss_net_direct |
+| L2D9 (25 entries) | 1.43 | 1.32 | xss_net_direct |
+
+8-lane network check, F8 seed 31337: candidate 14.37 ms (keys) and
+14.34 ms (pairs); `xss_net_ymm8` 26.49 and 36.45 ms; scalar 8-network
+29.92 and 49.11 ms.
+
+The pattern is sharper than "uniform length": the lane layout wins
+when every row has the same length **and** that length leaves a
+row-wise network with idle lanes or awkward widths (8 in a 16-lane
+register, 13 in 16, 24 in 32). At exactly 16 entries a row fills one
+register and the row-wise network is already efficient: no gain for
+keys. Every output was verified.
 
 ## Stronger references found after the holdout
 

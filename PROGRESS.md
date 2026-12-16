@@ -11,10 +11,11 @@ Sorting many short rows at once, each in its own lane of a 512-bit
 register, first looked 1.4–2.1× faster than sorting row by row. A
 stronger reference built from known techniques (rows grouped by exact
 length and prefetched from memory before sorting) matched it on rows of
-random length. A clear gain remains only where all rows have the same
-length, as in products of stencil matrices: 2.14–2.37× with 13 entries
-per row and 1.28–1.66× with 25. That case still needs fresh inputs and a
-second machine. The owner was notified of the first result and of the
+random length. A clear gain remains where all rows have one length that
+leaves part of a vector register idle: 1.84–3.64× with 8 entries per
+row, 2.06–2.37× with 13 (including rows from multiplying 2D stencil
+matrices), 1.28–1.66× with 24–25, and none for keys at exactly 16. It
+needs a second machine and real matrices. The owner was notified of the first result and of the
 correction.
 [Lane-batched row sort](runs/2026-12-16-lane-batched-segments/README.md)
 
@@ -82,10 +83,11 @@ times as trimming each field individually.
 (promising, one host).** Sparse-matrix rows are short lists of column
 numbers that producers emit unsorted. Put 16 rows of the same length
 in the 16 lanes of a 512-bit register and sort them with the same
-min/max instructions. On rows produced by multiplying 2D stencil
-matrices (13 entries each) this ran 2.14–2.37× as fast as the
-strongest reference found, and 1.28–1.66× at 25 entries (3D), one
-thread on a cloud Xeon with AVX-512. On rows of random length the
+min/max instructions. With every row of the same length it ran
+1.84–3.64× as fast as the strongest reference found at 8 entries,
+2.06–2.37× at 13 (random rows and 2D stencil products) and 1.28–1.66×
+at 24–25, one thread on a cloud Xeon with AVX-512. At exactly 16
+entries, where one row fills one register, keys gained nothing. On rows of random length the
 strongest reference, which groups rows by exact length and prefetches
 them, matched it (0.86–1.00× for column numbers, 1.19–1.33× with
 values).
@@ -189,7 +191,7 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
-| 2026-12-16 16:05 | [One CSR row per AVX-512 lane for sorting many short rows](runs/2026-12-16-lane-batched-segments/) | 🟡 promising | vs strongest references incl. prefetch: random short rows 0.86-1.00× keys and 1.19-1.33× pairs; stencil SpGEMM rows 2.14-2.37× (13 entries) and 1.28-1.66× (25 entries); R-MAT 0.89-0.97× | Giving each AVX-512 lane its own short sparse-matrix row first looked 1.4-2.1× faster than per-row sorters, but a known-technique reference that groups rows by exact length and prefetches each row matched it on random short rows (0.86-1.00× for column numbers, 1.19-1.33× with values). The gain survives on rows of uniform length from stencil matrix products: 2.14-2.37× at 13 entries and 1.28-1.66× at 25, one thread, one host. |
+| 2026-12-16 16:05 | [One CSR row per AVX-512 lane for sorting many short rows](runs/2026-12-16-lane-batched-segments/) | 🟡 promising | vs strongest references incl. prefetch: random-length rows 0.86-1.00× keys, 1.19-1.33× pairs; fixed-length rows 1.84-3.64× (8), 2.06-2.37× (13), 1.28-1.66× (24-25), 0.97-1.03× keys at 16; R-MAT 0.89-0.97× | Giving each AVX-512 lane its own short sparse-matrix row first looked 1.4-2.1× faster than per-row sorters, but a known-technique reference that groups rows by exact length and prefetches each row matched it on random short rows (0.86-1.00× for column numbers, 1.19-1.33× with values). The gain survives on rows of one fixed length that does not fill a vector: 1.84-3.64× at 8 entries, 2.06-2.37× at 13, 1.33-1.66× at 24-25, but about 1.0× for keys at exactly 16. One thread, one host. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
 | 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |

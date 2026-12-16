@@ -1,0 +1,9 @@
+# F13 seed=31337 rows=1572864 nnz=20447232 mean_len=13.00 max_len=13 nnz_in_rows_le32=1.000
+# F13 seed=65537 rows=1572864 nnz=20447232 mean_len=13.00 max_len=13 nnz_in_rows_le32=1.000
+# F16 seed=31337 rows=1048576 nnz=16777216 mean_len=16.00 max_len=16 nnz_in_rows_le32=1.000
+# F16 seed=65537 rows=1048576 nnz=16777216 mean_len=16.00 max_len=16 nnz_in_rows_le32=1.000
+# F24 seed=31337 rows=786432 nnz=18874368 mean_len=24.00 max_len=24 nnz_in_rows_le32=1.000
+# F24 seed=65537 rows=786432 nnz=18874368 mean_len=24.00 max_len=24 nnz_in_rows_le32=1.000
+# F8 seed=31337 rows=2097152 nnz=16777216 mean_len=8.00 max_len=8 nnz_in_rows_le32=1.000
+# F8 seed=65537 rows=2097152 nnz=16777216 mean_len=8.00 max_len=8 nnz_in_rows_le32=1.000
+# L2D9 seed=1 rows=1048576 nnz=26152996 mean_len=24.94 max_len=25 nnz_in_rows_le32=1.000

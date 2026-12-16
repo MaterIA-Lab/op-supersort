@@ -131,6 +131,10 @@ static void gen(const std::string &w, uint64_t seed, std::vector<uint32_t> &cols
     fill_uniform((1u << 21) / (getenv("ROWS_DIV") ? atoi(getenv("ROWS_DIV")) : 1), [] { return 1 + rnd() % 16; });
     for (size_t r = 0; r < NROWS; ++r) { if (order == "S") std::sort(&cols[RP[r]], &cols[RP[r + 1]]); else if (order == "R") std::sort(&cols[RP[r]], &cols[RP[r + 1]], std::greater<uint32_t>()); }
   }
+  else if (w == "F8") fill_uniform(1u << 21, [] { return (size_t)8; });
+  else if (w == "F13") fill_uniform((1u << 20) + (1u << 19), [] { return (size_t)13; });
+  else if (w == "F16") fill_uniform(1u << 20, [] { return (size_t)16; });
+  else if (w == "F24") fill_uniform((1u << 19) + (1u << 18), [] { return (size_t)24; });
   else if (w == "P") fill_uniform(1u << 20, [] { double u = urand(); if (u < 1e-12) u = 1e-12; double x = std::ceil(2.0 / std::pow(u, 1.0 / 1.5)); return (size_t)std::min(x, 512.0); });
   else if (w == "RMAT") {
     const int scale = 20; const size_t nv = 1u << scale, ne = 16 * nv;
@@ -157,13 +161,17 @@ static void gen(const std::string &w, uint64_t seed, std::vector<uint32_t> &cols
     }
     NROWS = nv;
   } else if (w.rfind("L2D", 0) == 0 || w.rfind("L3D", 0) == 0) {
-    bool d3 = w[1] == '3', hash = w.find("HASH") != std::string::npos;
+    bool d3 = w[1] == '3', hash = w.find("HASH") != std::string::npos, nine = w == "L2D9";
     const int nx = d3 ? 128 : 1024, ny = d3 ? 128 : 1024, nz = d3 ? 64 : 1;
     const size_t n = (size_t)nx * ny * nz;
     // A: Laplacian stencil, rows sorted ascending
     std::vector<uint64_t> ap(n + 1, 0); std::vector<uint32_t> aj;
     for (int z = 0; z < nz; ++z) for (int y = 0; y < ny; ++y) for (int x = 0; x < nx; ++x) {
       size_t i = ((size_t)z * ny + y) * nx + x;
+      if (nine) {
+        for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx) { int xx = x + dx, yy = y + dy; if (xx >= 0 && xx < nx && yy >= 0 && yy < ny) aj.push_back((size_t)yy * nx + xx); }
+        ap[i + 1] = aj.size(); continue;
+      }
       if (d3 && z > 0) aj.push_back(i - (size_t)nx * ny);
       if (y > 0) aj.push_back(i - nx);
       if (x > 0) aj.push_back(i - 1);
@@ -238,6 +246,12 @@ int main(int argc, char **argv) {
     using KT = VT32; using CMP = Comparator<KT, false>;
     if (kv) { ROWLOOP({ if (L <= 16) kvsort_n<KT, KT, 16>(k, v, (int)L); else if (L <= 32) kvsort_n<KT, KT, 32>(k, v, (int)L); else if (L <= 64) kvsort_n<KT, KT, 64>(k, v, (int)L); else x86simdsortStatic::keyvalue_qsort(k, v, L); }) }
     else { ROWLOOP({ if (L <= 16) sort_n<KT, CMP, 16>(k, (int)L); else if (L <= 32) sort_n<KT, CMP, 32>(k, (int)L); else if (L <= 64) sort_n<KT, CMP, 64>(k, (int)L); else x86simdsortStatic::qsort(k, L); }) } }});
+#ifdef __AVX512F__
+  ms.push_back({"xss_net_ymm8", [](uint32_t *keys, uint32_t *vals, int kv) {
+    using KT = VT32; using CMP = Comparator<KT, false>; using HT = ymm_vector<uint32_t>; using HCMP = Comparator<HT, false>;
+    if (kv) { ROWLOOP({ if (L <= 8) kvsort_n<HT, HT, 8>(k, v, (int)L); else if (L <= 16) kvsort_n<KT, KT, 16>(k, v, (int)L); else if (L <= 32) kvsort_n<KT, KT, 32>(k, v, (int)L); else x86simdsortStatic::keyvalue_qsort(k, v, L); }) }
+    else { ROWLOOP({ if (L <= 8) sort_n<HT, HCMP, 8>(k, (int)L); else if (L <= 16) sort_n<KT, CMP, 16>(k, (int)L); else if (L <= 32) sort_n<KT, CMP, 32>(k, (int)L); else x86simdsortStatic::qsort(k, L); }) } }});
+#endif
   ms.push_back({"hybrid_ins8_net", [](uint32_t *keys, uint32_t *vals, int kv) {
     using KT = VT32; using CMP = Comparator<KT, false>;
     if (kv) { ROWLOOP({ if (L <= 8) ins_sort_kv(k, v, L); else if (L <= 16) kvsort_n<KT, KT, 16>(k, v, (int)L); else if (L <= 32) kvsort_n<KT, KT, 32>(k, v, (int)L); else x86simdsortStatic::keyvalue_qsort(k, v, L); }) }

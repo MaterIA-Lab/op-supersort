@@ -81,3 +81,22 @@ The kv payload is the product value bit pattern position id as in the
 main workloads. Methods, timing, verification and the 1.30× gate are as
 above; the comparison includes `grouped_net_ctrl`. One invocation per
 cell, 7 measured rounds, clang build of the frozen candidate.
+
+## Second follow-up: uniform-length rows (registered 2026-12-16 after the prefetch control, before measuring)
+
+Hypothesis left standing by the prefetch control: the lane layout wins
+when all rows have the same length. Fresh inputs, never used before:
+
+| id | rows | row length | columns | seeds |
+|---|---|---|---|---|
+| F8 | 2^21 | exactly 8 | uniform in [0, 2^20) | 31337, 65537 |
+| F13 | 2^20 + 2^19 | exactly 13 | uniform | 31337, 65537 |
+| F16 | 2^20 | exactly 16 | uniform | 31337, 65537 |
+| F24 | 2^19 + 2^18 | exactly 24 | uniform | 31337, 65537 |
+| L2D9 | 2^20 | ≤25 (A·A of the 2D 9-point stencil on 1024×1024, first touch) | grid ids | deterministic |
+
+Candidate: the frozen `lane_bf_pow2` (clang). Strongest references:
+`exact_scalar6_net_pf`, `exact_scalar6_net`, `xss_net_direct`,
+`grouped_net_ctrl`, `vqsort_per_row`, `vqsort_per_row_pf`. Gate 1.30×
+against the fastest of them, both seeds, keys and kv separately.
+`lane_bf_pow2_pf` is reported as a diagnostic.
