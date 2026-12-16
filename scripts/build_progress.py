@@ -9,6 +9,8 @@ Every run README starts with a front matter block between two `---` lines:
     verdict: failed
     summary: One sentence for humans on what was learned, including why it failed.
     model: agent:gpt-6 (Codex)
+    agent: codex                        # optional, the agent name used in coordination/ (claude, codex, ...)
+    host: ryzen-5800x-win11             # optional, the machine id in notes/hardware.md where it was measured
     idea: record-permutation            # optional, a heading slug in notes/ideas.md
     result: 0.542–0.648×                # optional, headline number
     baseline: fastest measured reference  # optional, what the result is compared with
@@ -62,7 +64,7 @@ VERDICTS = {
 REQUIRED = ("title", "date", "verdict", "summary", "model")
 # Plain-language explanation shown on the OpenPrototypes website (required unless verdict is setup).
 EXPLAIN = ("how", "compared_with", "faster_where")
-OPTIONAL = ("idea", "result", "baseline", "closes", "opens", "cost", "speedup", "estimate",
+OPTIONAL = ("agent", "host", "idea", "result", "baseline", "closes", "opens", "cost", "speedup", "estimate",
             *EXPLAIN, "title_es", *(f"{k}_es" for k in EXPLAIN))
 LISTS = ("closes", "opens")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$")

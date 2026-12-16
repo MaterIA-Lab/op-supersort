@@ -944,6 +944,19 @@
       "how_es": "Inicializar los registros con fragmentos comunes y dejar que el escritor los modifique. Consultar qué páginas recibieron escrituras y comprobar solo sus fragmentos antes de devolver el orden estable completo.",
       "compared_with_es": "Comprobación completa en memoria ordinaria, protección de páginas que registra la primera escritura y un escritor que anota las páginas que modifica.",
       "faster_where_es": "En cuatro casos sintéticos de 32 y 128 MiB, el seguimiento de Windows seleccionó cerca del 17% de los fragmentos para comprobar y rindió entre 0,410 y 0,456 veces la mejor referencia. En la prueba aislada de 128 MiB, la primera escritura en cada página sumó 23,512 ms frente a 0,435 ms cuando las páginas ya estaban marcadas."
+    },
+    {
+      "id": "2026-12-16-parallel-agents",
+      "path": "runs/2026-12-16-parallel-agents/",
+      "title": "Coordination for agents working in parallel",
+      "date": "2026-12-16 15:00",
+      "verdict": "setup",
+      "summary": "Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web)",
+      "agent": "claude",
+      "host": "none",
+      "cost": "not captured",
+      "title_es": "Coordinación para agentes que trabajan en paralelo"
     }
   ]
 }

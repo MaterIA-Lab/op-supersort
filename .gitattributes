@@ -1,3 +1,12 @@
 * text=auto eol=lf
 *.png binary
 *.jpg binary
+
+# Shared progress files: merged by `python scripts/coord.py merge-driver` (see coordination/README.md).
+# It rebuilds the generated tables instead of merging them as text, and keeps both sides when two
+# agents only added text at the same place. Register it once per clone with
+# `python scripts/coord.py setup`. Without it, git falls back to an ordinary text merge.
+runs/index.json merge=op-progress
+PROGRESS.md merge=op-progress
+notes/agent-brief.md merge=op-progress
+notes/ideas.md merge=op-progress
