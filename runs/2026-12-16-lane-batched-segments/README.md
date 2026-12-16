@@ -87,6 +87,18 @@ independent segment its own lane with branch-free length classes and
 masked in-place loads. The search was short (two web searches), so
 the novelty claim is provisional.
 
+**Novelty assessment after validation.** Where the gain survives
+(rows of one fixed length), the computation is the in-register column
+sort that SIMD merge sorts use as their first stage (Chhugani et al.,
+VLDB 2008): load a block of rows, sort each column with vertical
+min/max, transpose. What is added here is applying it to independent
+segments as the final result, masked loads that pad each row in place,
+the 64-bit key/value packing, and branch-free length classes for
+variable rows. The variable-length part is the one that did not
+survive the prefetch control. Under GOAL.md this is closer to a known
+technique applied to a new workload than to a new mechanism, and the
+owner should weigh it that way.
+
 ## Holdout results
 
 Seeds 7919 and 104723, registered before any candidate timing. One
