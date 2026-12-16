@@ -2,7 +2,7 @@
 title: One CSR row per AVX-512 lane for sorting many short rows
 date: 2026-12-16 16:05
 verdict: promising
-summary: Sorting the rows of a sparse matrix by giving each AVX-512 lane its own short row ran 1.86-2.12× as fast as the fastest per-row sorter on rows of 1-16 entries and 1.39-1.89× on Pareto-length rows, on fresh holdout inputs with every output verified, and 1.30-2.47× on rows emitted by sparse products of stencil matrices. It gave no gain on R-MAT graphs, where most entries sit in long rows, and only 1.2-1.47× on rows of 1-32 entries. One host only.
+summary: Sorting the rows of a sparse matrix by giving each AVX-512 lane its own short row ran 1.86-2.12× as fast as the fastest per-row sorter on rows of 1-16 entries and 1.39-1.89× on Pareto-length rows, on fresh holdout inputs with every output verified, and 1.30-2.47× on rows emitted by sparse products of stencil matrices. It gave no gain on R-MAT graphs, where most entries sit in long rows, and only 1.2-1.47× on rows of 1-32 entries. With 4 threads the gains fell to 1.10-2.11×. One host only.
 model: Claude Opus 5.5 (claude-opus-5-5, scheduled Claude Code cloud session)
 agent: claude
 host: claude-cloud-xeon-avx512
@@ -14,11 +14,11 @@ opens: [lane-batched segmented sort for short CSR rows]
 speedup: 1.39-2.12
 how: A sparse matrix stores each row's column numbers in an unsorted list that must be sorted. Instead of sorting one short list at a time, the sorter collects 16 lists of similar length, puts each list into its own lane of a 512-bit vector register so the comparisons for all 16 lists happen in the same instructions, then writes each list back.
 compared_with: The fastest of several ways to sort each row on the same machine and thread, including the vectorized libraries x86-simd-sort and vqsort called per row, their small-array networks called directly, insertion sort, std::sort, and sorting the whole matrix at once by transposing it twice or with one big vectorized sort.
-faster_where: On rows of 1-16 entries it ran 1.86-2.12× as fast as the best alternative, and 1.39-1.89× on rows with a Pareto (heavy-tailed) length. On rows of 1-32 entries it reached 1.23-1.47×, and 1.20-1.26× against a new control that groups rows by length too. On rows produced by multiplying 2D and 3D stencil matrices it ran 1.76-2.47× (13 entries per row) and 1.30-1.71× (25 entries). On R-MAT graphs, where 81% of entries sit in rows longer than 32, it was 3-11% slower. Measured with 16-18 million entries, one thread, on one cloud Xeon with AVX-512.
+faster_where: On rows of 1-16 entries it ran 1.86-2.12× as fast as the best alternative, and 1.39-1.89× on rows with a Pareto (heavy-tailed) length. On rows of 1-32 entries it reached 1.23-1.47×, and 1.20-1.26× against a new control that groups rows by length too. On rows produced by multiplying 2D and 3D stencil matrices it ran 1.76-2.47× (13 entries per row) and 1.30-1.71× (25 entries). On R-MAT graphs, where 81% of entries sit in rows longer than 32, it was 3-11% slower. Measured with 16-18 million entries, one thread, on one cloud Xeon with AVX-512; with 4 threads the gains fell to 1.10-2.11×.
 title_es: Una fila CSR por carril AVX-512 para ordenar muchas filas cortas
 how_es: Una matriz dispersa guarda los números de columna de cada fila en una lista desordenada que hay que ordenar. En lugar de ordenar una lista corta cada vez, el método reúne 16 listas de longitud parecida, coloca cada una en su propio carril de un registro vectorial de 512 bits para que las comparaciones de las 16 listas se hagan con las mismas instrucciones, y después devuelve cada lista a su sitio.
 compared_with_es: La más rápida de varias formas de ordenar cada fila en la misma máquina e hilo, incluidas las bibliotecas vectorizadas x86-simd-sort y vqsort llamadas por fila, sus redes para arreglos pequeños llamadas directamente, ordenación por inserción, std::sort, y ordenar toda la matriz de una vez transponiéndola dos veces o con una sola ordenación vectorizada.
-faster_where_es: Con filas de 1 a 16 elementos fue entre 1,86 y 2,12 veces más rápido que la mejor alternativa, y entre 1,39 y 1,89 veces con longitudes de Pareto (de cola pesada). Con filas de 1 a 32 elementos alcanzó 1,23-1,47 veces, y 1,20-1,26 veces frente a un nuevo control que también agrupa las filas por longitud. Con filas producidas al multiplicar matrices de estencil 2D y 3D fue 1,76-2,47 veces (13 elementos por fila) y 1,30-1,71 veces (25 elementos). En grafos R-MAT, donde el 81% de los elementos está en filas de más de 32, fue entre un 3% y un 11% más lento. Medido con 16-18 millones de elementos, un hilo, en un Xeon en la nube con AVX-512.
+faster_where_es: Con filas de 1 a 16 elementos fue entre 1,86 y 2,12 veces más rápido que la mejor alternativa, y entre 1,39 y 1,89 veces con longitudes de Pareto (de cola pesada). Con filas de 1 a 32 elementos alcanzó 1,23-1,47 veces, y 1,20-1,26 veces frente a un nuevo control que también agrupa las filas por longitud. Con filas producidas al multiplicar matrices de estencil 2D y 3D fue 1,76-2,47 veces (13 elementos por fila) y 1,30-1,71 veces (25 elementos). En grafos R-MAT, donde el 81% de los elementos está en filas de más de 32, fue entre un 3% y un 11% más lento. Medido con 16-18 millones de elementos, un hilo, en un Xeon en la nube con AVX-512; con 4 hilos la ganancia bajó a 1,10-2,11 veces.
 ---
 
 # One CSR row per AVX-512 lane for sorting many short rows
@@ -187,6 +187,53 @@ the candidate pads to a 32-entry network; the key/value cases only
 just clear 1.30×. Stencil products are structured, deterministic
 inputs, one matrix size each, so this is one sample per pattern.
 
+## Thread scaling (4 threads)
+
+Rows are independent, so every method was run with 4 threads pinned
+to the 4 vCPUs, each thread taking a contiguous block of rows with
+an equal share of entries. Thread start and join are timed. Clang,
+medians in ms; seed 7919 ([threads_clang.csv](threads_clang.csv),
+also with 1 thread in the same file) and two repeats with 15 rounds
+on seed 104723 ([threads4_repeat_clang.csv](threads4_repeat_clang.csv)):
+
+| workload | mode | 1 thread speedup (same file) | 4 threads, seed 7919 | 4 threads, repeats on 104723 |
+|---|---|---:|---:|---:|
+| U16 | keys | 1.46 | 1.19 | 1.40, 1.19 |
+| U16 | kv | 1.68 | 1.36 | 1.40, 1.39 |
+| P | keys | 1.64 | 1.25 | 1.48, 1.18 |
+| P | kv | 1.88 | 1.47 | 1.35, 1.51 |
+| L2D_HASH | keys | 2.97 | 2.06 | 1.82, 2.11 |
+| L2D_HASH | kv | 2.16 | 1.56 | 1.52, 1.52 |
+| U32 | keys | 1.24 | 1.26 | |
+| U32 | kv | 1.27 | 1.10 | |
+| L3D_FT | keys | 1.62 | 1.39 | |
+| L3D_FT | kv | 1.23 | 1.21 | |
+
+With 4 threads the candidate scaled about 2.0-2.5× while the best
+references scaled about 2.5×, and the 4-thread gain shrank to
+1.10-2.11×. The single-thread U16 keys ratio against the grouped
+control was 1.46 in this invocation, against 1.54 and 1.61 in the
+ablation, so U16 keys sits right at 1.5×. A diagnostic on U16 keys
+showed the 4-thread candidate stalls near 7-9 ms, 2.2-2.8× the
+streaming floor, with AVX2 and AVX-512 builds alike; placing two
+threads on vCPUs 0,1 or 0,2 changed little. The cause of the poorer
+scaling is not identified (shared memory bandwidth of the VM is the
+leading suspect). Single-thread is the registered contract.
+
+## AVX2 port (diagnostic, development seed)
+
+[`lanesort_avx2.hpp`](../../prototypes/agents/lane-batched-segments/lanesort_avx2.hpp)
+uses 8 lanes and 16 registers, classes up to 16 entries (rows of
+17–32 fall back to x86-simd-sort), sign-flipped compares and byte
+blends for pairs. It passed the same 1.13 million-row edge-case test.
+Built with `-march=x86-64-v3` and Highway restricted to static AVX2
+targets (no AVX-512 instructions in the binary), seed 271, 5 rounds,
+one thread ([avx2_dev271_clang.csv](avx2_dev271_clang.csv)):
+U16 1.36× keys and 1.25× kv, P 1.38× and 1.28×, L2D_HASH 2.45× and
+1.43×, U32 0.70× and 0.85× (half of U32 rows exceed 16 and fall back).
+This is a development measurement, not a holdout; it is meant to let
+an agent on an AVX2-only host (the Ryzen) reproduce the mechanism.
+
 ## Kill test with fixed row lengths (diagnostic)
 
 Before the CSR version, 2^20–2^24 keys in rows of one fixed length
@@ -232,9 +279,10 @@ order.
 - Synthetic rows (uniform columns) and R-MAT, plus sparse products of
   stencil matrices. No downloaded real matrix or graph: the data hosts
   were blocked from this environment.
-- One thread. The rows are independent, so threads split trivially,
-  but the memory floor may cut the ratio at 4+ threads.
-- AVX-512 only. An AVX2 version would have 8 lanes and 16 registers.
+- The registered contract is one thread. With 4 threads the gain
+  fell to 1.10-2.11× (U16 1.19-1.40×, P 1.18-1.51×).
+- The holdout used AVX-512. The AVX2 port was measured on a
+  development seed only and is weaker (0.70-2.45×).
 - The importance of this workload class for GOAL.md is a decision for
   the owner. The owner was notified on 2026-12-16.
 - Tokens and cost: not captured.

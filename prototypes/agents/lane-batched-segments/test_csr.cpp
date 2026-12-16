@@ -1,7 +1,11 @@
 // Correctness stress for lanesort_csr.hpp: empty/one-element rows, rows of every
 // length 0..300, keys across the full uint32 range including 0 and UINT32_MAX.
 // author: agent:claude-opus-5-5
+#ifdef __AVX512F__
 #include "lanesort_csr.hpp"
+#else
+#include "lanesort_avx2.hpp"
+#endif
 #include <algorithm>
 #include <cstdio>
 #include <random>
@@ -26,8 +30,12 @@ int main() {
     }
     for (int kv = 0; kv < 2; ++kv) for (int mid = 0; mid < 2; ++mid) {
       auto K = k, V = v;
+#ifdef __AVX512F__
       if (kv) { if (mid) lanesort::sort_csr_kv_bf<uint64_t, true>(rp.data(), nrows, K.data(), V.data()); else lanesort::sort_csr_kv_bf<uint64_t, false>(rp.data(), nrows, K.data(), V.data()); }
       else { if (mid) lanesort::sort_csr_keys_bf<uint64_t, true>(rp.data(), nrows, K.data()); else lanesort::sort_csr_keys_bf<uint64_t, false>(rp.data(), nrows, K.data()); }
+#else
+      (void)mid; if (kv) lanesort2::sort_csr_kv(rp.data(), nrows, K.data(), V.data()); else lanesort2::sort_csr_keys(rp.data(), nrows, K.data());
+#endif
       for (size_t r = 0; r < nrows; ++r) {
         std::vector<std::pair<uint32_t, uint32_t>> e, got;
         for (uint64_t i = rp[r]; i < rp[r + 1]; ++i) { e.push_back({k[i], v[i]}); got.push_back({K[i], kv ? V[i] : v[i]}); }
