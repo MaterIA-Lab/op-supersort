@@ -283,6 +283,15 @@ register, 13 in 16, 24 in 32). At exactly 16 entries a row fills one
 register and the row-wise network is already efficient: no gain for
 keys. Every output was verified.
 
+**AVX2 check of the rule.** With the AVX2 port (8 lanes, no AVX-512
+instructions in the binary), seed 31337, clang, 7 rounds
+([avx2_fixed_clang.csv](avx2_fixed_clang.csv)): F8, which now exactly
+fills an 8-lane register, gained only 1.11× (keys and pairs); F16
+1.17× and 1.25×; F13 still 2.15× (keys) and 1.35× (pairs). The gain
+follows the mismatch between row length and register width, as
+predicted.
+
+
 ## Stronger references found after the holdout
 
 Trying to falsify the result, two more references were built from
