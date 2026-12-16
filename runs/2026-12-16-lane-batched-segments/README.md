@@ -2,33 +2,37 @@
 title: One CSR row per AVX-512 lane for sorting many short rows
 date: 2026-12-16 16:05
 verdict: promising
-summary: Sorting the rows of a sparse matrix by giving each AVX-512 lane its own short row ran 1.86-2.12× as fast as the fastest per-row sorter on rows of 1-16 entries and 1.39-1.89× on Pareto-length rows, on fresh holdout inputs with every output verified, and 1.30-2.47× on rows emitted by sparse products of stencil matrices. It gave no gain on R-MAT graphs, where most entries sit in long rows, and only 1.2-1.47× on rows of 1-32 entries. With 4 threads the gains fell to 1.10-2.11×. One host only.
+summary: Sorting the rows of a sparse matrix by giving each AVX-512 lane its own short row ran 1.41-1.73× as fast as the strongest reference found on rows of 1-16 entries and 2.00-2.38× on rows emitted by multiplying 2D stencil matrices, on fresh inputs with every output verified, one thread. Stronger references found after the holdout cut rows with heavy-tailed lengths to 1.09-1.49× and rows of 1-32 entries to 1.23-1.28×; R-MAT graphs were slower. One host only.
 model: Claude Opus 5.5 (claude-opus-5-5, scheduled Claude Code cloud session)
 agent: claude
 host: claude-cloud-xeon-avx512
 cost: not captured
 idea: 4. Batches of small sorts across SIMD lanes
-result: 1.86-2.12× on U16 and 1.39-1.89× on Pareto rows (both modes, two builds); 1.30-2.47× on stencil SpGEMM rows; 0.89-0.97× on R-MAT
-baseline: Fastest of x86-simd-sort and vqsort per row, x86-simd-sort in-register networks called directly, insertion hybrid, std::sort, double-transpose counting sort and one global vqsort, timed in the same invocation
+result: 1.41-1.73× on U16 and 2.00-2.38× on 2D stencil SpGEMM rows against the strongest references; P 1.09-1.49×, U32 1.23-1.28×, 3D stencil 1.26-1.67×, R-MAT 0.89-0.97×
+baseline: Fastest of per-row x86-simd-sort and vqsort, x86-simd-sort networks called directly, insertion hybrid, rows grouped by length class or exact length then sorted by x86-simd-sort or scalar branch-free networks, double-transpose counting sort and global vqsort, same invocation
 opens: [lane-batched segmented sort for short CSR rows]
-speedup: 1.39-2.12
+speedup: 1.09-2.38
 how: A sparse matrix stores each row's column numbers in an unsorted list that must be sorted. Instead of sorting one short list at a time, the sorter collects 16 lists of similar length, puts each list into its own lane of a 512-bit vector register so the comparisons for all 16 lists happen in the same instructions, then writes each list back.
 compared_with: The fastest of several ways to sort each row on the same machine and thread, including the vectorized libraries x86-simd-sort and vqsort called per row, their small-array networks called directly, insertion sort, std::sort, and sorting the whole matrix at once by transposing it twice or with one big vectorized sort.
-faster_where: On rows of 1-16 entries it ran 1.86-2.12× as fast as the best alternative, and 1.39-1.89× on rows with a Pareto (heavy-tailed) length. On rows of 1-32 entries it reached 1.23-1.47×, and 1.20-1.26× against a new control that groups rows by length too. On rows produced by multiplying 2D and 3D stencil matrices it ran 1.76-2.47× (13 entries per row) and 1.30-1.71× (25 entries). On R-MAT graphs, where 81% of entries sit in rows longer than 32, it was 3-11% slower. Measured with 16-18 million entries, one thread, on one cloud Xeon with AVX-512; with 4 threads the gains fell to 1.10-2.11×.
+faster_where: One thread, 13-26 million entries, one cloud Xeon with AVX-512. Rows of 1-16 entries: 1.41-1.73× faster than the strongest alternative. Rows produced by multiplying 2D stencil matrices (13 entries): 2.00-2.38×; 3D stencil rows (25 entries): 1.64-1.67× for column numbers alone, 1.26-1.30× with values. Heavy-tailed row lengths, mostly rows of 2-6 entries: only 1.09-1.11× for column numbers alone, because a simple branch-free network per row is already fast there, and 1.40-1.49× with values. Rows of 1-32 entries: 1.23-1.28×. R-MAT graphs, where 81% of entries sit in rows longer than 32: 3-11% slower. With 4 threads the gains fell to 1.10-2.11× against the earlier reference set.
 title_es: Una fila CSR por carril AVX-512 para ordenar muchas filas cortas
 how_es: Una matriz dispersa guarda los números de columna de cada fila en una lista desordenada que hay que ordenar. En lugar de ordenar una lista corta cada vez, el método reúne 16 listas de longitud parecida, coloca cada una en su propio carril de un registro vectorial de 512 bits para que las comparaciones de las 16 listas se hagan con las mismas instrucciones, y después devuelve cada lista a su sitio.
 compared_with_es: La más rápida de varias formas de ordenar cada fila en la misma máquina e hilo, incluidas las bibliotecas vectorizadas x86-simd-sort y vqsort llamadas por fila, sus redes para arreglos pequeños llamadas directamente, ordenación por inserción, std::sort, y ordenar toda la matriz de una vez transponiéndola dos veces o con una sola ordenación vectorizada.
-faster_where_es: Con filas de 1 a 16 elementos fue entre 1,86 y 2,12 veces más rápido que la mejor alternativa, y entre 1,39 y 1,89 veces con longitudes de Pareto (de cola pesada). Con filas de 1 a 32 elementos alcanzó 1,23-1,47 veces, y 1,20-1,26 veces frente a un nuevo control que también agrupa las filas por longitud. Con filas producidas al multiplicar matrices de estencil 2D y 3D fue 1,76-2,47 veces (13 elementos por fila) y 1,30-1,71 veces (25 elementos). En grafos R-MAT, donde el 81% de los elementos está en filas de más de 32, fue entre un 3% y un 11% más lento. Medido con 16-18 millones de elementos, un hilo, en un Xeon en la nube con AVX-512; con 4 hilos la ganancia bajó a 1,10-2,11 veces.
+faster_where_es: Un hilo, 13-26 millones de elementos, un Xeon en la nube con AVX-512. Filas de 1 a 16 elementos: 1,41-1,73 veces más rápido que la alternativa más fuerte. Filas producidas al multiplicar matrices de estencil 2D (13 elementos): 2,00-2,38 veces; filas de estencil 3D (25 elementos): 1,64-1,67 veces solo con números de columna y 1,26-1,30 veces con valores. Longitudes de cola pesada, casi todas de 2 a 6 elementos: solo 1,09-1,11 veces sin valores, porque una red sin saltos por fila ya es rápida, y 1,40-1,49 veces con valores. Filas de 1 a 32 elementos: 1,23-1,28 veces. Grafos R-MAT, con el 81% de los elementos en filas de más de 32: entre un 3% y un 11% más lento. Con 4 hilos la ganancia bajó a 1,10-2,11 veces frente al conjunto de referencias anterior.
 ---
 
 # One CSR row per AVX-512 lane for sorting many short rows
 
-**Result.** On the registered holdout inputs the lane-batched sorter
-cleared the 1.30× gate on rows of 1–16 entries (U16) and on
-Pareto-length rows (P), in both modes and both compiler builds, and
-by at least 1.5× on U16 in every cell. It did not clear the gate on
-R-MAT graphs, and the rows of 1–32 entries (U32) are borderline once
-the strongest control is included. All 2,304 verified calls of the
+**Result.** Against the strongest references found (including two
+new controls built after the holdout, see
+[Stronger references](#stronger-references-found-after-the-holdout)),
+the lane-batched sorter cleared the 1.30× gate on rows of 1–16 entries
+(U16: 1.41–1.73×) and on rows emitted by 2D stencil sparse products
+(2.00–2.38×), in both modes. Against the registered references alone
+it also cleared it on Pareto-length rows (P), but a scalar branch-free
+network per row, grouped by exact length, brings P keys down to
+1.09–1.11×. Rows of 1–32 entries (U32) reached 1.23–1.28× and R-MAT
+graphs were slower. All 2,304 verified calls of the
 two holdout runs and 1.13 million randomized edge-case rows returned exactly
 the expected rows. One host only: this needs a second-host
 reproduction before it can be called a finding.
@@ -186,6 +190,60 @@ the lane sorter still ran about 2× faster. With 25 entries per row
 the candidate pads to a 32-entry network; the key/value cases only
 just clear 1.30×. Stencil products are structured, deterministic
 inputs, one matrix size each, so this is one sample per pattern.
+
+## Stronger references found after the holdout
+
+Trying to falsify the result, two more references were built from
+known techniques, after the registered holdout:
+
+- `exact_scalarT_net`: rows queued by **exact** length (no length
+  branch per row), rows of up to T entries sorted by a scalar
+  branch-free (cmov) Batcher network of exactly that size, longer rows
+  by x86-simd-sort's in-register network. T = 4, 6 and 8 were measured;
+  T = 6 was best on development seed 1601
+  ([challenge_dev_clang.csv](challenge_dev_clang.csv)).
+- `grouped_net_ctrl` from the ablation.
+
+On development seed 271 a plain scalar exact-length network was
+already the fastest reference on P keys (11.64 ms against 9.70 for the
+candidate). Already-sorted and reversed U16 rows were also checked
+there: 1.50× and 1.74× for keys, 1.38× and 1.68× for pairs, with
+insertion sort as the closest reference on sorted rows.
+
+Then every holdout cell and the stencil product rows were re-run with
+the full strengthened set (clang, 7 rounds, one invocation per cell,
+[strong_refs_clang.csv](strong_refs_clang.csv)):
+
+| workload | mode | seed | candidate | strongest reference | ref | speedup |
+|---|---|---:|---:|---|---:|---:|
+| U16 | keys | 7919 | 16.76 | exact_scalar6_net | 25.69 | **1.53** |
+| U16 | keys | 104723 | 19.03 | grouped_net_ctrl | 26.90 | **1.41** |
+| U16 | kv | 7919 | 23.86 | grouped_net_ctrl | 41.38 | **1.73** |
+| U16 | kv | 104723 | 25.17 | grouped_net_ctrl | 42.48 | **1.69** |
+| P | keys | 7919 | 10.81 | exact_scalar6_net | 12.04 | 1.11 |
+| P | keys | 104723 | 10.07 | exact_scalar6_net | 11.01 | 1.09 |
+| P | kv | 7919 | 14.41 | exact_scalar6_net | 21.43 | **1.49** |
+| P | kv | 104723 | 14.72 | exact_scalar6_net | 20.62 | **1.40** |
+| U32 | keys | 7919 | 18.33 | grouped_net_ctrl | 22.61 | 1.23 |
+| U32 | keys | 104723 | 18.77 | grouped_net_ctrl | 23.13 | 1.23 |
+| U32 | kv | 7919 | 26.65 | xss_net_direct | 34.06 | 1.28 |
+| U32 | kv | 104723 | 27.23 | xss_net_direct | 34.52 | 1.27 |
+| L2D_FT | keys | – | 9.87 | exact_scalar6_net | 23.49 | **2.38** |
+| L2D_FT | kv | – | 13.16 | exact_scalar6_net | 29.20 | **2.22** |
+| L2D_HASH | keys | – | 10.08 | exact_scalar6_net | 24.01 | **2.38** |
+| L2D_HASH | kv | – | 15.12 | exact_scalar4_net | 30.25 | **2.00** |
+| L3D_FT | keys | – | 17.81 | xss_net_direct | 29.69 | **1.67** |
+| L3D_FT | kv | – | 34.22 | hybrid_ins8_net | 43.06 | 1.26 |
+| L3D_HASH | keys | – | 18.80 | xss_net_direct | 30.91 | **1.64** |
+| L3D_HASH | kv | – | 31.79 | xss_net_direct | 41.32 | 1.30 |
+
+Where the gain comes from, read across all tables: rows of 8–16
+entries are the sweet spot, where a row-wise network wastes most of a
+vector and a scalar network needs 19–63 compare-exchanges per row.
+Rows of 2–6 entries are cheap for a scalar branch-free network, and
+rows above 16 already fill vectors row-wise, so the lane layout gains
+less at both ends. Pairs gain more than keys because the packed
+64-bit lanes move the payload for free inside the network.
 
 ## Thread scaling (4 threads)
 

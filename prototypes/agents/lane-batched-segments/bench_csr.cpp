@@ -51,6 +51,57 @@ struct GroupedNet {
   void finish() { for (int c = 1; c < NC; ++c) if (cnt[c]) { run(c); cnt[c] = 0; } }
 };
 
+// Reference: rows grouped by exact length (2..16), each sorted by a scalar
+// branch-free (cmov) Batcher network of exactly that length.
+template <int N, bool KV>
+static inline void scalar_net(uint32_t *k, uint32_t *v) {
+  uint32_t a[N], b[N];
+  for (int i = 0; i < N; ++i) { a[i] = k[i]; if constexpr (KV) b[i] = v[i]; }
+#pragma GCC unroll 1024
+  for (int c = 0; c < lanesort::Net<N>::C; ++c) {
+    const int i = lanesort::Net<N>::pairs[c].first, j = lanesort::Net<N>::pairs[c].second;
+    uint32_t x = a[i], y = a[j]; bool sw = x > y;
+    a[i] = sw ? y : x; a[j] = sw ? x : y;
+    if constexpr (KV) { uint32_t p = b[i], q = b[j]; b[i] = sw ? q : p; b[j] = sw ? p : q; }
+  }
+  for (int i = 0; i < N; ++i) { k[i] = a[i]; if constexpr (KV) v[i] = b[i]; }
+}
+template <bool KV, int TS = 16>
+struct ExactScalar {
+  static constexpr int CAP = 64;
+  uint32_t *PK[34][CAP]; uint32_t *PV[34][CAP]; uint32_t N[34][CAP]; int cnt[34] = {0};
+  template <int M> void rows(int c) {
+    using KT = VT32; using CMP = Comparator<KT, false>;
+    constexpr int W = M <= 16 ? 16 : 32;
+    for (int i = 0; i < cnt[c]; ++i) {
+      if constexpr (M <= TS) scalar_net<M, KV>(PK[c][i], PV[c][i]);
+      else if constexpr (KV) kvsort_n<KT, KT, W>(PK[c][i], PV[c][i], M); else sort_n<KT, CMP, W>(PK[c][i], M);
+    }
+  }
+  void run(int c) {
+    if (c > 16 && c <= 32 && TS < 17) {
+      using KT = VT32; using CMP = Comparator<KT, false>;
+      for (int i = 0; i < cnt[c]; ++i) { if constexpr (KV) kvsort_n<KT, KT, 32>(PK[c][i], PV[c][i], (int)N[c][i]); else sort_n<KT, CMP, 32>(PK[c][i], (int)N[c][i]); }
+      return;
+    }
+    switch (c) {
+      case 2: rows<2>(c); break; case 3: rows<3>(c); break; case 4: rows<4>(c); break; case 5: rows<5>(c); break;
+      case 6: rows<6>(c); break; case 7: rows<7>(c); break; case 8: rows<8>(c); break; case 9: rows<9>(c); break;
+      case 10: rows<10>(c); break; case 11: rows<11>(c); break; case 12: rows<12>(c); break; case 13: rows<13>(c); break;
+      case 14: rows<14>(c); break; case 15: rows<15>(c); break; case 16: rows<16>(c); break;
+      case 33: for (int i = 0; i < cnt[c]; ++i) { if constexpr (KV) x86simdsortStatic::keyvalue_qsort(PK[c][i], PV[c][i], (size_t)N[c][i]); else x86simdsortStatic::qsort(PK[c][i], (size_t)N[c][i]); } break;
+      default: break;
+    }
+  }
+  inline void push(uint32_t *k, uint32_t *v, size_t n) {
+    int c = n <= 32 ? (int)n : 33; int i = cnt[c];
+    PK[c][i] = k; PV[c][i] = v; N[c][i] = (uint32_t)n;
+    if (__builtin_expect(++i == CAP, 0)) { cnt[c] = i; run(c); i = 0; }
+    cnt[c] = i;
+  }
+  void finish() { for (int c = 2; c < 34; ++c) if (cnt[c]) { run(c); cnt[c] = 0; } }
+};
+
 static size_t NROWS;
 static thread_local size_t TB = 0, TE = 0;  // row range of the calling thread
 static int NTHREADS = 1; static int CPU_STRIDE = 1; static uint32_t NCOLS = 1u << 20;
@@ -72,8 +123,13 @@ static void gen(const std::string &w, uint64_t seed, std::vector<uint32_t> &cols
     }
     NROWS = nr;
   };
+  std::string order = "";
+  if (w.size() > 3 && (w.back() == 'S' || w.back() == 'R') && w.rfind("U16", 0) == 0) { order = w.substr(3); }
   if (w == "U32") fill_uniform(1u << 20, [] { return 1 + rnd() % 32; });
-  else if (w == "U16") fill_uniform(1u << 21, [] { return 1 + rnd() % 16; });
+  else if (w.rfind("U16", 0) == 0) {
+    fill_uniform(1u << 21, [] { return 1 + rnd() % 16; });
+    for (size_t r = 0; r < NROWS; ++r) { if (order == "S") std::sort(&cols[RP[r]], &cols[RP[r + 1]]); else if (order == "R") std::sort(&cols[RP[r]], &cols[RP[r + 1]], std::greater<uint32_t>()); }
+  }
   else if (w == "P") fill_uniform(1u << 20, [] { double u = urand(); if (u < 1e-12) u = 1e-12; double x = std::ceil(2.0 / std::pow(u, 1.0 / 1.5)); return (size_t)std::min(x, 512.0); });
   else if (w == "RMAT") {
     const int scale = 20; const size_t nv = 1u << scale, ne = 16 * nv;
@@ -194,6 +250,13 @@ int main(int argc, char **argv) {
   ms.push_back({"grouped_net_ctrl", [](uint32_t *keys, uint32_t *vals, int kv) {
     if (kv) { static thread_local GroupedNet<true> g; for (size_t r = TB; r < TE; ++r) g.push(keys + RP[r], vals + RP[r], RP[r + 1] - RP[r]); g.finish(); }
     else { static thread_local GroupedNet<false> g; for (size_t r = TB; r < TE; ++r) g.push(keys + RP[r], nullptr, RP[r + 1] - RP[r]); g.finish(); } }});
+  ms.push_back({"scalar_net_exact_grouped", [](uint32_t *keys, uint32_t *vals, int kv) {
+    if (kv) { static thread_local ExactScalar<true> g; for (size_t r = TB; r < TE; ++r) g.push(keys + RP[r], vals + RP[r], RP[r + 1] - RP[r]); g.finish(); }
+    else { static thread_local ExactScalar<false> g; for (size_t r = TB; r < TE; ++r) g.push(keys + RP[r], vals + RP[r], RP[r + 1] - RP[r]); g.finish(); } }});
+#define EXACTREF(NAME, TSV) ms.push_back({NAME, [](uint32_t *keys, uint32_t *vals, int kv) { \
+    if (kv) { static thread_local ExactScalar<true, TSV> g; for (size_t r = TB; r < TE; ++r) g.push(keys + RP[r], vals + RP[r], RP[r + 1] - RP[r]); g.finish(); } \
+    else { static thread_local ExactScalar<false, TSV> g; for (size_t r = TB; r < TE; ++r) g.push(keys + RP[r], vals + RP[r], RP[r + 1] - RP[r]); g.finish(); } }});
+  EXACTREF("exact_scalar4_net", 4) EXACTREF("exact_scalar6_net", 6) EXACTREF("exact_scalar8_net", 8) EXACTREF("exact_scalar12_net", 12)
   ms.push_back({"vqsort_per_row", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) { std::vector<uint64_t> t(1024); ROWLOOP({ if (L > t.size()) t.resize(L); for (size_t j = 0; j < L; ++j) t[j] = (uint64_t)k[j] << 32 | v[j]; hwy::VQSort(t.data(), L, hwy::SortAscending()); for (size_t j = 0; j < L; ++j) { k[j] = t[j] >> 32; v[j] = (uint32_t)t[j]; } }) } else { ROWLOOP(hwy::VQSort(k, L, hwy::SortAscending())) } }});
   ms.push_back({"std_sort_per_row", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) { std::vector<uint64_t> t(1024); ROWLOOP({ if (L > t.size()) t.resize(L); for (size_t j = 0; j < L; ++j) t[j] = (uint64_t)k[j] << 32 | v[j]; std::sort(t.data(), t.data() + L); for (size_t j = 0; j < L; ++j) { k[j] = t[j] >> 32; v[j] = (uint32_t)t[j]; } }) } else { ROWLOOP(std::sort(k, k + L)) } }});
   ms.push_back({"insertion_per_row", [](uint32_t *keys, uint32_t *vals, int kv) { if (kv) { ROWLOOP(ins_sort_kv(k, v, L)) } else { ROWLOOP(ins_sort(k, L)) } }});
