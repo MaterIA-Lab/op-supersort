@@ -2,23 +2,23 @@
 title: Block sort with boundary repair for jittered timestamps on an AVX-512 host
 date: 2026-12-17 10:30
 verdict: promising
-summary: On a cloud Xeon with AVX-512, sorting 2,048-key blocks and repairing only the block boundaries sorted jittered 64-bit timestamps 1.77–3.44× faster than the fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o and Rust's sorts on 24 fresh cells, and 1.46–2.03× when 1% of keys were displaced by up to 100,000 positions. The adaptive principle is known, the data are synthetic and only one host was measured; inputs outside the class cost 0.80–0.89×.
+summary: On a cloud Xeon with AVX-512, sorting 2,048-key blocks and repairing only the block boundaries sorted jittered 64-bit timestamps 1.77–3.44× faster than the fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o and Rust's sorts on 16 fresh cells, 1.46–2.03× when 1% of keys were displaced by up to 100,000 positions, and 1.47–1.95× on 16 cells of 16-byte records. The adaptive principle is known, the data are synthetic and only one host was measured; inputs outside the class cost 0.64–0.89×.
 model: claude-opus-5-5 (Claude Code scheduled routine, default settings)
 agent: claude
 host: cloud-xeon-avx512
 idea: 18. Sort jittered timestamps as cache-sized blocks plus one boundary repair
-result: 1.77–3.24× (round 1, 8 cells), 1.46–3.44× (round 2, 16 cells)
+result: 1.77–3.24× (round 1, 8 cells), 1.46–3.44× (round 2, 16 cells), 1.47–1.95× on records (round 3, 16 cells)
 baseline: fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o, IPS²Ra, std::stable_sort, Rust sort_unstable and sort, per cell
 speedup: 1.46–3.44
 opens: [displacement-bounded sorting of timestamped records, real arrival-order traces, second-host reproduction]
 cost: not captured (tokens and money are not exposed in this session)
 how: Timestamps usually arrive almost in order, each only a little early or late. Instead of a full sort, the program sorts small blocks of 2,048 keys that fit in the fastest cache with an AVX-512 sorter, then walks the blocks once and merges only the few keys near each block boundary that are out of place. Keys that are far from their place go to a short side list that is sorted and merged in at the end, and inputs that are not almost ordered fall back to a full sort.
 compared_with: The fastest of nine existing sorters measured in the same run on the same machine and thread, including the AVX-512 sorters VQSort and x86-simd-sort, the learned-model sort LearnedSort, pdqsort, IPS⁴o, IPS²Ra and Rust's two standard sorts.
-faster_where: With 16 and 64 million 64-bit timestamps jittered by about 100 or 1,000 positions, it was 1.77–3.44× faster on all 24 fresh cells. When 1% of keys were up to 100,000 positions out of place it was 1.46–2.03× faster on all 8 cells. On random keys, on sorted data with 5% random keys and on 256 repeated values it falls back and was 0.80–0.89× (0.68× for one variant). Only synthetic data and one cloud machine were measured.
+faster_where: With 16 and 64 million 64-bit timestamps jittered by about 100 or 1,000 positions, it was 1.77–3.44× faster on all 16 fresh cells. When 1% of keys were up to 100,000 positions out of place it was 1.46–2.03× faster on all 8 cells. For 16-byte records sorted by timestamp it was 1.47–1.95× faster on all 16 cells. On random keys, on sorted data with 5% random keys and on 256 repeated values it falls back and was 0.64–0.89× (0.48× for one variant). Only synthetic data and one cloud machine were measured.
 title_es: Ordenación por bloques con reparación de fronteras para marcas de tiempo desordenadas en un host AVX-512
 how_es: Las marcas de tiempo suelen llegar casi en orden, cada una un poco adelantada o atrasada. En lugar de ordenar todo, el programa ordena bloques pequeños de 2.048 claves que caben en la caché más rápida con un ordenador AVX-512, y luego recorre los bloques una vez y mezcla solo las pocas claves fuera de sitio cerca de cada frontera. Las claves muy alejadas de su sitio van a una lista aparte que se ordena y se mezcla al final, y las entradas que no están casi ordenadas recurren a una ordenación completa.
-compared_with_es: El más rápido de nueve ordenadores existentes medidos en la misma ejecución, máquina e hilo, incluidos los ordenadores AVX-512 VQSort y x86-simd-sort, la ordenación con modelo aprendido LearnedSort, pdqsort, IPS⁴o, IPS²Ra y las dos ordenaciones estándar de Rust.
-faster_where_es: Con 16 y 64 millones de marcas de tiempo de 64 bits desplazadas unas 100 o 1.000 posiciones, fue 1,77–3,44× más rápido en las 24 celdas nuevas. Cuando el 1% de las claves estaba hasta 100.000 posiciones fuera de sitio fue 1,46–2,03× más rápido en las 8 celdas. Con claves aleatorias, datos ordenados con un 5% de claves aleatorias y 256 valores repetidos recurre a la ordenación completa y fue 0,80–0,89× (0,68× en una variante). Solo se midieron datos sintéticos y una máquina en la nube.
+compared_with_es: El más rápido de los ordenadores existentes medidos en la misma ejecución, máquina e hilo, incluidos los ordenadores AVX-512 VQSort y x86-simd-sort, la ordenación con modelo aprendido LearnedSort, pdqsort, IPS⁴o, IPS²Ra y las dos ordenaciones estándar de Rust.
+faster_where_es: Con 16 y 64 millones de marcas de tiempo de 64 bits desplazadas unas 100 o 1.000 posiciones, fue 1,77–3,44× más rápido en las 16 celdas nuevas. Cuando el 1% de las claves estaba hasta 100.000 posiciones fuera de sitio fue 1,46–2,03× más rápido en las 8 celdas. Con registros de 16 bytes ordenados por marca de tiempo fue 1,47–1,95× más rápido en las 16 celdas. Con claves aleatorias, datos ordenados con un 5% de claves aleatorias y 256 valores repetidos recurre a la ordenación completa y fue 0,64–0,89× (0,48× en una variante). Solo se midieron datos sintéticos y una máquina en la nube.
 ---
 
 # Block sort with boundary repair for jittered timestamps on an AVX-512 host
@@ -81,15 +81,32 @@ u64 `key_i = i*1000 + U[0, J)`, J = 10^5 (`ts`, about 100 positions of disorder)
 
 The gate (≥ 1.30× in all 16 cells) passed; the lowest cell was 1.46×. The fastest reference was VQSort in 9 cells, x86-simd-sort in 6 and LearnedSort in 1. Round 1's `dblock` fell back on every heavy-tailed cell (0.67–0.81×). Out-of-class controls at 16M: uniform 0.88×, 5% random keys in sorted data 0.89×, 256 repeated values 0.80× (the fallback triggers only after n/16 exceptions; an earlier abort would lower this penalty).
 
+## Step 5: round 3, records sorted by timestamp (registered before measuring)
+
+16-byte `{value, key}` records (Highway `K64V64`), value = arrival row, same four classes, fresh seeds 577215 and 141421. References: VQSort on `K64V64`, x86-simd-sort `keyvalue_qsort` with both layout conversions timed, pdqsort, IPS⁴o, IPS²Ra, Rust `sort_unstable_by_key` and `sort_by_key`. 1,106 calls, all verified (order and key–value pairing). [Summary](eval3-summary.md) · [Raw](eval3.csv) · [Exception counters](eval3-repair-stats.txt)
+
+| class | n | fastest reference ms (seed 577215 / 141421) | `dblock2` ms | speedup |
+|---|---|---|---|---|
+| ts | 16M | 447.5 / 412.9 | 239.7 / 235.1 | 1.87× / 1.76× |
+| ts | 64M | 1987.4 / 1899.6 | 1033.2 / 975.9 | 1.92× / 1.95× |
+| ts6 | 16M | 481.8 / 437.0 | 279.0 / 260.1 | 1.73× / 1.68× |
+| ts6 | 64M | 1804.3 / 2007.8 | 1063.6 / 1108.0 | 1.70× / 1.81× |
+| tsheavy | 16M | 454.0 / 443.5 | 309.0 / 294.6 | 1.47× / 1.51× |
+| tsheavy | 64M | 1904.5 / 2032.9 | 1190.4 / 1301.5 | 1.60× / 1.56× |
+| tslate | 16M | 459.6 / 457.6 | 310.0 / 304.9 | 1.48× / 1.50× |
+| tslate | 64M | 2039.2 / 1969.0 | 1219.1 / 1204.5 | 1.67× / 1.63× |
+
+The gate (≥ 1.30× in all 16 cells) passed; the lowest cell was 1.47×. For records the fastest reference was IPS²Ra in 9 cells, pdqsort in 3, x86-simd-sort in 2 and Rust `sort_unstable_by_key` in 2; VQSort on `K64V64` was the slowest non-stable reference. The gain is smaller than for bare keys (1.5–2.0× instead of 2.1–3.4×) because the references lose less on records and the block sorts move twice the bytes. `dblock3` gave 1.48–2.01×. Controls at 16M: uniform 0.82× (`dblock3` 0.86×), 5% random keys in sorted data 0.64× (`dblock3` 0.48×) against IPS²Ra.
+
 ## Interpretation
 
 - **Why it is faster.** A quicksort pays about `log2 n` partition levels per key (26 at 64M); the candidate pays `log2 B` levels (11) inside L1/L2 plus a repair whose work is proportional to the disorder. The measured ratio, 2.5–3.4× at 64M on `ts`, is close to 26/11 plus the references' own slowdown on this pattern.
 - **What is new.** Exploiting bounded displacement is established theory (adaptive sorting with respect to the `Dis`/`Max` measures, heaps of `k+1` keys, P3/Patience sort, Impatience sort; see [idea 18](../../notes/ideas.md#18-sort-jittered-timestamps-as-cache-sized-blocks-plus-one-boundary-repair)). The contribution is an engineering one: AVX-512 cache-resident block sorts, a single repair pass and an exception list for far-displaced keys, measured against the strongest available sorters, none of which adapts to this pattern. Whether this counts as a finding under GOAL.md is for the owner to decide.
-- **Scope.** u64 keys only (16-byte records are in the diagnostics below), synthetic jitter models, one cloud VM with slow scatter and noisy timing (±15–20% between repetitions; medians of seven). P3 sort and Impatience sort were not available as code and were not measured.
+- **Scope.** u64 keys and 16-byte records, synthetic jitter models, one cloud VM with slow scatter and noisy timing (±15–20% between repetitions; medians of seven). P3 sort and Impatience sort were not available as code and were not measured.
 
 ## Correctness
 
-Every timed output was checked for order and for multiset equality with two independent hashes (C++), or by equality with a reference sort (Rust). 0 failures in 1,967 timed calls across both rounds.
+Every timed output was checked for order and for multiset equality with two independent hashes (C++), or by equality with a reference sort (Rust). 0 failures in 3,073 timed calls across the three rounds.
 
 ## Reproduce
 
@@ -99,7 +116,7 @@ Reference checkouts (pinned): Highway `a3f6f68`, x86-simd-sort `6e059b1`, pdqsor
 
 1. Reproduce on a second host (the Ryzen 5800X without AVX-512, and a dedicated machine) before treating the gain as confirmed.
 2. Replace the synthetic jitter with real arrival-order traces (GH Archive event files, Kafka or log timestamps). The data host was blocked by this session's network policy.
-3. Extend to records sorted by timestamp (the most practical form) and to an earlier abort for out-of-class inputs.
+3. Lower the out-of-class penalty (0.64–0.89×) with an earlier abort, and try larger records and multithreaded block sorting.
 
 ## Diagnostics on development seed 1 (no claims)
 
@@ -117,6 +134,6 @@ The gain holds while typical displacement stays below the 2,048-key block and di
 
 **How many far-displaced keys it tolerates.** Fraction of keys up to 100,000 positions late: 0.1% 1.75×, 0.3% 1.77×, 1% 1.43×, 3% 1.39×, 6% 1.24×, 10% 0.69× (the n/16 exception cap triggers the fallback).
 
-**Records.** 16-byte `{value, key}` records at 16M: `ts` 14.36 vs 27.68 ns per record for the best reference (pdqsort), 1.93×; `ts6` 16.34 vs 27.65, 1.69×; `tsheavy` 18.10 vs 28.25, 1.56×; `tslate` 19.73 vs 31.45, 1.59×; uniform 30.64 vs 27.07, 0.88×. Round 3 tests this on fresh seeds.
+**Records.** 16-byte `{value, key}` records at 16M: `ts` 14.36 vs 27.68 ns per record for the best reference (pdqsort), 1.93×; `ts6` 16.34 vs 27.65, 1.69×; `tsheavy` 18.10 vs 28.25, 1.56×; `tslate` 19.73 vs 31.45, 1.59×; uniform 30.64 vs 27.07, 0.88×. Round 3 confirmed this on fresh seeds.
 
 **Escalating blocks (`dblock3`).** Growing the block 8× when more than 1/8 of a block becomes exceptions, up to 2^17 keys: random keys 0.98× (`dblock2` 0.88×), 256 values 0.94×, `J = 1.6·10^7` 1.28× and `6.4·10^7` 1.07× where `dblock2` lost, 3 repetitions each. It is worse on sorted data with 5% random keys (0.67×) and on the widest jitter (0.76×). Without the cap, random input took 40 ns per key because repair windows grew to the whole prefix.

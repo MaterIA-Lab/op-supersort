@@ -1,7 +1,7 @@
 """Summarize eval.csv: median per method per cell, speedup of candidates vs fastest reference."""
 import csv, statistics as st, collections, sys
 import os
-CANDS = {"dblock", "dblock_x", "dblock2", "dblock2_x"}
+CANDS = {"dblock", "dblock_x", "dblock2", "dblock2_x", "dblock3"}
 PRIM = os.environ.get("PRIM", "dblock").split(",")
 rows = list(csv.reader(open(sys.argv[1])))
 fails = [r for r in rows if r[8] != "ok"]
