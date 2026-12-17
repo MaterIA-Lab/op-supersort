@@ -1,0 +1,172 @@
+// Reference landscape on an AVX-512 host: single-thread, in-place sorts.
+// Build: see build.sh. Usage: ./bench <type u32|u64|kv> <n> <dist> <seed> <reps> [methods,comma]
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+#include <sys/mman.h>
+
+#include "hwy/contrib/sort/vqsort.h"
+#include "x86simdsort-static-incl.h"
+#include "pdqsort.h"
+#define IPS4O_DISABLE_PARALLEL 1
+#define IPS2RA_DISABLE_PARALLEL 1
+#include "ips4o.hpp"
+#include "ips2ra.hpp"
+#include "radix.hpp"
+#include "learned_sort.h"
+#include "dblock.hpp"
+static size_t g_B = 2048, g_limit = 0; static DBlockStats g_st;
+
+using KV = hwy::K64V64;  // {value, key}
+
+static inline uint64_t splitmix(uint64_t& s) {
+  uint64_t z = (s += 0x9E3779B97F4A7C15ull);
+  z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+  z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+  return z ^ (z >> 31);
+}
+
+static double now() {
+  return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+template <class T> T* alloc(size_t n) {
+  void* p = mmap(nullptr, n * sizeof(T), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  madvise(p, n * sizeof(T), MADV_HUGEPAGE);
+  memset(p, 0, n * sizeof(T));
+  return (T*)p;
+}
+
+static uint64_t gen(uint64_t& s, const std::string& dist, size_t i, size_t n) {
+  uint64_t r = splitmix(s);
+  if (dist == "uniform") return r;
+  if (dist == "low20") return r & 0xFFFFF;           // ~1M distinct values
+  if (dist == "dup256") return (r & 0xFF) * 0x0101010101010101ull;  // 256 distinct
+  if (dist == "sorted95") return (r % 20 == 0) ? r : (uint64_t)i << 20;  // 95% sorted
+  if (dist == "zipf") { double u = (double)(r >> 11) / 9007199254740992.0; return (uint64_t)(1.0 / (u + 1e-12)); }
+  if (dist == "ts6") return (uint64_t)i * 1000 + (r % 1000000);
+  if (dist == "tsheavy") { uint64_t r2 = splitmix(s); return (uint64_t)i * 1000 + ((r % 100 == 0) ? (r2 % 100000000) : (r2 % 100000)); }
+  if (dist == "ts") return (uint64_t)i * 1000 + (r % 100000);  // timestamps with bounded jitter
+  fprintf(stderr, "bad dist\n"); exit(1);
+}
+
+template <class T> static uint64_t keyof(const T& x) { return (uint64_t)x; }
+template <> uint64_t keyof<KV>(const KV& x) { return x.key; }
+
+template <class T>
+static void make(T* a, size_t n, const std::string& dist, uint64_t seed) {
+  uint64_t s = seed;
+  for (size_t i = 0; i < n; i++) {
+    uint64_t k = gen(s, dist, i, n);
+    if constexpr (std::is_same_v<T, KV>) { a[i].key = k; a[i].value = i; }
+    else a[i] = (T)k;
+  }
+}
+
+template <class T>
+static bool verify(const T* in, const T* out, size_t n) {
+  // sortedness + multiset of keys (via sum/xor hash) + payload hash
+  uint64_t hi = 0, ho = 0, xi = 0, xo = 0;
+  for (size_t i = 0; i < n; i++) {
+    uint64_t a = keyof(in[i]), b = keyof(out[i]);
+    if constexpr (std::is_same_v<T, KV>) { a = a * 31 + in[i].value * 0x9E3779B97F4A7C15ull; b = b * 31 + out[i].value * 0x9E3779B97F4A7C15ull; }
+    uint64_t t = a; hi += t * t + t; xi ^= splitmix(t);
+    t = b; ho += t * t + t; xo ^= splitmix(t);
+    if (i && keyof(out[i - 1]) > keyof(out[i])) return false;
+  }
+  return hi == ho && xi == xo;
+}
+
+template <class T>
+static void run_method(const std::string& m, T* a, size_t n, uint64_t* sk, uint64_t* sv) {
+  if (m == "std") { std::sort(a, a + n, [](const T& x, const T& y) { return keyof(x) < keyof(y); }); return; }
+  if (m == "pdq") { pdqsort_branchless(a, a + n, [](const T& x, const T& y) { return keyof(x) < keyof(y); }); return; }
+  if (m == "ips4o") { ips4o::sort(a, a + n, [](const T& x, const T& y) { return keyof(x) < keyof(y); }); return; }
+  if (m == "ips2ra") { ips2ra::sort(a, a + n, [](const T& x) { return keyof(x); }); return; }
+  if (m == "lsd8") { lsd_radix<8>(a, n, sizeof(T) == 4 ? 32 : 64, [](const T& x) { return keyof(x); }); return; }
+  if (m == "lsd11") { lsd_radix<11>(a, n, sizeof(T) == 4 ? 32 : 64, [](const T& x) { return keyof(x); }); return; }
+  if (m == "stable") { std::stable_sort(a, a + n, [](const T& x, const T& y) { return keyof(x) < keyof(y); }); return; }
+  if constexpr (!std::is_same_v<T, KV>) {
+    if (m == "dblock" || m == "dblock_x" || m == "blockonly") {
+      g_st = DBlockStats();
+      size_t lim = g_limit ? g_limit : g_B;
+      T* buf = (T*)malloc(lim * sizeof(T));
+      if (m == "blockonly") { for (size_t s = 0; s < n; s += g_B) hwy::VQSort(a + s, std::min(g_B, n - s), hwy::SortAscending()); }
+      else if (m == "dblock") dblock_sort(a, n, g_B, lim, [](T* p, size_t k) { hwy::VQSort(p, k, hwy::SortAscending()); }, buf, &g_st);
+      else dblock_sort(a, n, g_B, lim, [](T* p, size_t k) { x86simdsortStatic::qsort(p, k); }, buf, &g_st);
+      free(buf);
+      return;
+    }
+  }
+  if (m == "learned") { if constexpr (!std::is_same_v<T, KV>) { using It = typename std::vector<T>::iterator; learned_sort::sort(It(a), It(a + n)); } return; }
+  if (m == "vqsort") { hwy::VQSort(a, n, hwy::SortAscending()); return; }
+  if (m == "xss") {
+    if constexpr (std::is_same_v<T, KV>) {
+      // SoA contract: include AoS->SoA->AoS conversion so the caller gets the same result.
+      for (size_t i = 0; i < n; i++) { sk[i] = a[i].key; sv[i] = a[i].value; }
+      x86simdsortStatic::keyvalue_qsort(sk, sv, n);
+      for (size_t i = 0; i < n; i++) { a[i].key = sk[i]; a[i].value = sv[i]; }
+    } else {
+      x86simdsortStatic::qsort(a, n);
+    }
+    return;
+  }
+  if (m == "xss_soa") {  // KV only: SoA sort excluding conversions (lower bound for that layout)
+    if constexpr (std::is_same_v<T, KV>) { x86simdsortStatic::keyvalue_qsort(sk, sv, n); }
+    return;
+  }
+  fprintf(stderr, "bad method %s\n", m.c_str()); exit(1);
+}
+
+template <class T>
+static void bench(size_t n, const std::string& dist, uint64_t seed, int reps, std::vector<std::string> methods) {
+  T* in = alloc<T>(n);
+  T* a = alloc<T>(n);
+  uint64_t* sk = alloc<uint64_t>(std::is_same_v<T, KV> ? n : 1);
+  uint64_t* sv = alloc<uint64_t>(std::is_same_v<T, KV> ? n : 1);
+  make(in, n, dist, seed);
+  // warm-up + reps; rotate method order each rep
+  for (int r = -1; r < reps; r++) {
+    for (size_t j = 0; j < methods.size(); j++) {
+      const std::string& m = methods[(j + (r < 0 ? 0 : r)) % methods.size()];
+      memcpy(a, in, n * sizeof(T));
+      if (m == "xss_soa") { if constexpr (std::is_same_v<T, KV>) for (size_t i = 0; i < n; i++) { sk[i] = in[i].key; sv[i] = in[i].value; } }
+      double t0 = now();
+      run_method<T>(m, a, n, sk, sv);
+      double t1 = now();
+      bool ok;
+      if (m == "xss_soa") {
+        if constexpr (std::is_same_v<T, KV>) { for (size_t i = 0; i < n; i++) { a[i].key = sk[i]; a[i].value = sv[i]; } }
+        ok = verify(in, a, n);
+      } else ok = (m == "blockonly") ? true : verify(in, a, n);
+      if (m.rfind("dblock",0)==0 && r>=0) fprintf(stderr, "%s merged=%zu repairs=%zu fallback=%d\n", m.c_str(), g_st.merged, g_st.repairs, (int)g_st.fellback);
+      if (r >= 0) printf("%s,%zu,%s,%llu,%d,%s,%.6f,%.3f,%s\n", sizeof(T) == 16 ? "kv" : (sizeof(T) == 8 ? "u64" : "u32"), n, dist.c_str(),
+                         (unsigned long long)seed, r, m.c_str(), (t1 - t0) * 1e3, (t1 - t0) * 1e9 / n, ok ? "ok" : "FAIL");
+      if (!ok) { fprintf(stderr, "VERIFY FAIL %s\n", m.c_str()); }
+      fflush(stdout);
+    }
+  }
+}
+
+int main(int argc, char** argv) {
+  if (argc < 6) { fprintf(stderr, "usage\n"); return 1; }
+  if (getenv("DB_B")) g_B = strtoull(getenv("DB_B"),0,10);
+  if (getenv("DB_LIMIT")) g_limit = strtoull(getenv("DB_LIMIT"),0,10);
+  std::string type = argv[1];
+  size_t n = strtoull(argv[2], 0, 10);
+  std::string dist = argv[3];
+  uint64_t seed = strtoull(argv[4], 0, 10);
+  int reps = atoi(argv[5]);
+  std::string ms = argc > 6 ? argv[6] : "std,pdq,ips4o,ips2ra,vqsort,xss";
+  std::vector<std::string> methods;
+  size_t p = 0;
+  while (p <= ms.size()) { size_t q = ms.find(',', p); if (q == std::string::npos) q = ms.size(); methods.push_back(ms.substr(p, q - p)); p = q + 1; }
+  if (type == "u32") bench<uint32_t>(n, dist, seed, reps, methods);
+  else if (type == "u64") bench<uint64_t>(n, dist, seed, reps, methods);
+  else bench<KV>(n, dist, seed, reps, methods);
+}

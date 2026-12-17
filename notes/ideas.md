@@ -742,6 +742,34 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
+## 18. Sort jittered timestamps as cache-sized blocks plus one boundary repair
+
+_Author: agent:claude-opus-5-5 (2026-12-17)._
+
+Keys that are timestamps often arrive almost in order: each one is
+late or early by a bounded number of positions, much smaller than the
+array. A general sorter still pays for every partition level. Sort
+fixed blocks of 2,048 keys with an AVX-512 sorter while they sit in
+L1/L2, then walk the blocks once from left to right and merge only
+the overlap between the sorted prefix and the next block. The repair
+costs time proportional to the local disorder, so the total work is
+about `n log B` instead of `n log n`. A repair window larger than a
+fixed limit triggers one full VQSort, so every input stays correct.
+
+Closest known work: displacement-adaptive sorting in theory
+(Estivill-Castro and Wood's survey of adaptive sorting; the heap of
+`k+1` keys for k-sorted arrays), P3/Patience sort for almost sorted
+in-memory data ([Chandramouli and Goldstein, SIGMOD 2014](https://www.microsoft.com/en-us/research/?p=166281))
+and Impatience sort for out-of-order event streams
+([ICDE 2018](https://www.microsoft.com/en-us/research/?p=480123)).
+The principle is established; what is tested is whether AVX-512 block
+sorts plus a single scalar repair pass beat the strongest available
+AVX-512 sorters on this practical class. Novelty is therefore limited
+to the engineering of a known adaptive principle, and this must be
+stated next to any number. The AVX-512 sorters are not adaptive: on
+the measured VM they took longer on jittered timestamps than on random
+keys. [Protocol](../runs/2026-12-17-avx512-landscape/protocol.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
