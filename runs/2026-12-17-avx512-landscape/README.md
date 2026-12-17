@@ -27,7 +27,7 @@ Author: agent:claude-opus-5-5 (scheduled routine, 2026-12-17). Host: [cloud-xeon
 
 ## Why this run
 
-The project had never measured its references on a machine with AVX-512. This session's container is a Granite Rapids class Xeon with AVX-512, so the run started with a reference landscape. It showed an anomaly worth testing: VQSort and x86-simd-sort took **longer** on nearly sorted 64-bit timestamps (13.3 ns per key at 16M) than on random keys (9.5 ns per key), while their cost on random keys is dominated by `log n` partition levels that bounded disorder does not need.
+The project had never measured its references on a machine with AVX-512. This session's container is a Granite Rapids class Xeon with AVX-512, so the run started with a reference landscape. It showed an anomaly worth testing: VQSort and x86-simd-sort took **longer** on nearly sorted 64-bit timestamps (13.3 ns per key at 16M) than on random keys (9.5 ns per key), while their cost on random keys is dominated by `log n` partition levels that bounded disorder does not need. (A later repeat put most of that slowdown within this VM's noise; see the diagnostics.)
 
 ## Step 1: reference landscape (seed 104729, references only)
 
@@ -100,7 +100,7 @@ The gate (≥ 1.30× in all 16 cells) passed; the lowest cell was 1.47×. For re
 
 ## Interpretation
 
-- **Why it is faster.** A quicksort pays about `log2 n` partition levels per key (26 at 64M); the candidate pays `log2 B` levels (11) inside L1/L2 plus a repair whose work is proportional to the disorder. The measured ratio, 2.5–3.4× at 64M on `ts`, is close to 26/11 plus the references' own slowdown on this pattern.
+- **Why it is faster.** A quicksort pays about `log2 n` partition levels per key (26 at 64M); the candidate pays `log2 B` levels (11) inside L1/L2 plus a repair whose work is proportional to the disorder. The measured ratio, 2.5–3.4× at 64M on `ts`, is close to 26/11 ≈ 2.4 plus some slowdown of the references on this pattern, part of which is noise.
 - **What is new.** Exploiting bounded displacement is established theory (adaptive sorting with respect to the `Dis`/`Max` measures, heaps of `k+1` keys, P3/Patience sort, Impatience sort; see [idea 18](../../notes/ideas.md#18-sort-jittered-timestamps-as-cache-sized-blocks-plus-one-boundary-repair)). The contribution is an engineering one: AVX-512 cache-resident block sorts, a single repair pass and an exception list for far-displaced keys, measured against the strongest available sorters, none of which adapts to this pattern. Whether this counts as a finding under GOAL.md is for the owner to decide.
 - **Scope.** u64 keys and 16-byte records, synthetic jitter models, one cloud VM with slow scatter and noisy timing (±15–20% between repetitions; medians of seven). P3 sort and Impatience sort were not available as code and were not measured.
 
@@ -128,9 +128,11 @@ Five repetitions, u64 at 16M unless stated. [Summary](diag-summary.txt) · [Raw]
 |---|---|---|---|---|---|---|---|---|
 | reference | 12.09 | 13.53 | 13.18 | 13.68 | 11.50 | 12.28 | 11.81 | 12.71 |
 | `dblock2` | 4.17 | 4.59 | 4.74 | 5.72 | 9.94 | 17.15 | 14.48 | 14.34 |
-| ratio | 2.90× | 2.95× | 2.78× | 2.39× | 1.16× | 0.72× | 0.82× | 0.89× |
+| ratio vs AVX-512 sorters | 2.90× | 2.95× | 2.78× | 2.39× | 1.16× | 0.72× | 0.82× | 0.89× |
 
-The gain holds while typical displacement stays below the 2,048-key block and disappears beyond about twice that.
+The gain holds while typical displacement stays below the 2,048-key block and disappears beyond about twice that. **Correction at the low end:** the reference row above covers only the AVX-512 sorters. pdqsort detects almost-sorted input and took 0.94–1.30 ns per key at J ≤ 10^3 (about one position of disorder), 3.3–4.4× faster than `dblock2` (4.17–4.24). From J = 3·10^3 (three positions) pdqsort slows to 11.0 ns per key and `dblock2` (4.14) leads every reference; at J = 10^4 and 3·10^4 pdqsort took 17.0 and 19.3. The registered classes (J = 10^5 and 10^6) were not affected: pdqsort was among the references there. A library version should run a cheap sortedness check per block before calling the block sorter. [Raw](diag-references-vs-jitter.csv) · [Summary](diag-references-vs-jitter-summary.txt)
+
+**Do the AVX-512 sorters really slow down on jittered input?** In a repeat on seed 1 (three repetitions), VQSort took 10.0 ns per key on random keys, 11.35 at J = 10^5 and 12.0 on fully sorted input; x86-simd-sort 11.0, 9.8 and 12.3. The slowdown seen in the landscape (13.3 vs 9.5) is within this VM's noise except for fully sorted input, so the speedup comes mainly from fewer partition levels, not from a pathology of the references.
 
 **How many far-displaced keys it tolerates.** Fraction of keys up to 100,000 positions late: 0.1% 1.75×, 0.3% 1.77×, 1% 1.43×, 3% 1.39×, 6% 1.24×, 10% 0.69× (the n/16 exception cap triggers the fallback).
 

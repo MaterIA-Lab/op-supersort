@@ -76,7 +76,7 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 ## Controls and references to beat
 
-- **Nearly sorted u64 timestamps (AVX-512 host).** VQSort and x86-simd-sort (`avx512_qsort`) are 1.5–3× ahead of pdqsort, IPS⁴o, IPS²Ra, LearnedSort 2.0 and Rust ipnsort/driftsort, yet take longer on jittered timestamps than on random keys (13.3 vs 9.5 ns/key at 16M). For any future nearly-sorted claim, include `dblock2` from [prototypes/agents/dblock-timestamps](../prototypes/agents/dblock-timestamps/README.md) as a reference. [Landscape](../runs/2026-12-17-avx512-landscape/README.md#step-1-reference-landscape-seed-104729-references-only)
+- **Nearly sorted u64 timestamps (AVX-512 host).** VQSort and x86-simd-sort (`avx512_qsort`) are 1.5–3× ahead of pdqsort, IPS⁴o, IPS²Ra, LearnedSort 2.0 and Rust ipnsort/driftsort, but do not adapt (≈12 ns/key even on sorted u64 at 16M). pdqsort wins when keys are ≤ about 1 position away (≈1 ns/key) and is 11–20 ns/key from 3 positions on. For any future nearly-sorted claim, include `dblock2` from [prototypes/agents/dblock-timestamps](../prototypes/agents/dblock-timestamps/README.md) as a reference. [Landscape](../runs/2026-12-17-avx512-landscape/README.md#step-1-reference-landscape-seed-104729-references-only)
 
 - **Rolling argsort with a rank statistic.** Write the full stable permutation and every row's squared chronological displacement. Include absolute-index SIMD scores fused with the blend, and a separate SIMD scan after cached or streaming writes. Choose the fastest observed matched reference per case. [Protocol](../runs/2026-11-29-rolling-output-consumer/protocol.md)
 

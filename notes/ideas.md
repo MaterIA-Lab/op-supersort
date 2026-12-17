@@ -766,9 +766,15 @@ The principle is established; what is tested is whether AVX-512 block
 sorts plus a single scalar repair pass beat the strongest available
 AVX-512 sorters on this practical class. Novelty is therefore limited
 to the engineering of a known adaptive principle, and this must be
-stated next to any number. The AVX-512 sorters are not adaptive: on
-the measured VM they took longer on jittered timestamps than on random
-keys. [Protocol](../runs/2026-12-17-avx512-landscape/protocol.md)
+stated next to any number. The AVX-512 sorters are not adaptive
+(12 ns per key even on fully sorted u64 input on the measured VM),
+while pdqsort adapts only when keys are at most about one position
+away. [Protocol](../runs/2026-12-17-avx512-landscape/protocol.md)
+
+**Result (2026-12-17, one host).** 1.77–3.44× on 16 fresh cells of
+jittered u64 timestamps, 1.46–2.03× with 1% of keys far away, and
+1.47–1.95× on 16-byte records, all verified. Out-of-class inputs
+0.64–0.89×. [Run](../runs/2026-12-17-avx512-landscape/README.md)
 
 ## Rejected or out of scope
 
