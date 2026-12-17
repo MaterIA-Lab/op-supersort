@@ -962,7 +962,7 @@
       "id": "2026-12-17-avx512-landscape",
       "path": "runs/2026-12-17-avx512-landscape/",
       "title": "Block sort with boundary repair for jittered timestamps on an AVX-512 host",
-      "date": "2026-12-17 10:30",
+      "date": "2026-12-17 11:20",
       "verdict": "promising",
       "summary": "On a cloud Xeon with AVX-512, sorting 2,048-key blocks and repairing only the block boundaries sorted jittered 64-bit timestamps 1.77–3.44× faster than the fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o and Rust's sorts on 16 fresh cells, 1.46–2.03× when 1% of keys were displaced by up to 100,000 positions, 1.47–1.95× on 16 cells of 16-byte records, and 1.75–4.59× with four threads against parallel sorters. The adaptive principle is known, the data are synthetic and only one host was measured; inputs outside the class cost 0.64–0.89× (0.45× in the four-thread version).",
       "model": "claude-opus-5-5 (Claude Code scheduled routine, default settings)",
