@@ -1,0 +1,10 @@
+('u64', 16777216, 'dup256') xss=4.28  vqsort=4.53  dblock3=4.54  dblock2=5.62
+('u64', 16777216, 'jit16000000') dblock3=9.69  xss=12.44  vqsort=13.04  dblock2=15.15
+('u64', 16777216, 'jit256000000') xss=10.20  vqsort=11.34  dblock2=12.33  dblock3=13.48
+('u64', 16777216, 'jit4000000') dblock2=9.92  dblock3=10.04  vqsort=11.91  xss=13.06
+('u64', 16777216, 'jit64000000') dblock3=9.87  xss=10.60  vqsort=12.33  dblock2=12.91
+('u64', 16777216, 'late1000') xss=11.14  dblock3=11.26  vqsort=11.87  dblock2=17.60
+('u64', 16777216, 'late300') dblock3=8.88  dblock2=8.89  xss=10.88  vqsort=12.47
+('u64', 16777216, 'sorted95') xss=12.47  dblock2=12.57  vqsort=14.11  dblock3=18.64
+('u64', 16777216, 'ts') dblock3=4.61  dblock2=4.67  vqsort=12.47  xss=12.85
+('u64', 16777216, 'uniform') vqsort=9.52  xss=9.62  dblock3=9.72  dblock2=10.87

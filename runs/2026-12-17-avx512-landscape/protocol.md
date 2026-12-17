@@ -48,3 +48,14 @@ Round 1 showed that one far-displaced key per hundred forces the full fallback (
 - References: VQSort, x86-simd-sort, pdqsort, IPS⁴o, LearnedSort, Rust `sort_unstable` and `sort`. IPS²Ra and `std::stable_sort` were dropped because they were at least 1.9× slower than the fastest reference in every round-1 cell.
 - Gate for the robustness claim: `dblock2` ≥ 1.30× against the fastest reference in all 16 cells. Report the `ts`/`ts6` and heavy-tailed cells separately.
 - Controls at n = 16,777,216, seed 314159: `uniform`, `sorted95`, `dup256` (expected to fall back; the measured penalty is the cost of being wrong about the class).
+
+## Round 3: records sorted by timestamp (registered 2026-12-17 10:17 UTC, before measuring on these seeds)
+
+Development measurements of records used seed 1 only (16M, all four classes, plus a uniform control).
+
+- Layout: 16-byte records `{uint64 value, uint64 key}` (Highway `K64V64`), value = arrival row, sorted by key, unstable, in place, one thread.
+- Classes: `ts`, `ts6`, `tsheavy`, `tslate` as in rounds 1–2. n = 16,777,216 and 67,108,864. Fresh seeds 577215 and 141421.
+- Primary candidate: `dblock2` with VQSort on `K64V64` blocks (B = 2048, limit 2048, exceptions up to n/16). Secondary: `dblock3` (escalating blocks, 8× per escalation when more than 1/8 of a block becomes exceptions, capped at 2^17 keys, exceptions up to n/4; developed on seed 1 at u64 16M).
+- References: VQSort `K64V64`, x86-simd-sort `keyvalue_qsort` on separate key and value arrays with both conversions timed, pdqsort, IPS⁴o, IPS²Ra, Rust `sort_unstable_by_key` and `sort_by_key` on `(u64, u64)` tuples.
+- Gate: `dblock2` ≥ 1.30× against the fastest reference in all 16 cells. Same checks as before (order, and pairing of key with value through two hashes; Rust checks every value against the input row and that each row appears once).
+- Controls at 16M, seed 577215: `uniform` and `sorted95`.

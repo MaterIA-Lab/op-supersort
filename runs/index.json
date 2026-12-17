@@ -957,6 +957,37 @@
       "host": "none",
       "cost": "not captured",
       "title_es": "Coordinación para agentes que trabajan en paralelo"
+    },
+    {
+      "id": "2026-12-17-avx512-landscape",
+      "path": "runs/2026-12-17-avx512-landscape/",
+      "title": "Block sort with boundary repair for jittered timestamps on an AVX-512 host",
+      "date": "2026-12-17 10:30",
+      "verdict": "promising",
+      "summary": "On a cloud Xeon with AVX-512, sorting 2,048-key blocks and repairing only the block boundaries sorted jittered 64-bit timestamps 1.77–3.44× faster than the fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o and Rust's sorts on 24 fresh cells, and 1.46–2.03× when 1% of keys were displaced by up to 100,000 positions. The adaptive principle is known, the data are synthetic and only one host was measured; inputs outside the class cost 0.80–0.89×.",
+      "model": "claude-opus-5-5 (Claude Code scheduled routine, default settings)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "idea": "18. Sort jittered timestamps as cache-sized blocks plus one boundary repair",
+      "result": "1.77–3.24× (round 1, 8 cells), 1.46–3.44× (round 2, 16 cells)",
+      "baseline": "fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o, IPS²Ra, std::stable_sort, Rust sort_unstable and sort, per cell",
+      "speedup": [
+        1.46,
+        3.44
+      ],
+      "opens": [
+        "displacement-bounded sorting of timestamped records",
+        "real arrival-order traces",
+        "second-host reproduction"
+      ],
+      "cost": "not captured (tokens and money are not exposed in this session)",
+      "how": "Timestamps usually arrive almost in order, each only a little early or late. Instead of a full sort, the program sorts small blocks of 2,048 keys that fit in the fastest cache with an AVX-512 sorter, then walks the blocks once and merges only the few keys near each block boundary that are out of place. Keys that are far from their place go to a short side list that is sorted and merged in at the end, and inputs that are not almost ordered fall back to a full sort.",
+      "compared_with": "The fastest of nine existing sorters measured in the same run on the same machine and thread, including the AVX-512 sorters VQSort and x86-simd-sort, the learned-model sort LearnedSort, pdqsort, IPS⁴o, IPS²Ra and Rust's two standard sorts.",
+      "faster_where": "With 16 and 64 million 64-bit timestamps jittered by about 100 or 1,000 positions, it was 1.77–3.44× faster on all 24 fresh cells. When 1% of keys were up to 100,000 positions out of place it was 1.46–2.03× faster on all 8 cells. On random keys, on sorted data with 5% random keys and on 256 repeated values it falls back and was 0.80–0.89× (0.68× for one variant). Only synthetic data and one cloud machine were measured.",
+      "title_es": "Ordenación por bloques con reparación de fronteras para marcas de tiempo desordenadas en un host AVX-512",
+      "how_es": "Las marcas de tiempo suelen llegar casi en orden, cada una un poco adelantada o atrasada. En lugar de ordenar todo, el programa ordena bloques pequeños de 2.048 claves que caben en la caché más rápida con un ordenador AVX-512, y luego recorre los bloques una vez y mezcla solo las pocas claves fuera de sitio cerca de cada frontera. Las claves muy alejadas de su sitio van a una lista aparte que se ordena y se mezcla al final, y las entradas que no están casi ordenadas recurren a una ordenación completa.",
+      "compared_with_es": "El más rápido de nueve ordenadores existentes medidos en la misma ejecución, máquina e hilo, incluidos los ordenadores AVX-512 VQSort y x86-simd-sort, la ordenación con modelo aprendido LearnedSort, pdqsort, IPS⁴o, IPS²Ra y las dos ordenaciones estándar de Rust.",
+      "faster_where_es": "Con 16 y 64 millones de marcas de tiempo de 64 bits desplazadas unas 100 o 1.000 posiciones, fue 1,77–3,44× más rápido en las 24 celdas nuevas. Cuando el 1% de las claves estaba hasta 100.000 posiciones fuera de sitio fue 1,46–2,03× más rápido en las 8 celdas. Con claves aleatorias, datos ordenados con un 5% de claves aleatorias y 256 valores repetidos recurre a la ordenación completa y fue 0,80–0,89× (0,68× en una variante). Solo se midieron datos sintéticos y una máquina en la nube."
     }
   ]
 }

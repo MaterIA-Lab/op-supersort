@@ -21,6 +21,8 @@
 #include "learned_sort.h"
 #include "dblock.hpp"
 #include "dblock2.hpp"
+#include "dblock3.hpp"
+static DBlock3Stats g_st3;
 static DBlock2Stats g_st2;
 static size_t g_B = 2048, g_limit = 0; static DBlockStats g_st;
 
@@ -107,6 +109,12 @@ static void run_method(const std::string& m, T* a, size_t n, uint64_t* sk, uint6
       return;
     }
   }
+  if (m == "dblock3") {
+    g_st3 = DBlock3Stats();
+    std::vector<T> vbuf, exc;
+    dblock3_sort(a, n, g_B, g_B, 4, [](T* p, size_t k) { hwy::VQSort(p, k, hwy::SortAscending()); }, vbuf, exc, &g_st3);
+    return;
+  }
   if constexpr (!std::is_same_v<T, KV>) {
     if (m == "dblock2" || m == "dblock2_x") {
       g_st2 = DBlock2Stats();
@@ -170,7 +178,8 @@ static void bench(size_t n, const std::string& dist, uint64_t seed, int reps, st
         if constexpr (std::is_same_v<T, KV>) { for (size_t i = 0; i < n; i++) { a[i].key = sk[i]; a[i].value = sv[i]; } }
         ok = verify(in, a, n);
       } else ok = (m == "blockonly") ? true : verify(in, a, n);
-      if (m.rfind("dblock2",0)==0 && r>=0) fprintf(stderr, "%s merged=%zu early=%zu late=%zu fallback=%d at=%zu\n", m.c_str(), g_st2.merged, g_st2.early, g_st2.late, (int)g_st2.fellback, g_st2.fallback_at);
+      if (m == "dblock3" && r>=0) fprintf(stderr, "%s merged=%zu early=%zu late=%zu fallback=%d finalB=%zu\n", m.c_str(), g_st3.merged, g_st3.early, g_st3.late, (int)g_st3.fellback, g_st3.finalB);
+      else if (m.rfind("dblock2",0)==0 && r>=0) fprintf(stderr, "%s merged=%zu early=%zu late=%zu fallback=%d at=%zu\n", m.c_str(), g_st2.merged, g_st2.early, g_st2.late, (int)g_st2.fellback, g_st2.fallback_at);
       else if (m.rfind("dblock",0)==0 && r>=0) fprintf(stderr, "%s merged=%zu repairs=%zu fallback=%d\n", m.c_str(), g_st.merged, g_st.repairs, (int)g_st.fellback);
       if (r >= 0) printf("%s,%zu,%s,%llu,%d,%s,%.6f,%.3f,%s\n", sizeof(T) == 16 ? "kv" : (sizeof(T) == 8 ? "u64" : "u32"), n, dist.c_str(),
                          (unsigned long long)seed, r, m.c_str(), (t1 - t0) * 1e3, (t1 - t0) * 1e9 / n, ok ? "ok" : "FAIL");
