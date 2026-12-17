@@ -129,6 +129,17 @@ Every timed output was checked for order and for multiset equality with two inde
 
 Reference checkouts (pinned): Highway `a3f6f68`, x86-simd-sort `6e059b1`, pdqsort `b1ef26a`, IPS⁴o `1ceaeda`, IPS²Ra `dc3ddd5`, LearnedSort `070dc09` (add `typename` twice in `rmi.h` line 101 for GCC 13). Build Highway with `-DHWY_ENABLE_CONTRIB=ON -DCMAKE_CXX_FLAGS=-march=native`, install `libtbb-dev`, then use `build.sh`, `sweep.sh`, `eval.sh`, `eval2.sh` and `analyze.py` from the [prototype folder](../../prototypes/agents/dblock-timestamps/README.md). GCC 13.3.0, `-O3 -march=native`; Rust 1.97.0 with `-C target-cpu=native`, LTO.
 
+**Compiler.** The same harness built with clang 18.1.3 (`-O3 -march=native`), seed 1, five repetitions: `ts` 4.71 vs 12.28 ns per key (x86-simd-sort), 2.61×; `tslate` 8.23 vs 11.70 (VQSort), 1.42×. Same picture as GCC. [Raw](diag-clang.csv)
+
+**Block size (fixed at 2048 before the fresh rounds).** `dblock2` ns per key at 16M, seed 1, three repetitions; best AVX-512 reference 11.24 (`ts6`) and 11.08 (`tslate`):
+
+| B | 512 | 1024 | 2048 | 4096 | 8192 | 16384 |
+|---|---|---|---|---|---|---|
+| `ts6` (≈1,000 positions) | 10.18 | 6.57 | 5.46 | 5.20 | 5.15 | 5.22 |
+| `tslate` (1% up to 10^5 late) | 7.47 | 7.44 | 7.97 | 8.98 | 10.24 | 10.71 |
+
+Blocks must be about twice the typical displacement, while far-displaced keys favour small blocks because each exception still costs a slot in the final merge and larger blocks cost more levels. The registered B = 2048 sits between both optima; the gain is not tied to one finely tuned value, but an adaptive block size could add 5–10%. [Raw](diag-block-size.csv)
+
 ## Next steps
 
 1. Reproduce on a second host (the Ryzen 5800X without AVX-512, and a dedicated machine) before treating the gain as confirmed.
