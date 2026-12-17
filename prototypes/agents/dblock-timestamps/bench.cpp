@@ -81,6 +81,13 @@ template <> uint64_t keyof<KV>(const KV& x) { return x.key; }
 
 template <class T>
 static void make(T* a, size_t n, const std::string& dist, uint64_t seed) {
+  if (dist.rfind("file:", 0) == 0) {  // real keys, value = row (n must match the file)
+    FILE* f = fopen(dist.c_str() + 5, "rb"); std::vector<uint64_t> k(n);
+    if (!f || fread(k.data(), 8, n, f) != n) { fprintf(stderr, "bad file\n"); exit(1); }
+    fclose(f);
+    for (size_t i = 0; i < n; i++) { if constexpr (std::is_same_v<T, KV>) { a[i].key = k[i]; a[i].value = i; } else a[i] = (T)k[i]; }
+    return;
+  }
   uint64_t s = seed;
   for (size_t i = 0; i < n; i++) {
     uint64_t k = gen(s, dist, i, n);

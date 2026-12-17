@@ -21,7 +21,7 @@ On `cloud-xeon-avx512` (Granite Rapids class Xeon VM, AVX-512, one thread), sort
 Caveats the owner should weigh before dedicating research to it:
 
 1. **Novelty.** Exploiting bounded displacement is known (adaptive sorting theory, P3/Patience sort, Impatience sort). The contribution is the AVX-512 engineering and the measurement against the strongest available sorters, none of which adapts to this pattern.
-2. **Synthetic data.** Real arrival-order traces were not reachable from the session (GH Archive blocked).
+2. **Synthetic data at scale.** Large real arrival-order traces were not reachable (GH Archive blocked). The one small real table (336,776 NYC flights sorted by scheduled departure) gave only 1.22× for keys and 1.10× for records.
 3. **One host.** Needs a reproduction on a second machine (the Ryzen 5800X, or the dedicated test machine).
 
 Run: `runs/2026-12-17-avx512-landscape/README.md`. Prototype: `prototypes/agents/dblock-timestamps/`.
