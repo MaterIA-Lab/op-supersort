@@ -149,6 +149,8 @@ Blocks must be about twice the typical displacement, while far-displaced keys fa
 
 At 336,776 keys the data fit in cache and a full sort needs only about 18 partition levels against 11 inside a block, so the expected advantage is much smaller than at 16M–64M. This real case is below 1.30×; a larger real trace is needed to test the registered sizes.
 
+**Real disorder pattern at the registered size (diagnostic, not a gate).** Concatenating 200 copies of the calendar-ordered year, each shifted by one year, gives 67,108,864 keys with the real within-day displacement profile (and its many equal keys: schedules are in whole minutes). Five repetitions, all verified: keys `dblock2` 5.65 vs 16.17 ns per key (VQSort), **2.86×**; records 15.19 vs 22.22 (IPS²Ra), **1.46×**. The shortfall on the single year is therefore a size effect rather than a property of real delays, but replication is not a real 67M-event trace. [Raw](diag-flights-replicated-64m.csv)
+
 ## Next steps
 
 1. Reproduce on a second host (the Ryzen 5800X without AVX-512, and a dedicated machine) before treating the gain as confirmed.
