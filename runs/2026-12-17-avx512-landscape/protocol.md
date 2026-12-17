@@ -37,3 +37,14 @@ Relevant if `dblock` is ≥ 1.30× in all 8 primary cells (2 classes × 2 sizes 
 ## Controls (reported, not part of the gate)
 
 At n = 16,777,216, seed 130363: `uniform` and `sorted95` (expected to fall back and lose), and `tsheavy` (1% of keys late by up to 100,000 positions) to show the cost when the displacement bound is violated.
+
+## Round 2 (registered 2026-12-17 09:45 UTC, before measuring the candidate on these seeds)
+
+Round 1 showed that one far-displaced key per hundred forces the full fallback (0.70×). Round 2 tests the fused variant `dblock2` (idea 18b, [source](../../prototypes/agents/dblock-timestamps/dblock2.hpp)): each block is sorted and repaired while cache-hot; keys that would travel more than 2,048 positions go to an exception list (prefix keys above the 97th percentile of the next block, block keys below the key 2,048 positions back), which is sorted and merged backwards at the end. More than n/16 exceptions restores the array and sorts it with VQSort. Development used seed 1 at n = 4,194,304 only.
+
+- Primary candidate: `dblock2` (VQSort blocks, B = 2048, limit 2048). Secondary: `dblock2_x` (x86-simd-sort blocks). Round 1's `dblock` is re-measured for comparison.
+- Classes: `ts`, `ts6` (as in round 1), and two heavy-tailed classes: `tsheavy` (`i*1000 + d`, with d uniform below 10^5, except 1% of keys where d is uniform below 10^8, so those keys sit up to 100,000 positions too early) and `tslate` (`i*1000 + 10^8 - d`, same d, so 1% of keys arrive up to 100,000 positions late).
+- n = 16,777,216 and 67,108,864. Fresh seeds 314159 and 161803.
+- References: VQSort, x86-simd-sort, pdqsort, IPS⁴o, LearnedSort, Rust `sort_unstable` and `sort`. IPS²Ra and `std::stable_sort` were dropped because they were at least 1.9× slower than the fastest reference in every round-1 cell.
+- Gate for the robustness claim: `dblock2` ≥ 1.30× against the fastest reference in all 16 cells. Report the `ts`/`ts6` and heavy-tailed cells separately.
+- Controls at n = 16,777,216, seed 314159: `uniform`, `sorted95`, `dup256` (expected to fall back; the measured penalty is the cost of being wrong about the class).

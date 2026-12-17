@@ -3,6 +3,8 @@ fn splitmix(s: &mut u64) -> u64 { *s = s.wrapping_add(0x9E3779B97F4A7C15); let m
   z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9); z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB); z ^ (z >> 31) }
 fn gen(s: &mut u64, d: &str, i: u64) -> u64 { let r = splitmix(s); match d {
   "uniform" => r, "ts" => i * 1000 + (r % 100000), "ts6" => i * 1000 + (r % 1000000),
+  "tsheavy" => { let r2 = splitmix(s); i * 1000 + if r % 100 == 0 { r2 % 100000000 } else { r2 % 100000 } }
+  "tslate" => { let r2 = splitmix(s); i * 1000 + 100000000 - if r % 100 == 0 { r2 % 100000000 } else { r2 % 100000 } }
   "sorted95" => if r % 20 == 0 { r } else { i << 20 }, _ => panic!("dist") } }
 fn main() {
   let a: Vec<String> = std::env::args().collect();

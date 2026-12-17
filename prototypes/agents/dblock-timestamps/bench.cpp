@@ -20,6 +20,8 @@
 #include "radix.hpp"
 #include "learned_sort.h"
 #include "dblock.hpp"
+#include "dblock2.hpp"
+static DBlock2Stats g_st2;
 static size_t g_B = 2048, g_limit = 0; static DBlockStats g_st;
 
 using KV = hwy::K64V64;  // {value, key}
@@ -51,6 +53,9 @@ static uint64_t gen(uint64_t& s, const std::string& dist, size_t i, size_t n) {
   if (dist == "zipf") { double u = (double)(r >> 11) / 9007199254740992.0; return (uint64_t)(1.0 / (u + 1e-12)); }
   if (dist == "ts6") return (uint64_t)i * 1000 + (r % 1000000);
   if (dist == "tsheavy") { uint64_t r2 = splitmix(s); return (uint64_t)i * 1000 + ((r % 100 == 0) ? (r2 % 100000000) : (r2 % 100000)); }
+  if (dist == "tslate") { uint64_t r2 = splitmix(s); uint64_t b = (uint64_t)i * 1000 + 100000000; return b - ((r % 100 == 0) ? (r2 % 100000000) : (r2 % 100000)); }
+  if (dist.rfind("jit", 0) == 0) { uint64_t J = strtoull(dist.c_str() + 3, 0, 10); return (uint64_t)i * 1000 + r % J; }
+  if (dist.rfind("late", 0) == 0) { uint64_t P = strtoull(dist.c_str() + 4, 0, 10); uint64_t r2 = splitmix(s); return (uint64_t)i * 1000 + 100000000 - (((r % 10000) < P) ? (r2 % 100000000) : (r2 % 100000)); }
   if (dist == "ts") return (uint64_t)i * 1000 + (r % 100000);  // timestamps with bounded jitter
   fprintf(stderr, "bad dist\n"); exit(1);
 }
@@ -91,7 +96,28 @@ static void run_method(const std::string& m, T* a, size_t n, uint64_t* sk, uint6
   if (m == "lsd8") { lsd_radix<8>(a, n, sizeof(T) == 4 ? 32 : 64, [](const T& x) { return keyof(x); }); return; }
   if (m == "lsd11") { lsd_radix<11>(a, n, sizeof(T) == 4 ? 32 : 64, [](const T& x) { return keyof(x); }); return; }
   if (m == "stable") { std::stable_sort(a, a + n, [](const T& x, const T& y) { return keyof(x) < keyof(y); }); return; }
+  if constexpr (std::is_same_v<T, KV>) {
+    if (m == "dblock2") {  // K64V64 compares by key only (hwy/base.h)
+      g_st2 = DBlock2Stats();
+      size_t lim = g_limit ? g_limit : g_B;
+      T* buf = (T*)malloc(lim * sizeof(T));
+      std::vector<T> exc;
+      dblock2_sort(a, n, g_B, lim, 16, [](T* p, size_t k) { hwy::VQSort(p, k, hwy::SortAscending()); }, buf, exc, &g_st2);
+      free(buf);
+      return;
+    }
+  }
   if constexpr (!std::is_same_v<T, KV>) {
+    if (m == "dblock2" || m == "dblock2_x") {
+      g_st2 = DBlock2Stats();
+      size_t lim = g_limit ? g_limit : g_B;
+      T* buf = (T*)malloc(lim * sizeof(T));
+      std::vector<T> exc;
+      if (m == "dblock2") dblock2_sort(a, n, g_B, lim, 16, [](T* p, size_t k) { hwy::VQSort(p, k, hwy::SortAscending()); }, buf, exc, &g_st2);
+      else dblock2_sort(a, n, g_B, lim, 16, [](T* p, size_t k) { x86simdsortStatic::qsort(p, k); }, buf, exc, &g_st2);
+      free(buf);
+      return;
+    }
     if (m == "dblock" || m == "dblock_x" || m == "blockonly") {
       g_st = DBlockStats();
       size_t lim = g_limit ? g_limit : g_B;
@@ -144,7 +170,8 @@ static void bench(size_t n, const std::string& dist, uint64_t seed, int reps, st
         if constexpr (std::is_same_v<T, KV>) { for (size_t i = 0; i < n; i++) { a[i].key = sk[i]; a[i].value = sv[i]; } }
         ok = verify(in, a, n);
       } else ok = (m == "blockonly") ? true : verify(in, a, n);
-      if (m.rfind("dblock",0)==0 && r>=0) fprintf(stderr, "%s merged=%zu repairs=%zu fallback=%d\n", m.c_str(), g_st.merged, g_st.repairs, (int)g_st.fellback);
+      if (m.rfind("dblock2",0)==0 && r>=0) fprintf(stderr, "%s merged=%zu early=%zu late=%zu fallback=%d at=%zu\n", m.c_str(), g_st2.merged, g_st2.early, g_st2.late, (int)g_st2.fellback, g_st2.fallback_at);
+      else if (m.rfind("dblock",0)==0 && r>=0) fprintf(stderr, "%s merged=%zu repairs=%zu fallback=%d\n", m.c_str(), g_st.merged, g_st.repairs, (int)g_st.fellback);
       if (r >= 0) printf("%s,%zu,%s,%llu,%d,%s,%.6f,%.3f,%s\n", sizeof(T) == 16 ? "kv" : (sizeof(T) == 8 ? "u64" : "u32"), n, dist.c_str(),
                          (unsigned long long)seed, r, m.c_str(), (t1 - t0) * 1e3, (t1 - t0) * 1e9 / n, ok ? "ok" : "FAIL");
       if (!ok) { fprintf(stderr, "VERIFY FAIL %s\n", m.c_str()); }
