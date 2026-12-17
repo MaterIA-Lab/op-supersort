@@ -59,3 +59,14 @@ Development measurements of records used seed 1 only (16M, all four classes, plu
 - References: VQSort `K64V64`, x86-simd-sort `keyvalue_qsort` on separate key and value arrays with both conversions timed, pdqsort, IPS⁴o, IPS²Ra, Rust `sort_unstable_by_key` and `sort_by_key` on `(u64, u64)` tuples.
 - Gate: `dblock2` ≥ 1.30× against the fastest reference in all 16 cells. Same checks as before (order, and pairing of key with value through two hashes; Rust checks every value against the input row and that each row appears once).
 - Controls at 16M, seed 577215: `uniform` and `sorted95`.
+
+## Round 4: all four cores (registered 2026-12-17 10:55 UTC, before measuring on these seeds)
+
+Development used seed 1 (u64 `ts`, 16M) for one smoke call only.
+
+- Threads: 4 (all vCPUs of the host), no pinning, for every method.
+- Candidate `pdblock`: each thread runs `dblock2` (VQSort blocks, B = 2048) on a contiguous quarter; then each quarter boundary is repaired left to right with `std::inplace_merge` of the overlap, which is correct for any input.
+- References: IPS⁴o parallel and IPS²Ra parallel (OpenMP), `__gnu_parallel::sort`, `std::sort(std::execution::par_unseq)` (libstdc++ with oneTBB), and `vq4merge`: VQSort on each quarter in parallel, `__gnu_parallel::multiway_merge` with 4 threads into scratch and a parallel copy back (scratch allocation timed). Single-thread VQSort is listed for scale only.
+- Cells: u64 and 16-byte `K64V64` records, classes `ts`, `ts6`, `tsheavy`, `tslate`, n = 67,108,864, fresh seeds 2718281 and 1414213 (16 cells). Seven repetitions, rotated order, every output verified.
+- Gate: `pdblock` ≥ 1.30× against the fastest parallel reference in all 16 cells.
+- Control: u64 `uniform` at 64M, seed 2718281.

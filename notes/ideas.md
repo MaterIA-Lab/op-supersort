@@ -774,7 +774,8 @@ away. [Protocol](../runs/2026-12-17-avx512-landscape/protocol.md)
 **Result (2026-12-17, one host).** 1.77–3.44× on 16 fresh cells of
 jittered u64 timestamps, 1.46–2.03× with 1% of keys far away, and
 1.47–1.95× on 16-byte records, all verified. Out-of-class inputs
-0.64–0.89×. [Run](../runs/2026-12-17-avx512-landscape/README.md)
+0.64–0.89×. With four threads 1.75–4.59× against parallel sorters
+(random-key control 0.45×). [Run](../runs/2026-12-17-avx512-landscape/README.md)
 
 ## Rejected or out of scope
 

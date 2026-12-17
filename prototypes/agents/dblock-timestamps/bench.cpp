@@ -13,8 +13,10 @@
 #include "hwy/contrib/sort/vqsort.h"
 #include "x86simdsort-static-incl.h"
 #include "pdqsort.h"
+#ifndef PAR
 #define IPS4O_DISABLE_PARALLEL 1
 #define IPS2RA_DISABLE_PARALLEL 1
+#endif
 #include "ips4o.hpp"
 #include "ips2ra.hpp"
 #include "radix.hpp"
@@ -22,6 +24,18 @@
 #include "dblock.hpp"
 #include "dblock2.hpp"
 #include "dblock3.hpp"
+#ifdef PAR
+#include <thread>
+#include <parallel/algorithm>
+#include <execution>
+static int g_threads = 4;
+// Run fn(t) on g_threads threads.
+template <class F> static void par_for(F fn) {
+  std::vector<std::thread> th;
+  for (int t = 0; t < g_threads; t++) th.emplace_back(fn, t);
+  for (auto& x : th) x.join();
+}
+#endif
 static DBlock3Stats g_st3;
 static DBlock2Stats g_st2;
 static size_t g_B = 2048, g_limit = 0; static DBlockStats g_st;
@@ -138,6 +152,44 @@ static void run_method(const std::string& m, T* a, size_t n, uint64_t* sk, uint6
     }
   }
   if (m == "learned") { if constexpr (!std::is_same_v<T, KV>) { using It = typename std::vector<T>::iterator; learned_sort::sort(It(a), It(a + n)); } return; }
+
+#ifdef PAR
+  if (m == "ips4o_par") { ips4o::parallel::sort(a, a + n, [](const T& x, const T& y) { return keyof(x) < keyof(y); }); return; }
+  if (m == "ips2ra_par") { ips2ra::parallel::sort(a, a + n, [](const T& x) { return keyof(x); }); return; }
+  if (m == "gnu_par") { __gnu_parallel::sort(a, a + n, [](const T& x, const T& y) { return keyof(x) < keyof(y); }); return; }
+  if (m == "pstl_par") { std::sort(std::execution::par_unseq, a, a + n, [](const T& x, const T& y) { return keyof(x) < keyof(y); }); return; }
+  if (m == "vq4merge") {
+    // Obvious strong parallel AVX-512 solution: VQSort each quarter in parallel,
+    // parallel multiway merge into scratch, parallel copy back.
+    size_t c = (n + g_threads - 1) / g_threads;
+    par_for([&](int t) { size_t b = t * c, e = std::min(n, b + c); if (b < e) hwy::VQSort(a + b, e - b, hwy::SortAscending()); });
+    T* out = (T*)malloc(n * sizeof(T));
+    std::vector<std::pair<T*, T*>> runs;
+    for (int t = 0; t < g_threads; t++) { size_t b = t * c, e = std::min(n, b + c); if (b < e) runs.push_back({a + b, a + e}); }
+    __gnu_parallel::multiway_merge(runs.begin(), runs.end(), out, n, [](const T& x, const T& y) { return keyof(x) < keyof(y); }, __gnu_parallel::parallel_tag(g_threads));
+    par_for([&](int t) { size_t b = t * c, e = std::min(n, b + c); if (b < e) memcpy(a + b, out + b, (e - b) * sizeof(T)); });
+    free(out);
+    return;
+  }
+  if (m == "pdblock") {
+    // Candidate: dblock2 on each contiguous chunk in parallel, then repair each chunk
+    // boundary left to right with an in-place merge of the overlap (correct for any input).
+    size_t c = (n + g_threads - 1) / g_threads;
+    par_for([&](int t) {
+      size_t b = t * c, e = std::min(n, b + c); if (b >= e) return;
+      std::vector<T> vb(g_B), exc;
+      dblock2_sort(a + b, e - b, g_B, g_B, 16, [](T* p, size_t k) { hwy::VQSort(p, k, hwy::SortAscending()); }, vb.data(), exc);
+    });
+    for (int t = 1; t < g_threads; t++) {
+      size_t mid = t * c, end = std::min(n, mid + c); if (mid >= n) break;
+      if (!(a[mid] < a[mid - 1])) continue;
+      size_t lo = std::upper_bound(a, a + mid, a[mid]) - a;
+      size_t hi = std::lower_bound(a + mid, a + end, a[mid - 1]) - a;
+      std::inplace_merge(a + lo, a + mid, a + hi);
+    }
+    return;
+  }
+#endif
   if (m == "vqsort") { hwy::VQSort(a, n, hwy::SortAscending()); return; }
   if (m == "xss") {
     if constexpr (std::is_same_v<T, KV>) {
@@ -193,6 +245,9 @@ int main(int argc, char** argv) {
   if (argc < 6) { fprintf(stderr, "usage\n"); return 1; }
   if (getenv("DB_B")) g_B = strtoull(getenv("DB_B"),0,10);
   if (getenv("DB_LIMIT")) g_limit = strtoull(getenv("DB_LIMIT"),0,10);
+#ifdef PAR
+  if (getenv("THREADS")) g_threads = atoi(getenv("THREADS"));
+#endif
   std::string type = argv[1];
   size_t n = strtoull(argv[2], 0, 10);
   std::string dist = argv[3];

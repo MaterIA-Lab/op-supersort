@@ -13,11 +13,12 @@ near each block boundary, was 1.77–3.44× faster than the fastest
 existing sorter on 16 fresh cells of 16 and 64 million jittered
 64-bit timestamps, 1.46–2.03× when 1% of the keys were up to
 100,000 positions out of place, and 1.47–1.95× for 16-byte records
-sorted by timestamp. All outputs were verified. It meets
+sorted by timestamp. With all four cores it ran 1.75–4.59× as fast
+as the best parallel sorters. All outputs were verified. It meets
 the 1.5× reporting level on most cells, but the idea of exploiting
 nearly sorted input is well known, the data are synthetic, and only
 one cloud machine was measured; inputs that are not nearly sorted
-cost 0.64–0.89×. The owner has been notified.
+cost 0.45–0.89×. The owner has been notified.
 [Timestamp block sort](runs/2026-12-17-avx512-landscape/README.md)
 
 Windows tracking found exactly which pages a writer changed and let
@@ -189,7 +190,7 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
-| 2026-12-17 10:30 | [Block sort with boundary repair for jittered timestamps on an AVX-512 host](runs/2026-12-17-avx512-landscape/) | 🟡 promising | 1.77–3.24× (round 1, 8 cells), 1.46–3.44× (round 2, 16 cells), 1.47–1.95× on records (round 3, 16 cells) | On a cloud Xeon with AVX-512, sorting 2,048-key blocks and repairing only the block boundaries sorted jittered 64-bit timestamps 1.77–3.44× faster than the fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o and Rust's sorts on 16 fresh cells, 1.46–2.03× when 1% of keys were displaced by up to 100,000 positions, and 1.47–1.95× on 16 cells of 16-byte records. The adaptive principle is known, the data are synthetic and only one host was measured; inputs outside the class cost 0.64–0.89×. |
+| 2026-12-17 10:30 | [Block sort with boundary repair for jittered timestamps on an AVX-512 host](runs/2026-12-17-avx512-landscape/) | 🟡 promising | 1.77–3.24× (round 1, 8 cells), 1.46–3.44× (round 2, 16 cells), 1.47–1.95× on records (round 3, 16 cells), 1.75–4.59× with 4 threads (round 4, 16 cells) | On a cloud Xeon with AVX-512, sorting 2,048-key blocks and repairing only the block boundaries sorted jittered 64-bit timestamps 1.77–3.44× faster than the fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o and Rust's sorts on 16 fresh cells, 1.46–2.03× when 1% of keys were displaced by up to 100,000 positions, 1.47–1.95× on 16 cells of 16-byte records, and 1.75–4.59× with four threads against parallel sorters. The adaptive principle is known, the data are synthetic and only one host was measured; inputs outside the class cost 0.64–0.89× (0.45× in the four-thread version). |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
 | 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |

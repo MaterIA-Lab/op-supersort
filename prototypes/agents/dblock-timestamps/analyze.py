@@ -1,7 +1,7 @@
 """Summarize eval.csv: median per method per cell, speedup of candidates vs fastest reference."""
 import csv, statistics as st, collections, sys
 import os
-CANDS = {"dblock", "dblock_x", "dblock2", "dblock2_x", "dblock3"}
+CANDS = {"dblock", "dblock_x", "dblock2", "dblock2_x", "dblock3", "pdblock", "vqsort_scale"}
 PRIM = os.environ.get("PRIM", "dblock").split(",")
 rows = list(csv.reader(open(sys.argv[1])))
 fails = [r for r in rows if r[8] != "ok"]
@@ -17,4 +17,4 @@ for c in cells:
     bm, bt = min(refs.items(), key=lambda x: x[1])
     others = ", ".join(f"{m} {t:.1f}" for m, t in sorted(refs.items(), key=lambda x: x[1]) if m != bm)
     cols = " | ".join((f"{med[m]:.1f} | {bt/med[m]:.2f}×" if m in med else "- | -") for m in PRIM)
-    print(f"| {c[2]} | {c[1]} | {c[3]} | {bm} {bt:.1f} | {cols} | {others} |")
+    print(f"| {c[0]} {c[2]} | {c[1]} | {c[3]} | {bm} {bt:.1f} | {cols} | {others} |")
