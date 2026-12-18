@@ -1,0 +1,3 @@
+swwc fanout=256 best_ms=32.62 (1.94 ns/key)
+swwc fanout=1024 best_ms=29.16 (1.74 ns/key)
+swwc fanout=4096 best_ms=32.52 (1.94 ns/key)

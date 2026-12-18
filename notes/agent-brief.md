@@ -146,7 +146,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-37 runs: 5 promising, 23 failed, 6 diagnostic, 3 setup.
+38 runs: 5 promising, 24 failed, 6 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -187,6 +187,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-11-30-sparse-payload-stripes](../runs/2026-11-30-sparse-payload-stripes/) | 2026-11-30 15:30 | failed | 16. Leave common payload lines in place and move the exceptions | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Fastest verified stable in-place sort including sparse row-wise gather and inverse-rank scatter | binary rank search for sparse exception placement in the registered workload | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-11-30-write-watch-payload](../runs/2026-11-30-write-watch-payload/) | 2026-11-30 17:16 | failed | 17. Use a write epoch to bound exact payload classification | 0.410-0.456× on four sparse 32 and 128 MiB cases | Fastest raw-pointer writer and stable in-place sorter per case, including ordinary memory with full template checks and read-only page tracking | Windows write-watch allocation for the registered sparse record epoch | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-12-16-parallel-agents](../runs/2026-12-16-parallel-agents/) | 2026-12-16 15:00 | setup | — | — | — | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web) |
+| [2026-12-18-bucket-bitmap-finish](../runs/2026-12-18-bucket-bitmap-finish/) | 2026-12-18 09:30 | failed | 18. Finish MSD buckets as L2-resident bitmaps | 0.46–0.47× at 2^24 on both development seeds (kill test) | Fastest of vqsort, x86-simd-sort AVX-512, ips2ra, ips4o, std::sort and LSD radix (3×11 and 4×8 bits) | bitmap finishing of MSD buckets for uniform uint32 keys | scatter cost on virtualized AVX-512 hosts as a constraint on radix designs | claude-opus-5-5 (Claude Code scheduled routine) |
 
 Summaries, oldest first:
 
@@ -227,4 +228,5 @@ Summaries, oldest first:
 - **2026-11-30-sparse-payload-stripes** (failed): Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling.
 - **2026-11-30-write-watch-payload** (failed): Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive.
 - **2026-12-16-parallel-agents** (setup): Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.
+- **2026-12-18-bucket-bitmap-finish** (failed): Finishing each radix bucket with an L2-resident bitmap was correct but ran at 0.46–0.47× of vqsort on 16.8 million random 32-bit keys. The bitmap finish cost 3.98 ns per key, compared with 2.28 ns for vqsort on the same buckets. On this VM, scatter passes are also expensive, which makes every radix-type sort tested 3.2–4.5× slower than vqsort.
 <!-- RUNS:END -->

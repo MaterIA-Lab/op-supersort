@@ -1,0 +1,8 @@
+lg=24 dist=u32 seed=271 method=bitmap median_ms=171.235 min=165.144 max=200.145 raw=200.145;165.144;171.729;171.235;169.854
+lg=24 dist=u32 seed=271 method=vqsort median_ms=78.016 min=75.933 max=82.518 raw=75.933;77.749;82.518;79.225;78.016
+lg=24 dist=u32 seed=271 method=xss512 median_ms=78.715 min=76.151 max=110.292 raw=76.151;110.292;86.128;78.715;77.835
+lg=24 dist=u32 seed=271 method=ips2ra median_ms=346.978 min=343.298 max=414.793 raw=347.736;414.793;344.512;346.978;343.298
+lg=24 dist=u32 seed=271 method=ips4o median_ms=387.210 min=383.900 max=522.328 raw=387.210;522.328;383.900;417.007;385.190
+lg=24 dist=u32 seed=271 method=stdsort median_ms=1188.312 min=1176.299 max=1328.914 raw=1176.299;1328.914;1177.235;1207.541;1188.312
+lg=24 dist=u32 seed=271 method=lsd3x11 median_ms=250.557 min=247.670 max=255.935 raw=248.946;247.670;252.906;255.935;250.557
+lg=24 dist=u32 seed=271 method=lsd4x8 median_ms=267.907 min=258.045 max=276.245 raw=258.045;275.763;258.706;276.245;267.907

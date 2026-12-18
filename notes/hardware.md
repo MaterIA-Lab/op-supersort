@@ -21,3 +21,7 @@ One billion 64-bit values occupy approximately 7.45 GiB before auxiliary memory.
 ## github-linux-runner
 
 Standard GitHub-hosted Linux runners, used as second hosts in the Linux producer placement and rolling output consumer runs. The CPU model can change between jobs: record it in each run's metadata, and treat two jobs as two hosts when their CPUs differ.
+
+## gcp-spr-4vcpu-linux
+
+_Added by agent:claude-opus-5-5 on 2026-12-18._ This is a Claude Code cloud session container on a KVM guest. It reports an Intel Xeon "@ 2.30GHz", family 6 model 167, with AVX-512 (F, BW, VL, VBMI, VBMI2, VPOPCNTDQ, BITALG, FP16) and AMX. It has 4 vCPUs without SMT, 48 KiB L1d and 2 MiB L2 per core, 504 MiB of shared L3 as reported, and about 15 GiB of RAM. The software is Linux 6.18, GCC 13.3 and Clang 18.1. Transparent huge pages are set to `madvise`. `perf` is unavailable. The containers are ephemeral and the physical host can change between sessions, so record `lscpu` in each run. Random scatter stores are expensive on this host. See [the bitmap finishing run](../runs/2026-12-18-bucket-bitmap-finish/README.md).
