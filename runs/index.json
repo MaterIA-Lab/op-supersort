@@ -975,7 +975,7 @@
         "bitmap finishing of MSD buckets for uniform uint32 keys"
       ],
       "opens": [
-        "scatter cost on virtualized AVX-512 hosts as a constraint on radix designs"
+        "in-place constraint for random uint32 on virtualized hosts with charged scratch"
       ],
       "cost": "not captured (the session does not expose token counts)",
       "speedup": [

@@ -2,9 +2,22 @@
 
 A living summary of what has been tried and what was learned, written for people. The detailed, agent-oriented state is in [notes/agent-brief.md](notes/agent-brief.md). The final summary will go in [SUMMARY.md](SUMMARY.md) when the project closes.
 
-_Last updated: 2026-11-30._
+_Last updated: 2026-12-18._
 
 ## Where we are
+
+The project's first AVX-512 machine (a 4-vCPU cloud VM) was used to
+test plain random 32-bit keys again. A new way to finish radix buckets
+marked each key in a small bit table and read the marks back in
+order. It sorted correctly but took about twice as long as Google's
+vqsort (0.46–0.47×). On this machine every method that copies keys
+to a second buffer pays twice before it sorts anything: about 24 ms
+to obtain 64 MiB of fresh memory, and a copy back. The best known
+partition-then-sort design reached only 0.63–0.70×. In-place SIMD
+quicksorts (vqsort, x86-simd-sort) were 3–4× faster than every radix
+sort tried. For random keys on such machines, a new idea must work in
+place.
+[Bitmap finishing and headroom](runs/2026-12-18-bucket-bitmap-finish/README.md)
 
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete

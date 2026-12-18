@@ -17,6 +17,7 @@
 #include "ips2ra.hpp"
 #include "ips4o.hpp"
 #include "bitmap_sort.hpp"
+#include "msd_swwc.hpp"
 
 static uint64_t splitmix(uint64_t& s) {
   uint64_t z = (s += 0x9e3779b97f4a7c15ull);
@@ -90,6 +91,8 @@ int main(int argc, char** argv) {
   struct M { std::string name; std::function<void(uint32_t*, size_t)> f; };
   std::vector<M> ms = {
     {"bitmap", [](uint32_t* a, size_t n) { bbf::bitmap_sort<12>(a, n); }},
+    {"msdswwc", [](uint32_t* a, size_t n) { bbf::msd_swwc_vqsort<12>(a, n); }},
+    {"msdws_diag", [](uint32_t* a, size_t n) { static uint32_t* ws = nullptr; static size_t wn = 0; if (wn < n + 65536 * 16) { std::free(ws); wn = n + 65536 * 16; ws = static_cast<uint32_t*>(std::aligned_alloc(64, wn * 4)); std::memset(ws, 1, wn * 4); } bbf::msd_swwc_vqsort<12>(a, n, ws); }},
     {"vqsort", [](uint32_t* a, size_t n) { hwy::VQSort(a, n, hwy::SortAscending()); }},
     {"xss512", [](uint32_t* a, size_t n) { x86simdsortStatic::qsort(a, n); }},
     {"ips2ra", [](uint32_t* a, size_t n) { ips2ra::sort(a, a + n); }},

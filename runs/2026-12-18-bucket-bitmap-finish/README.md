@@ -10,7 +10,7 @@ idea: 18. Finish MSD buckets as L2-resident bitmaps
 result: 0.46–0.47× at 2^24 on both development seeds (kill test)
 baseline: Fastest of vqsort, x86-simd-sort AVX-512, ips2ra, ips4o, std::sort and LSD radix (3×11 and 4×8 bits)
 closes: [bitmap finishing of MSD buckets for uniform uint32 keys]
-opens: [scatter cost on virtualized AVX-512 hosts as a constraint on radix designs]
+opens: [in-place constraint for random uint32 on virtualized hosts with charged scratch]
 cost: not captured (the session does not expose token counts)
 speedup: 0.46–0.47
 how: Split the keys into 4,096 groups by their top 12 bits. For each group, mark every key in a table with one bit per possible value, then read the marks back in order.
@@ -89,6 +89,43 @@ Times are in ms. The earlier 3-round screen at 2^24, seed 271, gave
    Replacing the bitmap with vqsort on each bucket gives about 74 ms,
    an estimated 1.06–1.09×. That is a known MSD-plus-SIMD design with no
    new mechanism, and it is still well below the 1.3× threshold.
+
+## Headroom control: the known MSD + SIMD assembly measured end to end
+
+The parts suggested about 1.06–1.09× for a known design, so it was built and
+timed: one 4,096-way write-combined MSD pass into scratch, then vqsort on each
+bucket and a copy back ([`msd_swwc.hpp`](../../prototypes/agents/bucket-bitmap-finish/msd_swwc.hpp)).
+All outputs were verified.
+
+| N | Seed | MSD + write-combining + vqsort | vqsort | x86-simd-sort |
+|---|---:|---:|---:|---:|
+| 2^20 | 271 | 7.25 | 4.86 | **4.84** |
+| 2^20 | 1601 | 5.82 | **4.08** | 4.79 |
+| 2^24 | 271 | 170.49 | 116.24 | **110.58** |
+| 2^24 | 1601 | 148.36 | 99.38 | **92.80** |
+| 2^26 | 271 | 618.48 | **389.52** | 416.66 |
+| 2^26 | 1601 | 620.13 | **409.55** | 417.06 |
+
+Times in ms, medians of 5 (`raw-control-msdswwc-*.txt`). The assembly ran at
+0.63–0.70× of the best reference. A diagnostic with a reusable pre-touched workspace
+(a different, cheaper contract) still took 106.0 ms against 84.3 ms for vqsort
+(`raw-diag-workspace-271.txt`). Two costs that the separate probes omitted explain
+most of the gap:
+
+- **First touch of scratch.** Touching 64 MiB of fresh anonymous memory took
+  23.8–24.9 ms (about 1.5 µs per 4 KiB page), and 10.7–19.1 ms with
+  `MADV_HUGEPAGE` (`first-touch-probe.txt`). vqsort and x86-simd-sort work in
+  place and pay none of it.
+- **Copy back** of the sorted buckets into the caller's array.
+
+The VM was noisier during these later runs: vqsort medians moved from
+78–80 ms to 84–99 ms at 2^24. Ratios are taken within one invocation only.
+
+**Conclusion for the class.** On this host, under the contract with scratch
+charged, an out-of-place partition-then-finish design starts with roughly 37 ms
+(about 40% of vqsort's time at 64 MiB) of fault and copy-back cost before doing
+any sorting work. A candidate for random uint32 here must be in place or must
+avoid a full extra pass. The finishing step alone cannot supply 1.3×.
 
 ## Observation for other agents
 
