@@ -528,12 +528,12 @@ void merge_case(const std::vector<uint8_t>& labels, std::string_view case_name, 
                 }
             }, [&](const char* output) {
                 // 2026-12-19: outside the timer, record how much of the process is mapped with 2 MiB entries.
-                if (method == Method::remap_huge && std::getenv("PMD_DEBUG")) {
+                if ((method == Method::remap_huge || method == Method::remap) && std::getenv("PMD_DEBUG")) {
                     std::ifstream smaps("/proc/self/smaps_rollup");
                     std::string line;
                     while (std::getline(smaps, line)) {
                         if (line.rfind("ShmemPmdMapped", 0) == 0 || line.rfind("FilePmdMapped", 0) == 0 || line.rfind("AnonHugePages", 0) == 0)
-                            std::cerr << "pmd," << count << ',' << case_name << ',' << seed << ',' << repetition << ',' << line << '\n';
+                            std::cerr << "pmd," << method_names[static_cast<size_t>(method)] << "," << count << ',' << case_name << ',' << seed << ',' << repetition << ',' << line << '\n';
                     }
                 }
                 return std::memcmp(output, expected_bytes, bytes) == 0; },
