@@ -957,6 +957,30 @@
       "host": "none",
       "cost": "not captured",
       "title_es": "Coordinación para agentes que trabajan en paralelo"
+    },
+    {
+      "id": "2026-12-19-avx512-host-baseline",
+      "path": "runs/2026-12-19-avx512-host-baseline/",
+      "title": "Reference baseline on an AVX-512 cloud host, and IPS⁴o on records",
+      "date": "2026-12-19 09:55",
+      "verdict": "diagnostic",
+      "summary": "On a new AVX-512 cloud host the two vectorized quicksorts (Highway VQSort and x86-simd-sort) were fastest in all 32 key-sorting cells, by 1.15–3.37× over every other library or radix sort tested. For records, sorting a small index and then gathering rows stayed 1.34–1.93× faster than IPS⁴o or IPS²Ra sorting whole rows. Putting the fresh output on huge pages alone made that best reference 1.10–1.54× faster, so allocation policy must be controlled in any records claim on Linux.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "result": "VQSort or x86-simd-sort fastest in 32/32 key cells; argsort + prefetched gather fastest in 16/16 records cells with 4 KiB and with THP output",
+      "baseline": "IPS⁴o, IPS²Ra, std::sort, scalar and write-combining LSD radix; for records IPS⁴o and IPS²Ra on whole rows",
+      "opens": [
+        "allocation policy as a controlled variable for fresh-output contracts on Linux hosts"
+      ],
+      "cost": "not captured",
+      "how": "Measure the strongest available sorting libraries on a new kind of machine, an Intel Xeon cloud virtual machine with 512-bit vector instructions (AVX-512), so later candidates know what they must beat there. Also time IPS⁴o, a leading general-purpose sorter, on whole records, which the project had not measured yet.",
+      "compared_with": "Highway VQSort, x86-simd-sort, IPS⁴o, IPS²Ra, the C++ standard sort and three radix sorts written for this run, on 32- and 64-bit keys from 65 thousand to 67 million values. For 64- and 128-byte records, the index-sort-then-gather method used as the project's reference against IPS⁴o and IPS²Ra sorting the rows themselves.",
+      "faster_where": "The vectorized quicksorts won every key cell. The best other method needed 1.15–3.37× their time, and a radix sort with write-combining buffers still needed about 1.5–1.7× at 16 million keys. For records, index sort plus gather beat whole-row IPS⁴o and IPS²Ra by 1.29–1.87× with ordinary pages and 1.34–1.93× with huge pages. Huge pages for the new output made that reference itself 1.10–1.54× faster.",
+      "title_es": "Referencias en un servidor en la nube con AVX-512, e IPS⁴o sobre registros",
+      "how_es": "Medir las bibliotecas de ordenación más fuertes en un tipo de máquina nuevo para el proyecto, una máquina virtual Intel Xeon en la nube con instrucciones vectoriales de 512 bits (AVX-512), para que los candidatos futuros sepan qué deben batir allí. También se mide IPS⁴o, un ordenador general de primer nivel, sobre registros completos, algo que el proyecto aún no había medido.",
+      "compared_with_es": "Highway VQSort, x86-simd-sort, IPS⁴o, IPS²Ra, la ordenación estándar de C++ y tres ordenaciones radix escritas para esta prueba, con claves de 32 y 64 bits desde 65 mil hasta 67 millones de valores. Para registros de 64 y 128 bytes, el método de referencia del proyecto (ordenar un índice y luego copiar las filas) frente a IPS⁴o e IPS²Ra ordenando las filas.",
+      "faster_where_es": "Los quicksort vectorizados ganaron en todas las celdas de claves. El mejor método distinto necesitó entre 1,15 y 3,37 veces su tiempo, y un radix con búferes de escritura combinada aún necesitó 1,5–1,7 veces con 16 millones de claves. En registros, ordenar el índice y copiar fue 1,29–1,87 veces más rápido que IPS⁴o o IPS²Ra con páginas normales y 1,34–1,93 veces con páginas grandes. Usar páginas grandes para la salida aceleró esa misma referencia entre 1,10 y 1,54 veces."
     }
   ]
 }
