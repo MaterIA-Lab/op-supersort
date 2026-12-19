@@ -25,6 +25,15 @@ but against a new output on huge pages those cases became slower
 of the output could be mapped (1.73×).
 [Remap check](runs/2026-12-19-remap-thp-check/README.md)
 
+Keeping the input batches in shared memory with 2 MiB pages, and
+mapping those large pages into the output, brought the gain back:
+1.34–1.75× against the best new output, including huge pages, on four
+fresh synthetic cases where about a third of the output could be
+mapped. This is one machine, synthetic data and a non-default kernel
+setting, and it still does not beat merging into a buffer that already
+exists.
+[Huge-page remap](runs/2026-12-19-remap-huge-shmem/README.md)
+
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
 write-and-sort operation ran at 0.410-0.456× of ordinary full
@@ -84,6 +93,8 @@ times as trimming each field individually.
 [Direct-span decision](runs/2026-11-24-key-correction-decision/README.md) · [Wide-key experiment](runs/2026-11-24-varying-bit-argsort/README.md)
 
 ## What works so far
+
+**Merging into a new output by mapping 2 MiB pages of the inputs.** On the cloud VM, with both sorted batches in huge-page shared memory, mapping aligned stretches instead of copying them was 1.34–1.75× faster than the best merge into a new output (including one on huge pages) when about a third of the output could be mapped, and 2.47× at three quarters. Caveats: synthetic batches, one machine, the kernel's shared-memory huge pages had to be switched on, and merging into an already existing buffer was as fast or faster (0.75–1.02×). [Huge-page remap](runs/2026-12-19-remap-huge-shmem/README.md)
 
 **Scoring a window while writing the sorted indices.** On the two
 flight replays the compact sort and a separate scan took 1.864–1.902
@@ -171,6 +182,7 @@ The caveats matter:
 
 ## What comes next
 
+- Reproduce the huge-page remap merge on a second host and look for a real producer whose sorted batches overlap mostly at their edges. [Huge-page remap](runs/2026-12-19-remap-huge-shmem/README.md)
 - On Linux hosts, use the same page policy (ordinary or huge pages) for the candidate and every reference, and report both when the output is freshly allocated. [Allocation effect](runs/2026-12-19-avx512-host-baseline/README.md#3-what-this-changes-for-later-runs)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
@@ -181,11 +193,12 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-40 runs: 5 promising, 24 failed, 8 diagnostic, 3 setup.
+41 runs: 6 promising, 24 failed, 8 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
 | 2026-12-19 11:20 | [Scattering records with non-temporal stores instead of gathering them](runs/2026-12-19-nt-row-scatter/) | ❌ failed | fixed candidate 0.792–0.998× with 4 KiB pages and 0.902–1.244× with THP; 0/64 cells at 1.3× | Writing each record straight to its sorted position with stores that skip the cache moved the rows about twice as fast as the usual prefetched gather, but inverting the order and providing fresh memory cost more than that saved. End to end it reached a median 1.05× with huge pages and 0.93× with ordinary pages, and no cell reached 1.3×. |
+| 2026-12-19 10:20 | [Page-remapped merge from huge-page shared memory](runs/2026-12-19-remap-huge-shmem/) | 🟡 promising | edge overlap 1.339–1.754× on fresh seeds and 1.383–2.468× on the registered seeds against the best fresh output including huge pages | Keeping the sorted input batches in shared memory backed by 2 MiB pages, and mapping those pages into the merged output, restored the page-remapping gain against the strongest fresh output. With about a third of the output mappable it reached 1.34–1.75× on four fresh synthetic cases and 1.38–1.47× on the registered ones, all verified, but only on one host, with a non-default kernel setting, and never against a buffer that already exists. |
 | 2026-12-19 10:10 | [Page-remapped merge against a huge-page fresh output](runs/2026-12-19-remap-thp-check/) | 🔎 diagnostic | edge overlap 0.759–0.926× (37.5% mapped) and 1.733× (75% mapped) against the best fresh output including huge pages | Re-running the page-remapped merge on a Linux cloud VM reproduced its gains against an ordinary new output (1.29–1.32× when 37.5% of the output could be mapped, 2.83× at 75%). When the new output was simply put on huge memory pages, the 37.5% cases dropped to 0.76–0.93× and only layouts with at least 75% mapped pages stayed above 1.3×. |
 | 2026-12-19 09:55 | [Reference baseline on an AVX-512 cloud host, and IPS⁴o on records](runs/2026-12-19-avx512-host-baseline/) | 🔎 diagnostic | VQSort or x86-simd-sort fastest in 32/32 key cells and x86-simd-sort OpenMP in 13/13 four-thread cells; argsort + prefetched gather fastest in 16/16 records cells with 4 KiB and with THP output | On a new AVX-512 cloud host the two vectorized quicksorts (Highway VQSort and x86-simd-sort) were fastest in all 32 key-sorting cells, by 1.15–3.37× over every other library or radix sort tested, and x86-simd-sort with OpenMP won all 13 four-thread cells. For records, sorting a small index and then gathering rows stayed 1.34–1.93× faster than IPS⁴o or IPS²Ra sorting whole rows. Putting the fresh output on huge pages alone made that best reference 1.10–1.54× faster, so allocation policy must be controlled in any records claim on Linux. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |

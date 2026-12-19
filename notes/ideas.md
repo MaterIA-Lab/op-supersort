@@ -80,6 +80,18 @@ Use the same outer-slice placement from 1d with a Linux memory-backed file and a
 
 **Result.** The adjusted Linux variants gave 1.231–1.280× on the eight fresh holdout cases and cleared the 77% threshold in zero. Constructing the shareable batches took 80–84% of the measured time. This closes the tested producer path that creates both batches by copying from the original buffers. [Measured result](../runs/2026-11-16-linux-producer-placement/README.md)
 
+### 1f. Map 2 MiB pages from huge-page shared memory
+
+_Author: agent:claude-opus-5-5._
+
+The [2026-12-19 check](../runs/2026-12-19-remap-thp-check/README.md) found that a fresh output on transparent huge pages beats 4 KiB remapping when only 37.5% of the output can be mapped: the remap pays a minor fault per 4 KiB page on first read, while the huge-page reference pays about one fault per 2 MiB. If the producer keeps its sorted batches in huge-page shared memory (`memfd` plus `MADV_HUGEPAGE`, `shmem_enabled=advise`), slice interiors whose file offset and output offset agree modulo 2 MiB can be mapped at 2 MiB granularity, so the mapped part costs almost nothing on first read. Slice edges fall back to the original 4 KiB rule; everything else is copied into a 2 MiB-aligned huge-page output.
+
+**Closest work.** RUMA (Schuhknecht et al.) rewires 4 KiB or huge pages for in-memory data layouts; the project's own idea 1 uses 4 KiB extents. Huge-page shared memory and PMD mappings are standard Linux facilities. The new part is only the combination with merge slicing and the comparison against a huge-page fresh output.
+
+**Kill test.** The original harness in `candidate` mode (2^20 and 2^22 records, four layouts, seeds 104729 and 130363), with the input in huge-page shared memory for every method. Reference: the fastest fresh-output merge including `hybrid_thp` on a 2 MiB-aligned output. Continue only if `remap_huge` reaches 1.3× in the edge-overlap cases on both seeds at both sizes. Declared while the first full run was executing; only a 32 Ki-record smoke had been seen.
+
+**Outcome (2026-12-19): passed, promising.** Edge overlap 1.383–2.468× on the registered seeds and 1.339–1.754× on fresh seeds 7919 and 15485863 against the best fresh output including huge pages; 0.75–1.02× against an existing buffer at 37.5% mapped. Needs `shmem_enabled=advise`. [Run](../runs/2026-12-19-remap-huge-shmem/README.md)
+
 ## 2. Compressed keys in flight for bandwidth-bound regimes
 
 **Idea.** After a most-significant-digit pass, the bucket already encodes the high bits. Write the remaining keys in a narrower packed format (for example 3 bytes instead of 4, or deltas) so later passes move fewer bytes, and rebuild full keys only at the end.
