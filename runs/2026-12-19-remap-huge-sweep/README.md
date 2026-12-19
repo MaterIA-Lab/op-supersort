@@ -68,6 +68,11 @@ What the sweep shows:
 - **The existing buffer on huge pages** was 3–46% faster than on 4 KiB pages in seven of eight cells (and 1% slower in the eighth); using the faster of the two did not change the picture.
 - With the original placement only the first run's prefix lines up, so less than half is mappable and the existing buffer wins.
 
+### Follow-up checks (after reporting to the owner)
+
+- **Teardown** (outside the timer, sweep 2): `remap_huge` released its output in 0.2–0.7 ms; the references took 1.3–17 ms. Adding teardown to the total does not change any ratio by more than a few percent.
+- **Smaller size, new seeds** (2^20 records, 128 MiB output, prepared placement, seeds 1299709 and 104723, existing buffer on 4 KiB or THP; [medians-3.csv](medians-3.csv), [raw](sweep-prepared-2p20-seeds-1299709-104723.csv)): existing ÷ 2 MiB remap 2.62–2.76× at 97.7% mapped, 2.19–2.36× at 92.2%, 1.39–1.41× at 73–75%, 0.90–0.93× at 48.4%. Fresh ÷ 2 MiB remap 1.57–4.32×. Same pattern as at 2^22.
+
 ## Scope and caveats
 
 - **Workload class**: assembling a new read-only sorted view of two sorted batches of 128-byte records that overlap only in a narrow key window, when the producer has written the batches contiguously into huge-page shared memory and the inputs must stay intact. Relevant examples would be consecutive time-ordered batches with a few late records, or LSM-style runs whose key ranges barely overlap. No real data was tested; previous real-data screens found GH Archive pairs fully disjoint and flight batches thoroughly interleaved.

@@ -571,7 +571,10 @@ void benchmark_merge(bool smoke, const std::vector<uint64_t>& buffer, const std:
     print_merge_header(MethodCount != pilot_methods.size());
     const bool only_edge_large = std::getenv("SWEEP") != nullptr;  // 2026-12-19: edge layout at 2^22 only
     for (size_t count : {size_t{1} << 20, size_t{1} << 22}) {
-        if (only_edge_large && count != (size_t{1} << 22)) continue;
+        if (only_edge_large) {  // SWEEP=1 -> 2^22; SWEEP=20 -> 2^20
+            const int lg = std::atoi(std::getenv("SWEEP")) == 20 ? 20 : 22;
+            if (count != (size_t{1} << lg)) continue;
+        }
         for (auto layout : {Layout::adjacent, Layout::edge, Layout::bursty, Layout::interleaved}) {
             if (only_edge_large && layout != Layout::edge) continue;
             for (unsigned index = 0; index < seeds.size(); ++index) {
