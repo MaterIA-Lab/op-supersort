@@ -17,6 +17,14 @@ policy must be the same for every method in future comparisons.
 No candidate was tested.
 [AVX-512 baseline](runs/2026-12-19-avx512-host-baseline/README.md)
 
+The same effect narrows the main promising line. Re-running the
+page-remapped merge there reproduced its 1.29–1.32× gain over an
+ordinary new output when about a third of the output could be mapped,
+but against a new output on huge pages those cases became slower
+(0.76–0.93×). Mapping still won clearly when at least three quarters
+of the output could be mapped (1.73×).
+[Remap check](runs/2026-12-19-remap-thp-check/README.md)
+
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
 write-and-sort operation ran at 0.410-0.456× of ordinary full
@@ -173,11 +181,12 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-39 runs: 5 promising, 24 failed, 7 diagnostic, 3 setup.
+40 runs: 5 promising, 24 failed, 8 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
 | 2026-12-19 11:20 | [Scattering records with non-temporal stores instead of gathering them](runs/2026-12-19-nt-row-scatter/) | ❌ failed | fixed candidate 0.792–0.998× with 4 KiB pages and 0.902–1.244× with THP; 0/64 cells at 1.3× | Writing each record straight to its sorted position with stores that skip the cache moved the rows about twice as fast as the usual prefetched gather, but inverting the order and providing fresh memory cost more than that saved. End to end it reached a median 1.05× with huge pages and 0.93× with ordinary pages, and no cell reached 1.3×. |
+| 2026-12-19 10:10 | [Page-remapped merge against a huge-page fresh output](runs/2026-12-19-remap-thp-check/) | 🔎 diagnostic | edge overlap 0.759–0.926× (37.5% mapped) and 1.733× (75% mapped) against the best fresh output including huge pages | Re-running the page-remapped merge on a Linux cloud VM reproduced its gains against an ordinary new output (1.29–1.32× when 37.5% of the output could be mapped, 2.83× at 75%). When the new output was simply put on huge memory pages, the 37.5% cases dropped to 0.76–0.93× and only layouts with at least 75% mapped pages stayed above 1.3×. |
 | 2026-12-19 09:55 | [Reference baseline on an AVX-512 cloud host, and IPS⁴o on records](runs/2026-12-19-avx512-host-baseline/) | 🔎 diagnostic | VQSort or x86-simd-sort fastest in 32/32 key cells and x86-simd-sort OpenMP in 13/13 four-thread cells; argsort + prefetched gather fastest in 16/16 records cells with 4 KiB and with THP output | On a new AVX-512 cloud host the two vectorized quicksorts (Highway VQSort and x86-simd-sort) were fastest in all 32 key-sorting cells, by 1.15–3.37× over every other library or radix sort tested, and x86-simd-sort with OpenMP won all 13 four-thread cells. For records, sorting a small index and then gathering rows stayed 1.34–1.93× faster than IPS⁴o or IPS²Ra sorting whole rows. Putting the fresh output on huge pages alone made that best reference 1.10–1.54× faster, so allocation policy must be controlled in any records claim on Linux. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |

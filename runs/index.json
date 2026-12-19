@@ -983,6 +983,32 @@
       "faster_where_es": "Los quicksort vectorizados ganaron en todas las celdas de claves. El mejor método distinto necesitó entre 1,15 y 3,37 veces su tiempo, y un radix con búferes de escritura combinada aún necesitó 1,5–1,7 veces con 16 millones de claves. En registros, ordenar el índice y copiar fue 1,29–1,87 veces más rápido que IPS⁴o o IPS²Ra con páginas normales y 1,34–1,93 veces con páginas grandes. Usar páginas grandes para la salida aceleró esa misma referencia entre 1,10 y 1,54 veces."
     },
     {
+      "id": "2026-12-19-remap-thp-check",
+      "path": "runs/2026-12-19-remap-thp-check/",
+      "title": "Page-remapped merge against a huge-page fresh output",
+      "date": "2026-12-19 10:10",
+      "verdict": "diagnostic",
+      "summary": "Re-running the page-remapped merge on a Linux cloud VM reproduced its gains against an ordinary new output (1.29–1.32× when 37.5% of the output could be mapped, 2.83× at 75%). When the new output was simply put on huge memory pages, the 37.5% cases dropped to 0.76–0.93× and only layouts with at least 75% mapped pages stayed above 1.3×.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "1. Virtual memory as a data-movement engine",
+      "result": "edge overlap 0.759–0.926× (37.5% mapped) and 1.733× (75% mapped) against the best fresh output including huge pages",
+      "baseline": "Fastest of scalar, galloping bulk and hybrid merges into a fresh output with 4 KiB pages, plus the hybrid merge into a fresh output on transparent huge pages",
+      "speedup": [
+        0.759,
+        1.733
+      ],
+      "cost": "not captured",
+      "how": "The candidate builds the merged output of two sorted record batches partly by mapping whole memory pages of the inputs into the output's address range instead of copying them, and copies only the rest. This run repeats that test on a different machine and adds one stronger reference.",
+      "compared_with": "The original run's merges into a new output, plus the same merge into a new output that asks the operating system for 2 MiB pages, which makes providing fresh memory much cheaper on this machine. A merge into an already-existing buffer is reported separately.",
+      "faster_where": "Against ordinary new outputs the gains reproduced (1.29–1.32× at 37.5% mapped, 2.83× at 75%, 4.6–6.0× for back-to-back batches). Against a new output on huge pages the 37.5% cases became slower (0.76–0.93×); 75% mapped still gave 1.73× and back-to-back batches 3.2–3.6×. Bursty and interleaved layouts lost in every comparison.",
+      "title_es": "Mezcla con remapeo de páginas frente a una salida nueva con páginas grandes",
+      "how_es": "El candidato construye la salida mezclada de dos lotes ordenados de registros mapeando páginas completas de las entradas en el rango de direcciones de la salida en lugar de copiarlas, y copia solo el resto. Esta prueba repite el experimento en otra máquina y añade una referencia más fuerte.",
+      "compared_with_es": "Las mezclas del experimento original hacia una salida nueva, más la misma mezcla hacia una salida nueva que pide al sistema operativo páginas de 2 MiB, lo que abarata mucho la memoria nueva en esta máquina. La mezcla hacia un búfer ya existente se informa aparte.",
+      "faster_where_es": "Frente a salidas nuevas normales las ganancias se reprodujeron (1,29–1,32 veces con el 37,5 % mapeado, 2,83 con el 75 %, 4,6–6,0 con lotes contiguos). Frente a una salida nueva con páginas grandes, los casos del 37,5 % pasaron a ser más lentos (0,76–0,93); con el 75 % mapeado siguió dando 1,73 veces y con lotes contiguos 3,2–3,6. Los diseños en ráfagas e intercalados perdieron en todas las comparaciones."
+    },
+    {
       "id": "2026-12-19-nt-row-scatter",
       "path": "runs/2026-12-19-nt-row-scatter/",
       "title": "Scattering records with non-temporal stores instead of gathering them",

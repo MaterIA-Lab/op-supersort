@@ -70,7 +70,8 @@ Even an infinitely fast movement would leave the fixed costs: on the THP cells t
 
 ## What remains open
 
-- The movement advantage would matter more where the output is already resident and keys are in a separate column (no pack pass). The brief's in-place contract with reusable workspace is the natural place, but the estimate from these phases is still about 1.1–1.2×, so it was not run.
+- **Resident output with a separate key column**, where the movement matters most, was checked on the dev seed only ([`dev-resident.cpp`](../../prototypes/agents/nt-row-scatter/dev-resident.cpp), 2^22 rows of 128 bytes, three rounds): packing tags from the column 5 ms, VQSort 35–43 ms, direct inversion 27–30 ms, a two-pass write-combined inversion 20–26 ms, NT scatter 82–88 ms, prefetched gather 125–151 ms with prefetch distances 16, 32, 64 and 128 all within noise. Summing phases gives about 178 ms for the reference and 147 ms for the candidate, about 1.2×, so no registered run was made. The gather is not under-tuned: the distance did not matter.
+- The brief's in-place contract with reusable workspace adds the same pack pass and copy-back to both sides; the estimate there is lower still.
 - Not tested: multithreaded scatter, and hosts with lower memory latency (the Ryzen), where the gather is likely closer to bandwidth bound.
 
 ## Limitations
