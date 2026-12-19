@@ -18,6 +18,7 @@
 #include <fstream>
 
 #include <sys/mman.h>
+#include <immintrin.h>
 #include <sys/resource.h>
 #include <unistd.h>
 
@@ -364,6 +365,19 @@ void scalar_merge(const std::array<Run, 2>& runs, char* output) {
     }
 }
 
+// 2026-12-19: bulk copies with AVX-512 non-temporal stores (no read for ownership of the destination).
+inline void nt_copy(char* dst, const char* src, size_t n) {
+    size_t head = std::min(n, static_cast<size_t>((64 - (reinterpret_cast<uintptr_t>(dst) & 63)) & 63));
+    std::memcpy(dst, src, head);
+    dst += head; src += head; n -= head;
+    for (; n >= 64; n -= 64, dst += 64, src += 64)
+        _mm512_stream_si512(reinterpret_cast<__m512i*>(dst), _mm512_loadu_si512(src));
+    std::memcpy(dst, src, n);
+    _mm_sfence();
+}
+inline void plain_copy(char* dst, const char* src, size_t n) { std::memcpy(dst, src, n); }
+
+template <void (*Copy)(char*, const char*, size_t) = plain_copy>
 void hybrid_merge(std::array<Run, 2> runs, char* output) {
     if (!runs[0].count || !runs[1].count) {
         scalar_merge(runs, output);
@@ -372,12 +386,12 @@ void hybrid_merge(std::array<Run, 2> runs, char* output) {
     const unsigned first = runs[1].data[0].key < runs[0].data[0].key;
     auto& leading = runs[first];
     const size_t prefix = winning_prefix(leading.data, leading.count, runs[1 - first].data[0].key);
-    std::memcpy(output, leading.data, prefix * sizeof(Record));
+    Copy(output, reinterpret_cast<const char*>(leading.data), prefix * sizeof(Record));
     output += prefix * sizeof(Record);
     leading.data += prefix;
     leading.count -= prefix;
     if (!leading.count) {
-        std::memcpy(output, runs[1 - first].data, runs[1 - first].count * sizeof(Record));
+        Copy(output, reinterpret_cast<const char*>(runs[1 - first].data), runs[1 - first].count * sizeof(Record));
         return;
     }
 
@@ -391,7 +405,7 @@ void hybrid_merge(std::array<Run, 2> runs, char* output) {
     const size_t suffix_bytes = (trailing.count - middle) * sizeof(Record);
     trailing.count = middle;
     scalar_merge(runs, output);
-    std::memcpy(output + (runs[0].count + runs[1].count) * sizeof(Record), suffix, suffix_bytes);
+    Copy(output + (runs[0].count + runs[1].count) * sizeof(Record), reinterpret_cast<const char*>(suffix), suffix_bytes);
 }
 
 void concatenate(const std::array<Run, 2>& runs, char* output) {
@@ -407,12 +421,15 @@ void concatenate(const std::array<Run, 2>& runs, char* output) {
     std::memcpy(output + prefix, later.data, later.count * sizeof(Record));
 }
 
-enum class Method { scalar, bulk, hybrid, reused, remap, concat, concat_reused, hybrid_thp, remap_huge, reused_thp };
+enum class Method { scalar, bulk, hybrid, reused, remap, concat, concat_reused, hybrid_thp, remap_huge, reused_thp,
+                    reused_nt, reused_thp_nt, hybrid_thp_nt };
 constexpr std::array method_names{"scalar", "bulk", "hybrid", "hybrid_reused", "remap", "concat", "concat_reused", "hybrid_thp",
-                                  "remap_huge", "hybrid_reused_thp"};
+                                  "remap_huge", "hybrid_reused_thp", "hybrid_reused_nt", "hybrid_reused_thp_nt",
+                                  "hybrid_thp_nt"};
 constexpr std::array pilot_methods{Method::scalar, Method::bulk};
 constexpr std::array candidate_methods{Method::scalar, Method::bulk, Method::hybrid, Method::reused, Method::remap,
-                                       Method::hybrid_thp, Method::remap_huge, Method::reused_thp};
+                                       Method::hybrid_thp, Method::remap_huge, Method::reused_thp, Method::reused_nt,
+                                       Method::reused_thp_nt, Method::hybrid_thp_nt};
 constexpr std::array disjoint_methods{Method::scalar, Method::bulk, Method::hybrid, Method::reused, Method::remap,
                                       Method::concat, Method::concat_reused};
 
@@ -470,6 +487,8 @@ void merge_case(const std::vector<uint8_t>& labels, std::string_view case_name, 
                 } else if (method == Method::hybrid || method == Method::reused || method == Method::hybrid_thp ||
                            method == Method::reused_thp) {
                     hybrid_merge(runs, output.data());
+                } else if (method == Method::reused_nt || method == Method::reused_thp_nt || method == Method::hybrid_thp_nt) {
+                    hybrid_merge<nt_copy>(runs, output.data());
                 } else if (method == Method::concat || method == Method::concat_reused) {
                     concatenate(runs, output.data());
                 } else {
@@ -537,8 +556,10 @@ void merge_case(const std::vector<uint8_t>& labels, std::string_view case_name, 
                     }
                 }
                 return std::memcmp(output, expected_bytes, bytes) == 0; },
-            method == Method::reused || method == Method::concat_reused || method == Method::reused_thp,
-            method == Method::hybrid_thp || method == Method::remap_huge || method == Method::reused_thp);
+            method == Method::reused || method == Method::concat_reused || method == Method::reused_thp ||
+                method == Method::reused_nt || method == Method::reused_thp_nt,
+            method == Method::hybrid_thp || method == Method::remap_huge || method == Method::reused_thp ||
+                method == Method::reused_thp_nt || method == Method::hybrid_thp_nt);
             std::cout << count << ',' << case_name << ',' << seed << ','
                       << repetition << ',' << method_names[static_cast<size_t>(method)] << ',' << (repetition == 0);
             print_times(times);

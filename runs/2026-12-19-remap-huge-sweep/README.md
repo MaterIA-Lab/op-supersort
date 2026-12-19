@@ -7,7 +7,7 @@ model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routi
 agent: claude
 host: cloud-xeon-avx512-kvm
 idea: 1f. Map 2 MiB pages from huge-page shared memory
-result: 1.773–2.306× against the best existing-buffer merge (4 KiB or THP) at 93–98% mapped on fresh seeds 2718281 and 3141592; 4.12–5.36× against the best fresh output
+result: 1.773–2.306× against the best existing-buffer merge (4 KiB or THP) at 93–98% mapped on fresh seeds 2718281 and 3141592, and 1.79–2.11× with streaming-store references on seeds 8191 and 131071; 4.12–5.36× against the best fresh output
 baseline: Hybrid merge into an existing, already touched buffer on 4 KiB or huge pages (strongest reference); also the fastest fresh-output merge including huge pages
 speedup: 1.773-2.306
 opens: [real batch pipelines with narrow overlap windows and producer-chosen placement]
@@ -72,6 +72,7 @@ What the sweep shows:
 
 - **Teardown** (outside the timer, sweep 2): `remap_huge` released its output in 0.2–0.7 ms; the references took 1.3–17 ms. Adding teardown to the total does not change any ratio by more than a few percent.
 - **Smaller size, new seeds** (2^20 records, 128 MiB output, prepared placement, seeds 1299709 and 104723, existing buffer on 4 KiB or THP; [medians-3.csv](medians-3.csv), [raw](sweep-prepared-2p20-seeds-1299709-104723.csv)): existing ÷ 2 MiB remap 2.62–2.76× at 97.7% mapped, 2.19–2.36× at 92.2%, 1.39–1.41× at 73–75%, 0.90–0.93× at 48.4%. Fresh ÷ 2 MiB remap 1.57–4.32×. Same pattern as at 2^22.
+- **Streaming-store references** (2^22, prepared, new seeds 8191 and 131071; [medians-4.csv](medians-4.csv), [raw](sweep-prepared-nt-refs-seeds-8191-131071.csv)): the hybrid merge with AVX-512 non-temporal bulk copies was added into an existing buffer (4 KiB and THP) and into a fresh THP output, since glibc `memcpy` may keep cached stores at these sizes. Non-temporal copies changed the existing-buffer merges by −10% to +9% and the fresh THP merge by up to −21%. Taking the fastest of all six references, the 2 MiB remap was 2.10–2.11× faster than the best existing buffer at 98% mapped, 1.79–1.83× at 93% and 1.05–1.14× at 75%; 1.98–4.68× faster than the best fresh output.
 
 ## Scope and caveats
 

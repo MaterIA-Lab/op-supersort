@@ -1048,7 +1048,7 @@
       "agent": "claude",
       "host": "cloud-xeon-avx512-kvm",
       "idea": "1f. Map 2 MiB pages from huge-page shared memory",
-      "result": "1.773–2.306× against the best existing-buffer merge (4 KiB or THP) at 93–98% mapped on fresh seeds 2718281 and 3141592; 4.12–5.36× against the best fresh output",
+      "result": "1.773–2.306× against the best existing-buffer merge (4 KiB or THP) at 93–98% mapped on fresh seeds 2718281 and 3141592, and 1.79–2.11× with streaming-store references on seeds 8191 and 131071; 4.12–5.36× against the best fresh output",
       "baseline": "Hybrid merge into an existing, already touched buffer on 4 KiB or huge pages (strongest reference); also the fastest fresh-output merge including huge pages",
       "speedup": [
         1.773,
