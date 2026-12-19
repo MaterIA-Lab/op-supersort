@@ -72,7 +72,8 @@ What the sweep shows:
 
 - **Teardown** (outside the timer, sweep 2): `remap_huge` released its output in 0.2–0.7 ms; the references took 1.3–17 ms. Adding teardown to the total does not change any ratio by more than a few percent.
 - **Smaller size, new seeds** (2^20 records, 128 MiB output, prepared placement, seeds 1299709 and 104723, existing buffer on 4 KiB or THP; [medians-3.csv](medians-3.csv), [raw](sweep-prepared-2p20-seeds-1299709-104723.csv)): existing ÷ 2 MiB remap 2.62–2.76× at 97.7% mapped, 2.19–2.36× at 92.2%, 1.39–1.41× at 73–75%, 0.90–0.93× at 48.4%. Fresh ÷ 2 MiB remap 1.57–4.32×. Same pattern as at 2^22.
-- **Streaming-store references** (2^22, prepared, new seeds 8191 and 131071; [medians-4.csv](medians-4.csv), [raw](sweep-prepared-nt-refs-seeds-8191-131071.csv)): the hybrid merge with AVX-512 non-temporal bulk copies was added into an existing buffer (4 KiB and THP) and into a fresh THP output, since glibc `memcpy` may keep cached stores at these sizes. Non-temporal copies changed the existing-buffer merges by −10% to +9% and the fresh THP merge by up to −21%. Taking the fastest of all six references, the 2 MiB remap was 2.10–2.11× faster than the best existing buffer at 98% mapped, 1.79–1.83× at 93% and 1.05–1.14× at 75%; 1.98–4.68× faster than the best fresh output.
+- **Streaming-store references** (2^22, prepared, new seeds 8191 and 131071; [medians-4.csv](medians-4.csv), [raw](sweep-prepared-nt-refs-seeds-8191-131071.csv)): the hybrid merge with AVX-512 non-temporal bulk copies was added into an existing buffer (4 KiB and THP) and into a fresh THP output, since glibc `memcpy` may keep cached stores at these sizes. Non-temporal copies changed the existing-buffer merges by −9% to +10% and the fresh THP merge by up to −21%. Taking the fastest of all six references, the 2 MiB remap was 2.10–2.11× faster than the best existing buffer at 98% mapped, 1.79–1.83× at 93% and 1.05–1.14× at 75%; 1.98–4.68× faster than the best fresh output.
+- **Repeat later in the session** (2^22, prepared, 1/64 and 1/16, new seeds 65537 and 524287, all references; [medians-5.csv](medians-5.csv)): 2.11–2.20× against the best existing buffer at 98% mapped and 1.65–1.82× at 93–94%.
 
 ## Scope and caveats
 
@@ -80,9 +81,12 @@ What the sweep shows:
 - **Prior art**: mapping pages instead of copying them is established (RUMA, Schuhknecht, Dittrich and Sharma, VLDB 2016, rewires 4 KiB or huge pages in user space, with huge pages via hugetlbfs; file-level reflink cloning follows the same idea on disk). What this run adds is a measurement against the strongest copying references, including huge-page outputs, with transparent huge pages in shared memory and merge slicing.
 - **Requirements**: `shmem_enabled=advise` (the default on this kernel is `never`), producer-controlled placement, 2 MiB-congruent slices. One host and one session; times compare only within this run.
 - The overlap widths, the placements and the stronger existing-buffer reference were chosen after seeing the [registered run](../2026-12-19-remap-huge-shmem/README.md), and no gate was declared, so this is a characterization. A preregistered test on a second host and on real batches is needed before any claim.
+- Across five seed pairs and two sizes, every cell with at least 92% mapped output beat the best existing-buffer reference by at least 1.65×. All of this is still one host in one session.
 - Tokens and cost: not captured.
 
 ## Reproduce
+
+One command on a new host: `bash prototypes/agents/remap-thp-check/run_sweep.sh lab/remap-sweep 2718281,3141592 22`.
 
 ```sh
 echo advise | sudo tee /sys/kernel/mm/transparent_hugepage/shmem_enabled
