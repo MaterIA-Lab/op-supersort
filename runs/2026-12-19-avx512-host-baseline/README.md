@@ -2,11 +2,11 @@
 title: Reference baseline on an AVX-512 cloud host, and IPS⁴o on records
 date: 2026-12-19 09:55
 verdict: diagnostic
-summary: On a new AVX-512 cloud host the two vectorized quicksorts (Highway VQSort and x86-simd-sort) were fastest in all 32 key-sorting cells, by 1.15–3.37× over every other library or radix sort tested. For records, sorting a small index and then gathering rows stayed 1.34–1.93× faster than IPS⁴o or IPS²Ra sorting whole rows. Putting the fresh output on huge pages alone made that best reference 1.10–1.54× faster, so allocation policy must be controlled in any records claim on Linux.
+summary: On a new AVX-512 cloud host the two vectorized quicksorts (Highway VQSort and x86-simd-sort) were fastest in all 32 key-sorting cells, by 1.15–3.37× over every other library or radix sort tested, and x86-simd-sort with OpenMP won all 13 four-thread cells. For records, sorting a small index and then gathering rows stayed 1.34–1.93× faster than IPS⁴o or IPS²Ra sorting whole rows. Putting the fresh output on huge pages alone made that best reference 1.10–1.54× faster, so allocation policy must be controlled in any records claim on Linux.
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-xeon-avx512-kvm
-result: VQSort or x86-simd-sort fastest in 32/32 key cells; argsort + prefetched gather fastest in 16/16 records cells with 4 KiB and with THP output
+result: VQSort or x86-simd-sort fastest in 32/32 key cells and x86-simd-sort OpenMP in 13/13 four-thread cells; argsort + prefetched gather fastest in 16/16 records cells with 4 KiB and with THP output
 baseline: IPS⁴o, IPS²Ra, std::sort, scalar and write-combining LSD radix; for records IPS⁴o and IPS²Ra on whole rows
 opens: [allocation policy as a controlled variable for fresh-output contracts on Linux hosts]
 cost: not captured
@@ -73,16 +73,36 @@ Medians in ms, best of each family. Left: ordinary 4 KiB pages. Right: every all
 
 Over all 16 cells: whole-row IPS⁴o/IPS²Ra needed 1.29–1.87× the index-and-gather time with 4 KiB pages and 1.34–1.93× with huge pages. **The gap in the brief is closed on this host: index sort plus prefetched gather with cached stores remains the records reference.** With 4 KiB pages, cached stores beat non-temporal stores in all 16 cells (the best NT variant took 1.13–1.31× as long). With huge pages the best NT variant took 0.95–1.14× the cached time, so keep both store modes in the reference set.
 
+## 2b. Four threads: in-place sort of a resident array
+
+The project had never timed a multithreaded contract. Same key contract as section 1, but four threads on the four vCPUs (the whole VM), and the 512 MiB sweep run by four threads. Seed 104729, one warm-up and five rounds (three at 2^28). Build adds `-pthread -fopenmp -DXSS_USE_OPENMP`.
+
+**References.** x86-simd-sort with its OpenMP task path (`xss_omp4`), IPS⁴o parallel with a per-call and a reused `std::thread` pool, IPS²Ra parallel, single-thread VQSort for scale, and an obvious composition written for this run (`samplevq`): 255 sampled splitters, branchless tree classification, a write-combined non-temporal scatter into scratch, VQSort of each bucket while it is in cache and a non-temporal copy back; scratch allocated inside the timer (`_alloc`) or supplied (`_reuse`). Source: [`par.cpp`](../../prototypes/agents/avx512-host-baseline/par.cpp).
+
+| Type | Input | n | xss_omp4 | Next best | VQSort 1 thread | Next ÷ xss |
+|---|---|---|---:|---|---:|---:|
+| u32 | uniform | 2^20 | 1.87 | samplevq_reuse 2.98 | 3.75 | 1.59× |
+| u32 | uniform | 2^24 | 26.48 | samplevq_reuse 50.06 | 82.76 | 1.89× |
+| u32 | uniform | 2^26 | 120.12 | samplevq_reuse 203.31 | 358.89 | 1.69× |
+| u32 | uniform | 2^28 | 555.04 | samplevq_reuse 845.86 | 1724.18 | 1.52× |
+| u32 | low12 | 2^26 | 75.42 | ips2ra_par4 120.99 | 203.87 | 1.60× |
+| u64 | uniform | 2^24 | 55.29 | samplevq_reuse 75.29 | 174.93 | 1.36× |
+| u64 | uniform | 2^26 | 254.88 | samplevq_reuse 308.93 | 783.98 | 1.21× |
+| u64 | low12 | 2^26 | 163.96 | ips2ra_par4 174.66 | 407.99 | 1.07× |
+
+x86-simd-sort with OpenMP had the best median in all 13 cells ([threads4-raw.csv](threads4-raw.csv), [threads4-medians.txt](threads4-medians.txt)), 3.0–3.3× faster than one-thread VQSort for uniform u32 from 2^24 to 2^28. IPS⁴o parallel was 2.1–4.3× slower than it on uniform keys. The expectation that an in-place quicksort would lose to a one-pass sample sort at 1 GiB because of repeated memory passes was wrong here: at 2^28 the one-pass composition needed 1.52× the time even with its scratch supplied. **The 4-thread bar on this host is x86-simd-sort with OpenMP.**
+
 ## 3. What this changes for later runs
 
 - **Allocation policy is a hidden variable larger than the project's threshold.** With 4 KiB pages, allocating and copying the output was 66–85% of the best records time; allocation and first touch cost roughly 1.8 µs per 4 KiB page beyond a resident copy in this microVM (316–334 ms versus about 80 ms to copy 512 MiB into resident pages). Advising huge pages for the allocations inside the timer made the *reference* 1.10–1.54× faster with no algorithmic change. A records candidate on a Linux host that allocates differently from its references could cross 1.3× for this reason alone. State the page policy and apply it to every method; prefer reporting both.
 - **Scatter-heavy mechanisms pay read-for-ownership misses on this host.** Partial-line random writes are latency bound (64 streams already cost 6× a copy per key). Any candidate that writes to many destinations needs full-line non-temporal or write-combined stores to be competitive.
+- **With four threads, use x86-simd-sort's OpenMP build as the reference.** IPS⁴o and IPS²Ra parallel were 1.07–4.3× slower on this host.
 - **The SIMD quicksorts are hard to beat on raw keys here.** VQSort costs about 3.5 ns/key at 2^16 (in L2) and 6.6 ns/key at 2^26; the in-cache base case dominates the cost.
 
 ## Limitations
 
 - One host, one session. The container may land on different hardware next time, and the guest's L3 is shared with other tenants. Times are comparable only within this run.
-- Keys: one seed (104729) per cell; the write-combining radix used dev seed 271 and three rounds at one size. No multithreaded references were run.
+- Keys: one seed (104729) per cell; the write-combining radix used dev seed 271 and three rounds at one size. The four-thread matrix used one seed and the whole VM, so background activity in the container can add noise.
 - IPS⁴o and IPS²Ra used their default configurations; they include the TBB headers but ran sequentially. The record-oriented SIMD merge of Inoue and Taura remains unmeasured.
 - The THP results depend on the kernel granting huge pages; the speedup itself shows they were granted, but `AnonHugePages` was not sampled during the calls.
 - Tokens and cost: not captured.
@@ -95,12 +115,13 @@ See the [prototype README](../../prototypes/agents/avx512-host-baseline/README.m
 for t in u32 u64; do for d in uniform low12 sorted1pct exp; do for L in 16 20 24 26; do
   [ $L -ge 24 ] && export NO_STD=1 || unset NO_STD; ./bench $t $d $L 104729 5; done; done; done
 for h in 0 1; do HUGE=$h NO_STD=1 ONLY=vqsort,xss_avx512,lsd11_reuse,wc11_reuse,wc11nt_reuse,wc8_reuse,wc11_alloc ./bench u32 uniform 24 271 3; done
+for L in 20 24 26; do for t in u32 u64; do for d in uniform low12; do ./par $t $d $L 104729 5; done; done; done; ./par u32 uniform 28 104729 3
 for s in 104729 130363; do for w in 64 128; do for d in uniform low12; do for L in 20 22; do
   ./records $w $d $L $s 5; HUGEOUT=1 ./records $w $d $L $s 5; done; done; done; done
 ./memprobe
 ```
 
-`keys-raw.csv` was produced before the `HUGE`, `ONLY` and write-combining additions to `bench.cpp`; the methods it contains are unchanged. Source digests (SHA-256): `bench.cpp` 56cf4778…, `records.cpp` ccf1ddd3…, `memprobe.cpp` 993e6509….
+`keys-raw.csv` was produced before the `HUGE`, `ONLY` and write-combining additions to `bench.cpp`; the methods it contains are unchanged. Source digests (SHA-256) when these CSVs were produced: `bench.cpp` 56cf4778…, `records.cpp` ccf1ddd3…, `memprobe.cpp` 993e6509…, `par.cpp` d3716e77…. `records.cpp` later gained the scatter methods of the [NT scatter run](../2026-12-19-nt-row-scatter/README.md); the methods timed here are unchanged.
 
 ## Publication note
 

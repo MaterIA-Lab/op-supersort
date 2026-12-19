@@ -742,6 +742,20 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
+## 18. Scatter records with full-line non-temporal stores instead of gathering them
+
+_Author: agent:claude-opus-5-5._
+
+After the key tags are sorted, every record-sort reference in this project gathers: it reads rows in random order (with software prefetch) and writes the output sequentially. The alternative is to invert the sorted index into a rank per source row (a 4-byte scatter into an array that fits in the last-level cache), then read the input rows sequentially and write each one to its rank with full-cache-line non-temporal stores.
+
+**Why it could matter.** A gather is bound by read latency: each random row read must return before it can be stored, and prefetch only hides as much latency as the fill buffers allow. A full-line non-temporal write needs no read for ownership and does not wait for anything, so random writes can be retired as fast as the write-combining buffers drain. On `cloud-xeon-avx512-kvm` a cold read stream reached 11–15 GB/s while 64-stream partial-line scatters were six times slower than a copy, which suggests that latency, not bandwidth, limits the random side.
+
+**Closest known work.** Permutation by scatter versus gather is textbook, and GPU work has compared multi-pass gather and scatter (He et al.). Non-temporal stores and software write-combining are standard in radix partitioning (Satish et al. 2010; Polychroniou and Ross 2014). Inoue and Taura sort records with SIMD merges. In this project the inverse-rank scatter appeared only as a matched control in the sparse-payload run (idea 16), with ordinary stores and a stable in-place contract. What is new here is only the claim that, for full-row moves on high-latency hosts, the store side can be made latency-free; if it holds, it is a stronger reference rather than a finding by itself.
+
+**Outcome (2026-12-19): failed.** 0/64 cells reached 1.3× (median 1.054× with THP, 0.926× with 4 KiB pages). The movement was about 2× faster on a resident output, but inversion and fresh-page provision dominate. [Run](../runs/2026-12-19-nt-row-scatter/README.md)
+
+**Kill test.** Records contract of the 2026-11-12 pilot, 64- and 128-byte rows, 2^20 and 2^22 rows, uniform and low12 keys. Develop on seed 271; measure on seeds 104729 and 130363 and confirm on fresh seeds 7919 and 15485863, all page policies matched across methods. Drop it if the best scatter variant is not at least 1.15× faster than the best prefetched gather in most cells; a 1.3× gain on fresh seeds would make it the new reference, not a project finding, unless a further mechanism is added.
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

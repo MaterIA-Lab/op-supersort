@@ -83,12 +83,40 @@ static Row<W>* argsort_gather(const Row<W>* in, size_t n) {
   return out;
 }
 
+// Idea 18: invert the sorted tags into ranks, then read rows sequentially and write each to
+// its rank. NT=true uses full-line non-temporal stores (no read for ownership).
+template <int W, int SORTER, bool NT>
+static Row<W>* argsort_scatter(const Row<W>* in, size_t n) {
+  uint64_t* tags = (uint64_t*)talloc(n * 8);
+  for (size_t i = 0; i < n; i++) tags[i] = (uint64_t(in[i].key) << 32) | i;
+  if (SORTER == 0) hwy::VQSort(tags, n, hwy::SortAscending());
+  else x86simdsortStatic::qsort(tags, n);
+  uint32_t* rank = (uint32_t*)talloc(n * 4);
+  for (size_t r = 0; r < n; r++) rank[(uint32_t)tags[r]] = (uint32_t)r;
+  free(tags);
+  Row<W>* out = alloc_rows<W>(n);
+  for (size_t i = 0; i < n; i++) {
+    char* d = (char*)&out[rank[i]];
+    const char* s = (const char*)&in[i];
+    for (int l = 0; l < W / 64; l++) {
+      __m512i v = _mm512_load_si512(s + 64 * l);
+      if constexpr (NT) _mm512_stream_si512((__m512i*)(d + 64 * l), v); else _mm512_store_si512(d + 64 * l, v);
+    }
+  }
+  if (NT) _mm_sfence();
+  free(rank);
+  return out;
+}
+
 template <int W> static std::vector<Method<W>> methods() {
   std::vector<Method<W>> m;
   m.push_back({"vq_gather_pf", argsort_gather<W, 0, false>});
   m.push_back({"vq_gather_pf_nt", argsort_gather<W, 0, true>});
   m.push_back({"xss_gather_pf", argsort_gather<W, 1, false>});
   m.push_back({"xss_gather_pf_nt", argsort_gather<W, 1, true>});
+  m.push_back({"vq_scatter_nt", argsort_scatter<W, 0, true>});
+  m.push_back({"xss_scatter_nt", argsort_scatter<W, 1, true>});
+  m.push_back({"xss_scatter", argsort_scatter<W, 1, false>});
   m.push_back({"ips4o_rows", [](const Row<W>* in, size_t n) {
     Row<W>* out = alloc_rows<W>(n); memcpy(out, in, n * sizeof(Row<W>));
     ips4o::sort(out, out + n, [](const Row<W>& a, const Row<W>& b) { return a.key < b.key; });

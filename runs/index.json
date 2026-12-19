@@ -964,11 +964,11 @@
       "title": "Reference baseline on an AVX-512 cloud host, and IPS⁴o on records",
       "date": "2026-12-19 09:55",
       "verdict": "diagnostic",
-      "summary": "On a new AVX-512 cloud host the two vectorized quicksorts (Highway VQSort and x86-simd-sort) were fastest in all 32 key-sorting cells, by 1.15–3.37× over every other library or radix sort tested. For records, sorting a small index and then gathering rows stayed 1.34–1.93× faster than IPS⁴o or IPS²Ra sorting whole rows. Putting the fresh output on huge pages alone made that best reference 1.10–1.54× faster, so allocation policy must be controlled in any records claim on Linux.",
+      "summary": "On a new AVX-512 cloud host the two vectorized quicksorts (Highway VQSort and x86-simd-sort) were fastest in all 32 key-sorting cells, by 1.15–3.37× over every other library or radix sort tested, and x86-simd-sort with OpenMP won all 13 four-thread cells. For records, sorting a small index and then gathering rows stayed 1.34–1.93× faster than IPS⁴o or IPS²Ra sorting whole rows. Putting the fresh output on huge pages alone made that best reference 1.10–1.54× faster, so allocation policy must be controlled in any records claim on Linux.",
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
       "agent": "claude",
       "host": "cloud-xeon-avx512-kvm",
-      "result": "VQSort or x86-simd-sort fastest in 32/32 key cells; argsort + prefetched gather fastest in 16/16 records cells with 4 KiB and with THP output",
+      "result": "VQSort or x86-simd-sort fastest in 32/32 key cells and x86-simd-sort OpenMP in 13/13 four-thread cells; argsort + prefetched gather fastest in 16/16 records cells with 4 KiB and with THP output",
       "baseline": "IPS⁴o, IPS²Ra, std::sort, scalar and write-combining LSD radix; for records IPS⁴o and IPS²Ra on whole rows",
       "opens": [
         "allocation policy as a controlled variable for fresh-output contracts on Linux hosts"
@@ -981,6 +981,35 @@
       "how_es": "Medir las bibliotecas de ordenación más fuertes en un tipo de máquina nuevo para el proyecto, una máquina virtual Intel Xeon en la nube con instrucciones vectoriales de 512 bits (AVX-512), para que los candidatos futuros sepan qué deben batir allí. También se mide IPS⁴o, un ordenador general de primer nivel, sobre registros completos, algo que el proyecto aún no había medido.",
       "compared_with_es": "Highway VQSort, x86-simd-sort, IPS⁴o, IPS²Ra, la ordenación estándar de C++ y tres ordenaciones radix escritas para esta prueba, con claves de 32 y 64 bits desde 65 mil hasta 67 millones de valores. Para registros de 64 y 128 bytes, el método de referencia del proyecto (ordenar un índice y luego copiar las filas) frente a IPS⁴o e IPS²Ra ordenando las filas.",
       "faster_where_es": "Los quicksort vectorizados ganaron en todas las celdas de claves. El mejor método distinto necesitó entre 1,15 y 3,37 veces su tiempo, y un radix con búferes de escritura combinada aún necesitó 1,5–1,7 veces con 16 millones de claves. En registros, ordenar el índice y copiar fue 1,29–1,87 veces más rápido que IPS⁴o o IPS²Ra con páginas normales y 1,34–1,93 veces con páginas grandes. Usar páginas grandes para la salida aceleró esa misma referencia entre 1,10 y 1,54 veces."
+    },
+    {
+      "id": "2026-12-19-nt-row-scatter",
+      "path": "runs/2026-12-19-nt-row-scatter/",
+      "title": "Scattering records with non-temporal stores instead of gathering them",
+      "date": "2026-12-19 11:20",
+      "verdict": "failed",
+      "summary": "Writing each record straight to its sorted position with stores that skip the cache moved the rows about twice as fast as the usual prefetched gather, but inverting the order and providing fresh memory cost more than that saved. End to end it reached a median 1.05× with huge pages and 0.93× with ordinary pages, and no cell reached 1.3×.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "18. Scatter records with full-line non-temporal stores instead of gathering them",
+      "result": "fixed candidate 0.792–0.998× with 4 KiB pages and 0.902–1.244× with THP; 0/64 cells at 1.3×",
+      "baseline": "Fastest of four argsort + 32-row prefetched gather variants (VQSort or x86-simd-sort, cached or non-temporal stores) under the same page policy",
+      "closes": [
+        "full-row non-temporal scatter as a records sort mechanism on the fresh-output contract"
+      ],
+      "speedup": [
+        0.792,
+        1.244
+      ],
+      "cost": "not captured",
+      "how": "Sort small (key, row number) tags as usual, then turn the sorted list into a destination for every row. Read the records in their original order and write each one to its destination with stores that bypass the cache, so the processor never has to wait for a random read.",
+      "compared_with": "The project's records reference, which sorts the same tags and then copies rows in output order while asking the processor to fetch upcoming rows early, in four variants. Both sides used the same page policy for the new output.",
+      "faster_where": "Moving the rows alone took 63–95 ms instead of 133–159 ms for 4 million 128-byte rows. End to end, with huge pages for the output, the fixed candidate reached 1.07–1.24× on 128-byte rows and 0.90–1.04× on 64-byte rows. With ordinary pages it was slower in every cell, 0.79–1.00×. No cell reached 1.30×.",
+      "title_es": "Dispersar registros con escrituras no temporales en lugar de reunirlos",
+      "how_es": "Ordenar como siempre etiquetas pequeñas (clave, número de fila) y convertir la lista ordenada en un destino para cada fila. Leer los registros en su orden original y escribir cada uno en su destino con escrituras que no pasan por la caché, para que el procesador nunca espere una lectura aleatoria.",
+      "compared_with_es": "La referencia de registros del proyecto, que ordena las mismas etiquetas y copia las filas en el orden de salida pidiendo al procesador que traiga por adelantado las siguientes, en cuatro variantes. Ambos lados usaron la misma política de páginas para la salida nueva.",
+      "faster_where_es": "Mover solo las filas tardó 63–95 ms en lugar de 133–159 ms con 4 millones de filas de 128 bytes. De principio a fin, con páginas grandes para la salida, el candidato fijo alcanzó 1,07–1,24 veces con filas de 128 bytes y 0,90–1,04 con filas de 64 bytes. Con páginas normales fue más lento en todas las celdas, 0,79–1,00. Ninguna celda llegó a 1,30."
     }
   ]
 }
