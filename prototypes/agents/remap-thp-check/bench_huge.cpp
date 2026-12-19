@@ -160,7 +160,11 @@ Times sample(size_t bytes, uint64_t checksum, const std::vector<uint64_t>& buffe
     const bool align2m = thp;
     std::optional<Region> output;
     if (reuse) {
-        output.emplace(bytes);
+        // 2026-12-19: an existing buffer on huge pages when thp is also set (hybrid_reused_thp).
+        output.emplace(bytes, -1, align2m);
+        if (thp && madvise(output->data(), bytes, MADV_HUGEPAGE) == -1) {
+            system_error("madvise");
+        }
         volatile char* data = output->data();
         for (size_t offset = 0; offset < bytes; offset += page_bytes) {
             data[offset] = 0;
@@ -263,8 +267,10 @@ std::vector<uint8_t> make_labels(size_t count, Layout layout, uint64_t seed) {
     if (layout == Layout::adjacent) {
         std::fill(labels.begin() + count / 2, labels.end(), 1);
     } else if (layout == Layout::edge) {
-        const size_t overlap_start = 3 * count / 8 + 3;
-        const size_t overlap_end = overlap_start + count / 4;
+        // 2026-12-19: OVERLAP_DIV=d sets the interleaved middle to count/d (default 4), centred.
+        const size_t div = std::getenv("OVERLAP_DIV") ? std::strtoull(std::getenv("OVERLAP_DIV"), nullptr, 10) : 4;
+        const size_t overlap_start = count / 2 - count / (2 * div) + 3;
+        const size_t overlap_end = overlap_start + count / div;
         for (size_t index = overlap_start; index < overlap_end; ++index) {
             labels[index] = random.next() & 1;
         }
@@ -401,12 +407,12 @@ void concatenate(const std::array<Run, 2>& runs, char* output) {
     std::memcpy(output + prefix, later.data, later.count * sizeof(Record));
 }
 
-enum class Method { scalar, bulk, hybrid, reused, remap, concat, concat_reused, hybrid_thp, remap_huge };
+enum class Method { scalar, bulk, hybrid, reused, remap, concat, concat_reused, hybrid_thp, remap_huge, reused_thp };
 constexpr std::array method_names{"scalar", "bulk", "hybrid", "hybrid_reused", "remap", "concat", "concat_reused", "hybrid_thp",
-                                  "remap_huge"};
+                                  "remap_huge", "hybrid_reused_thp"};
 constexpr std::array pilot_methods{Method::scalar, Method::bulk};
 constexpr std::array candidate_methods{Method::scalar, Method::bulk, Method::hybrid, Method::reused, Method::remap,
-                                       Method::hybrid_thp, Method::remap_huge};
+                                       Method::hybrid_thp, Method::remap_huge, Method::reused_thp};
 constexpr std::array disjoint_methods{Method::scalar, Method::bulk, Method::hybrid, Method::reused, Method::remap,
                                       Method::concat, Method::concat_reused};
 
@@ -419,7 +425,10 @@ void merge_case(const std::vector<uint8_t>& labels, std::string_view case_name, 
                 const std::vector<uint64_t>& buffer, const std::array<Method, MethodCount>& methods) {
     const size_t count = labels.size();
     const size_t left = std::count(labels.begin(), labels.end(), uint8_t{0});
-    const size_t second_offset = round_to_page(left * sizeof(Record));
+    // 2026-12-19: PREPARED=1 places the second run right after the first in the file, so its tail is
+    // congruent with the output modulo any page size (prepared placement, idea 1c).
+    const bool prepared = std::getenv("PREPARED") && std::atoi(std::getenv("PREPARED")) == 1;
+    const size_t second_offset = prepared ? left * sizeof(Record) : round_to_page(left * sizeof(Record));
     const size_t huge_bytes = size_t{2} << 20;
     const size_t input_bytes = (second_offset + round_to_page((count - left) * sizeof(Record)) + huge_bytes - 1) / huge_bytes * huge_bytes;
     MemoryFile file(input_bytes);
@@ -458,7 +467,8 @@ void merge_case(const std::vector<uint8_t>& labels, std::string_view case_name, 
             const Times times = sample(bytes, checksum, buffer, [&](Region& output) {
                 if (method == Method::scalar) {
                     scalar_merge(runs, output.data());
-                } else if (method == Method::hybrid || method == Method::reused || method == Method::hybrid_thp) {
+                } else if (method == Method::hybrid || method == Method::reused || method == Method::hybrid_thp ||
+                           method == Method::reused_thp) {
                     hybrid_merge(runs, output.data());
                 } else if (method == Method::concat || method == Method::concat_reused) {
                     concatenate(runs, output.data());
@@ -527,8 +537,8 @@ void merge_case(const std::vector<uint8_t>& labels, std::string_view case_name, 
                     }
                 }
                 return std::memcmp(output, expected_bytes, bytes) == 0; },
-            method == Method::reused || method == Method::concat_reused,
-            method == Method::hybrid_thp || method == Method::remap_huge);
+            method == Method::reused || method == Method::concat_reused || method == Method::reused_thp,
+            method == Method::hybrid_thp || method == Method::remap_huge || method == Method::reused_thp);
             std::cout << count << ',' << case_name << ',' << seed << ','
                       << repetition << ',' << method_names[static_cast<size_t>(method)] << ',' << (repetition == 0);
             print_times(times);
@@ -559,8 +569,11 @@ template <size_t MethodCount>
 void benchmark_merge(bool smoke, const std::vector<uint64_t>& buffer, const std::array<Method, MethodCount>& methods,
                      const std::array<uint64_t, 2>& seeds) {
     print_merge_header(MethodCount != pilot_methods.size());
+    const bool only_edge_large = std::getenv("SWEEP") != nullptr;  // 2026-12-19: edge layout at 2^22 only
     for (size_t count : {size_t{1} << 20, size_t{1} << 22}) {
+        if (only_edge_large && count != (size_t{1} << 22)) continue;
         for (auto layout : {Layout::adjacent, Layout::edge, Layout::bursty, Layout::interleaved}) {
+            if (only_edge_large && layout != Layout::edge) continue;
             for (unsigned index = 0; index < seeds.size(); ++index) {
                 const unsigned order = MethodCount == candidate_methods.size() ? index : 0;
                 const auto labels = make_labels(smoke ? size_t{1} << 15 : count, layout, seeds[index]);
