@@ -73,7 +73,7 @@ int main(int argc, char** argv) {
 
   uint32_t* in = (uint32_t*)big_alloc((n + 64) * 4);
   uint32_t* out = (uint32_t*)big_alloc((n + 64) * 4);
-  uint32_t* scr = (uint32_t*)big_alloc((n + 64) * 4);
+  uint32_t* scr = (uint32_t*)big_alloc((n + n / 8 + 65536) * 4);
   size_t evn = (size_t(1) << 30) / 8;
   uint64_t* ev = (uint64_t*)big_alloc(evn * 8);
 
@@ -115,6 +115,8 @@ int main(int argc, char** argv) {
       {"msd2_10_8", [&] { msdwc::sort2_u32<10, 8>(in, out, n); }},
       {"msd2_10_7", [&] { msdwc::sort2_u32<10, 7>(in, out, n); }},
       {"msd2_8_8", [&] { msdwc::sort2_u32<8, 8>(in, out, n); }},
+      {"nohist10", [&] { msdwc::sort_nohist_u32<10>(in, out, n, scr); }},
+      {"nohist12", [&] { msdwc::sort_nohist_u32<12>(in, out, n, scr); }},
       {"phase_hist10", [&] { msdwc::sort_u32<10, 1>(in, out, n); }},
       {"phase_scatter10", [&] { msdwc::sort_u32<10, 2>(in, out, n); }},
   };

@@ -146,7 +146,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-39 runs: 5 promising, 24 failed, 7 diagnostic, 3 setup.
+40 runs: 5 promising, 24 failed, 8 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -189,6 +189,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-12-16-parallel-agents](../runs/2026-12-16-parallel-agents/) | 2026-12-16 15:00 | setup | — | — | — | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web) |
 | [2026-12-20-bitmap-counting-sort](../runs/2026-12-20-bitmap-counting-sort/) | 2026-12-20 09:10 | failed | 18. Cache-resident 1-bit counting with a collision list | 0.397-0.620× on uniform uint32 at 16M, 64M and 256M keys (development seeds) | fastest of vqsort and x86-simd-sort AVX-512 qsort, same thread, same contract | 1-bit counting sort with collision list for uniform uint32 | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 | [2026-12-20-msd-wc-headroom](../runs/2026-12-20-msd-wc-headroom/) | 2026-12-20 09:40 | diagnostic | 18. Cache-resident 1-bit counting with a collision list | 1.01-1.11× for the best known-parts hybrid on uniform uint32 at 16M and 64M keys (fresh seed) | fastest of vqsort and x86-simd-sort AVX-512 qsort | — | in-cache sorting cost as the bound for uniform uint32 on AVX-512 | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
+| [2026-12-20-parallel-partition-reference](../runs/2026-12-20-parallel-partition-reference/) | 2026-12-20 10:30 | diagnostic | — | general known-parts pipeline 1.04-1.33×; uniform-only variant 1.14-1.73× and 0.29-0.62× on skewed controls | fastest of x86-simd-sort (OpenMP), IPS4o and IPS2Ra with 4 threads | — | stronger 4-thread reference for uniform uint32 on AVX-512 | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 
 Summaries, oldest first:
 
@@ -231,4 +232,5 @@ Summaries, oldest first:
 - **2026-12-16-parallel-agents** (setup): Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.
 - **2026-12-20-bitmap-counting-sort** (failed): Counting each key with one bit in an L2-sized table was correct but ran at 0.40-0.62x of the fastest AVX-512 sort on 16M-256M uniform uint32 keys. The work done inside the cache alone cost about two thirds of a complete vqsort.
 - **2026-12-20-msd-wc-headroom** (diagnostic): On the AVX-512 cloud host one write-combined pass by the top bits followed by x86-simd-sort inside L2 ran at 1.01-1.11x of vqsort. The in-cache sort is about half of the time, so cutting memory passes cannot reach 1.30x on uniform uint32.
+- **2026-12-20-parallel-partition-reference** (diagnostic): With four threads, x86-simd-sort's OpenMP mode was the fastest library reference by 2.3-3.5x over IPS4o and IPS2Ra. A plain parallel pipeline built from known parts reached 1.04-1.33x against it on fresh uniform keys. A variant without the counting pass reached 1.73x but only works when keys are spread evenly.
 <!-- RUNS:END -->

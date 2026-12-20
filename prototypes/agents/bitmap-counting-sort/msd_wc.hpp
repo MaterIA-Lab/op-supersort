@@ -110,3 +110,56 @@ void sort2_u32(const uint32_t* __restrict in, uint32_t* __restrict out, size_t n
   }
 }
 }  // namespace msdwc
+
+namespace msdwc {
+// No counting pass: scatter into fixed-capacity bucket regions of `scratch`
+// (capacity = mean + 8 sd + 64, rounded to 16 keys); if any bucket overflows,
+// fall back to the counted version (time of the failed attempt stays charged).
+// scratch must hold NB * cap keys (about n * 1.03 for n = 64M, B = 10).
+template <int B>
+size_t fixed_cap(size_t n) {
+  double mean = double(n) / double(size_t(1) << B);
+  size_t cap = size_t(mean + 8.0 * __builtin_sqrt(mean) + 64.0);
+  return (cap + 15) & ~size_t(15);
+}
+
+template <int B>
+bool sort_nohist_u32(const uint32_t* __restrict in, uint32_t* __restrict out, size_t n,
+                     uint32_t* __restrict scratch) {
+  constexpr size_t NB = size_t(1) << B;
+  constexpr int SH = 32 - B;
+  const size_t cap = fixed_cap<B>(n);
+  static size_t pos[NB];
+  for (size_t b = 0; b < NB; ++b) pos[b] = b * cap;
+  alignas(64) static uint32_t buf[NB][16];
+  bool overflow = false;
+  for (size_t j = 0; j < n; ++j) {
+    uint32_t x = in[j];
+    size_t b = x >> SH;
+    size_t p = pos[b]++;
+    buf[b][p & 15] = x;
+    if ((p & 15) == 15) {
+      if (__builtin_expect(p >= (b + 1) * cap, 0)) { overflow = true; break; }
+      _mm512_stream_si512((__m512i*)(scratch + p - 15), _mm512_load_si512(buf[b]));
+    }
+  }
+  if (overflow) { sort_u32<B>(in, out, n); return false; }
+  for (size_t b = 0; b < NB; ++b) {
+    size_t p = pos[b];
+    if ((p & 15) != 0) {
+      size_t ls = p & ~size_t(15);
+      _mm512_mask_storeu_epi32(scratch + ls, (__mmask16)((1u << (p - ls)) - 1), _mm512_load_si512(buf[b]));
+    }
+  }
+  _mm_sfence();
+  size_t o = 0;
+  for (size_t b = 0; b < NB; ++b) {
+    size_t c = pos[b] - b * cap;
+    uint32_t* src = scratch + b * cap;
+    if (c > 1) x86simdsortStatic::qsort(src, c);
+    std::memcpy(out + o, src, c * 4);
+    o += c;
+  }
+  return true;
+}
+}  // namespace msdwc
