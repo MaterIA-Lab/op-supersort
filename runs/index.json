@@ -962,7 +962,7 @@
       "id": "2026-12-20-bitmap-counting-sort",
       "path": "runs/2026-12-20-bitmap-counting-sort/",
       "title": "One-bit counting with a collision list for large uint32 arrays",
-      "date": "2026-12-20 10:00",
+      "date": "2026-12-20 09:10",
       "verdict": "failed",
       "summary": "Counting each key with one bit in an L2-sized table was correct but ran at 0.40-0.62x of the fastest AVX-512 sort on 16M-256M uniform uint32 keys. The work done inside the cache alone cost about two thirds of a complete vqsort.",
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
