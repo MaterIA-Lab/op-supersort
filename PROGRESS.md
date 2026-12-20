@@ -2,9 +2,21 @@
 
 A living summary of what has been tried and what was learned, written for people. The detailed, agent-oriented state is in [notes/agent-brief.md](notes/agent-brief.md). The final summary will go in [SUMMARY.md](SUMMARY.md) when the project closes.
 
-_Last updated: 2026-11-30._
+_Last updated: 2026-12-20._
 
 ## Where we are
+
+The first runs on a machine with AVX-512 (a 4-core Intel cloud VM)
+tested plain 32-bit keys. Counting each key with one bit in a table
+that fits in the L2 cache was correct but ran at 0.40–0.62× of the
+best AVX-512 sorters. One pass of splitting by the top bits followed
+by an in-cache AVX-512 sort reached only 1.01–1.11×, because sorting
+inside the cache already takes about half of the time. With four
+threads, Intel's x86-simd-sort was the fastest library, 2.3–3.5×
+ahead of IPS4o and IPS2Ra. A simple parallel design built from known
+parts reached 1.04–1.33× against it. That sets the bar for any new
+four-thread idea on this machine.
+[Bitmap test](runs/2026-12-20-bitmap-counting-sort/README.md) · [Single-thread headroom](runs/2026-12-20-msd-wc-headroom/README.md) · [Four-thread references](runs/2026-12-20-parallel-partition-reference/README.md)
 
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
@@ -107,6 +119,14 @@ The caveats matter:
 
 ## What does not work
 
+- **Counting 32-bit keys with one bit per possible value.** Even with
+  the table sized to the L2 cache, reading it back costs the same at
+  any array size, and repeated values grow with the square of the size.
+  The best case was 0.62× of vqsort at 64M keys on the AVX-512 VM. [Bitmap test](runs/2026-12-20-bitmap-counting-sort/README.md)
+- **Saving passes over memory for random 32-bit keys on one core.** On
+  the AVX-512 VM the in-cache sort is about half of the time, so one
+  partition pass plus an in-cache sort reached at most 1.11×. [Headroom](runs/2026-12-20-msd-wc-headroom/README.md)
+
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
@@ -150,6 +170,8 @@ The caveats matter:
 
 ## What comes next
 
+- For four threads on AVX-512, measure the next stronger reference: block buckets without a counting pass (as in IPS4o) with SIMD classification and an AVX-512 finisher. New four-thread ideas must beat x86-simd-sort's OpenMP mode and the counted pipeline. [Four-thread references](runs/2026-12-20-parallel-partition-reference/README.md)
+
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
@@ -163,8 +185,8 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
-| 2026-12-20 10:30 | [Four-thread uint32 sorting references on an AVX-512 host](runs/2026-12-20-parallel-partition-reference/) | 🔎 diagnostic | general known-parts pipeline 1.04-1.33×; uniform-only variant 1.14-1.73× and 0.29-0.62× on skewed controls | With four threads, x86-simd-sort's OpenMP mode was the fastest library reference by 2.3-3.5x over IPS4o and IPS2Ra. A plain parallel pipeline built from known parts reached 1.04-1.33x against it on fresh uniform keys. A variant without the counting pass reached 1.73x but only works when keys are spread evenly. |
-| 2026-12-20 09:40 | [Headroom for one-pass partitioning before an in-cache AVX-512 sort](runs/2026-12-20-msd-wc-headroom/) | 🔎 diagnostic | 1.01-1.11× for the best known-parts hybrid on uniform uint32 at 16M and 64M keys (fresh seed) | On the AVX-512 cloud host one write-combined pass by the top bits followed by x86-simd-sort inside L2 ran at 1.01-1.11x of vqsort. The in-cache sort is about half of the time, so cutting memory passes cannot reach 1.30x on uniform uint32. |
+| 2026-12-20 09:24 | [Four-thread uint32 sorting references on an AVX-512 host](runs/2026-12-20-parallel-partition-reference/) | 🔎 diagnostic | general known-parts pipeline 1.04-1.33×; uniform-only variant 1.14-1.73× and 0.29-0.62× on skewed controls | With four threads, x86-simd-sort's OpenMP mode was the fastest library reference by 2.3-3.5x over IPS4o and IPS2Ra. A plain parallel pipeline built from known parts reached 1.04-1.33x against it on fresh uniform keys. A variant without the counting pass reached 1.73x but only works when keys are spread evenly. |
+| 2026-12-20 09:17 | [Headroom for one-pass partitioning before an in-cache AVX-512 sort](runs/2026-12-20-msd-wc-headroom/) | 🔎 diagnostic | 1.01-1.11× for the best known-parts hybrid on uniform uint32 at 16M and 64M keys (fresh seed) | On the AVX-512 cloud host one write-combined pass by the top bits followed by x86-simd-sort inside L2 ran at 1.01-1.11x of vqsort. The in-cache sort is about half of the time, so cutting memory passes cannot reach 1.30x on uniform uint32. |
 | 2026-12-20 09:10 | [One-bit counting with a collision list for large uint32 arrays](runs/2026-12-20-bitmap-counting-sort/) | ❌ failed | 0.397-0.620× on uniform uint32 at 16M, 64M and 256M keys (development seeds) | Counting each key with one bit in an L2-sized table was correct but ran at 0.40-0.62x of the fastest AVX-512 sort on 16M-256M uniform uint32 keys. The work done inside the cache alone cost about two thirds of a complete vqsort. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |

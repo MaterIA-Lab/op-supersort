@@ -1,6 +1,6 @@
 ---
 title: Four-thread uint32 sorting references on an AVX-512 host
-date: 2026-12-20 10:30
+date: 2026-12-20 09:24
 verdict: diagnostic
 summary: With four threads, x86-simd-sort's OpenMP mode was the fastest library reference by 2.3-3.5x over IPS4o and IPS2Ra. A plain parallel pipeline built from known parts reached 1.04-1.33x against it on fresh uniform keys. A variant without the counting pass reached 1.73x but only works when keys are spread evenly.
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)

@@ -1,6 +1,6 @@
 ---
 title: Headroom for one-pass partitioning before an in-cache AVX-512 sort
-date: 2026-12-20 09:40
+date: 2026-12-20 09:17
 verdict: diagnostic
 summary: On the AVX-512 cloud host one write-combined pass by the top bits followed by x86-simd-sort inside L2 ran at 1.01-1.11x of vqsort. The in-cache sort is about half of the time, so cutting memory passes cannot reach 1.30x on uniform uint32.
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
