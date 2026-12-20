@@ -159,10 +159,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-37 runs: 5 promising, 23 failed, 6 diagnostic, 3 setup.
+38 runs: 5 promising, 24 failed, 6 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-20 10:00 | [One-bit counting with a collision list for large uint32 arrays](runs/2026-12-20-bitmap-counting-sort/) | ❌ failed | 0.397-0.620× on uniform uint32 at 16M, 64M and 256M keys (development seeds) | Counting each key with one bit in an L2-sized table was correct but ran at 0.40-0.62x of the fastest AVX-512 sort on 16M-256M uniform uint32 keys. The work done inside the cache alone cost about two thirds of a complete vqsort. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
 | 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |

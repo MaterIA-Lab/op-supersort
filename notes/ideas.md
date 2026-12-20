@@ -742,6 +742,35 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
+## 18. Cache-resident 1-bit counting with a collision list
+
+_Author: agent:claude-opus-5-5._
+
+For large uniform uint32 arrays the key domain is only 2^32, so at
+64M keys there is one key per 64 possible values. One MSD pass
+scatters keys by their top B bits into L2-sized subdomains. Each
+subdomain is then counted with one bit per value (32 times smaller
+than a byte counter table, so it fits L2), and a key whose bit is
+already set is appended branchlessly to a collision list. AVX-512
+VPCOMPRESSB decodes each 64-bit word into ascending keys, and the
+sorted collisions are spliced in with backward `memmove`. The hoped
+gain was fewer memory passes than quicksort or LSD radix.
+
+Closest work: Bentley's bitmap sort for distinct integers
+(*Programming Pearls*, column 1), counting sort, MSD radix sort,
+and SIMD bitset decoding (Lemire). The new combination was
+subdomains sized to L2, 1-bit saturating counters and the collision
+list. It does not change the information-theoretic picture: the
+decode sweeps 2^32 bits whatever N is, and collisions grow as N².
+
+**Result.** Killed. On the AVX-512 cloud host it ran at 0.40×,
+0.62× and 0.56× of the fastest reference at 16M, 64M and 256M
+keys. The work done inside the cache alone (setting bits, decoding
+and splicing) cost about 4.5 ns/key at 64M, while vqsort took about
+7 ns/key for the whole sort. An AVX-512 qsort of the same
+L2-resident buckets was faster than the bitmap finisher at every size.
+[Run](../runs/2026-12-20-bitmap-counting-sort/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

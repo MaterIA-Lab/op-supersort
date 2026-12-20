@@ -957,6 +957,35 @@
       "host": "none",
       "cost": "not captured",
       "title_es": "Coordinación para agentes que trabajan en paralelo"
+    },
+    {
+      "id": "2026-12-20-bitmap-counting-sort",
+      "path": "runs/2026-12-20-bitmap-counting-sort/",
+      "title": "One-bit counting with a collision list for large uint32 arrays",
+      "date": "2026-12-20 10:00",
+      "verdict": "failed",
+      "summary": "Counting each key with one bit in an L2-sized table was correct but ran at 0.40-0.62x of the fastest AVX-512 sort on 16M-256M uniform uint32 keys. The work done inside the cache alone cost about two thirds of a complete vqsort.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "idea": "18. Cache-resident 1-bit counting with a collision list",
+      "result": "0.397-0.620× on uniform uint32 at 16M, 64M and 256M keys (development seeds)",
+      "baseline": "fastest of vqsort and x86-simd-sort AVX-512 qsort, same thread, same contract",
+      "closes": [
+        "1-bit counting sort with collision list for uniform uint32"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        0.397,
+        0.62
+      ],
+      "how": "Split the keys by their top 10 or 11 bits so that each group's range of possible values fits in the CPU's fast L2 cache as a table of one bit per value. Mark each key's bit, keep a short list of keys that were already marked (duplicates), then read the table in order to write the sorted keys.",
+      "compared_with": "Google's vqsort and Intel's x86-simd-sort, both using AVX-512 on the same core, plus a plain three-pass radix sort.",
+      "faster_where": "Slower everywhere. At 16M keys it took 2.5 times as long as the fastest reference, at 64M 1.6 times and at 256M 1.8 times. Reading the bit table costs the same at any array size, and duplicates grow with the square of the size.",
+      "title_es": "Conteo de un bit con lista de colisiones para arrays grandes de uint32",
+      "how_es": "Repartir las claves por sus 10 u 11 bits altos para que el rango de valores de cada grupo quepa en la caché L2 como una tabla de un bit por valor. Marcar el bit de cada clave, guardar aparte las que ya estaban marcadas (duplicados) y recorrer la tabla en orden para escribir las claves ordenadas.",
+      "compared_with_es": "vqsort de Google y x86-simd-sort de Intel, ambos con AVX-512 en el mismo núcleo, y un radix sort de tres pasadas.",
+      "faster_where_es": "Más lento en todos los casos. Con 16M claves tardó 2,5 veces lo que la referencia más rápida, con 64M 1,6 veces y con 256M 1,8 veces. Recorrer la tabla cuesta lo mismo para cualquier tamaño y los duplicados crecen con el cuadrado del tamaño."
     }
   ]
 }
