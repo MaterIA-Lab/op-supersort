@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "bitmap_sort.hpp"
+#include "msd_wc.hpp"
 #include "x86simdsort-static-incl.h"
 
 static uint64_t sm_state;
@@ -108,6 +109,14 @@ int main(int argc, char** argv) {
       {"bcs9", [&] { bcs::sort_u32<9>(in, out, n, scr, ws); }},
       {"bcs10", [&] { bcs::sort_u32<10>(in, out, n, scr, ws); }},
       {"bcs11", [&] { bcs::sort_u32<11>(in, out, n, scr, ws); }},
+      {"msdwc8", [&] { msdwc::sort_u32<8>(in, out, n); }},
+      {"msdwc10", [&] { msdwc::sort_u32<10>(in, out, n); }},
+      {"msdwc12", [&] { msdwc::sort_u32<12>(in, out, n); }},
+      {"msd2_10_8", [&] { msdwc::sort2_u32<10, 8>(in, out, n); }},
+      {"msd2_10_7", [&] { msdwc::sort2_u32<10, 7>(in, out, n); }},
+      {"msd2_8_8", [&] { msdwc::sort2_u32<8, 8>(in, out, n); }},
+      {"phase_hist10", [&] { msdwc::sort_u32<10, 1>(in, out, n); }},
+      {"phase_scatter10", [&] { msdwc::sort_u32<10, 2>(in, out, n); }},
   };
   if (!only.empty()) {
     std::vector<M> keep;
@@ -125,7 +134,7 @@ int main(int argc, char** argv) {
       m.f();
       auto t1 = std::chrono::steady_clock::now();
       double ms_ = std::chrono::duration<double, std::milli>(t1 - t0).count();
-      bool ok = std::memcmp(out, ref.data(), n * 4) == 0;
+      bool ok = m.name.rfind("phase_", 0) == 0 || std::memcmp(out, ref.data(), n * 4) == 0;
       if (r >= 0 || !ok)
         std::printf("%s,%zu,%llu,%s,%d,%.3f,%s\n", dist.c_str(), n, (unsigned long long)seed,
                     m.name.c_str(), r, ms_, ok ? "ok" : "WRONG");
