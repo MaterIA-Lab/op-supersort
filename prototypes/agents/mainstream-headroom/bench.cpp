@@ -2,6 +2,7 @@
 // One binary, one class/size/thread-count per invocation. Linux, GCC.
 // Author: agent:claude-opus-5-5 (SuperSort, run 2026-12-21-mainstream-headroom)
 #include <algorithm>
+#include <cmath>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -62,6 +63,18 @@ template <> void gen<K64V64>(K64V64* a, size_t n, uint64_t seed, int dist) {
   const char* d = getenv("KV_DUP");  // correctness check only: keys drawn from a small set
   uint64_t mod = d ? strtoull(d, 0, 10) : 0;
   for (size_t i = 0; i < n; i++) { a[i].key = splitmix(s); if (mod) a[i].key = (a[i].key % mod) * 0x9E3779B97F4A7C15ull; a[i].value = i; }
+  const char* g = getenv("KV_GEN");  // Addendum G scope diagnostics
+  if (g) {
+    std::string gs = g; uint64_t s2 = seed ^ 0xABCDEFull;
+    for (size_t i = 0; i < n; i++) {
+      uint64_t r = splitmix(s2);
+      if (gs == "narrow32") a[i].key = r & 0xFFFFFFFFull;
+      else if (gs == "dup1000") a[i].key = (r % 1000) * 0x9E3779B97F4A7C15ull;
+      else if (gs == "zipf") { double u = ((r >> 11) + 1) * (1.0 / 9007199254740992.0); uint64_t rank = (uint64_t)(1.0 / std::pow(u, 1.2)); a[i].key = mix(rank); }
+      else a[i].key = r;
+    }
+    if (gs == "sorted") std::sort(a, a + n, [](const K64V64& x, const K64V64& y) { return x.key < y.key; });
+  }
 }
 
 template <class T> static bool verify(const T* a, size_t n, uint64_t want) {

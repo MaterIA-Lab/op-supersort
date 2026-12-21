@@ -83,3 +83,11 @@ Cells: kv log2 n 19 and 25, 1 and 4 threads, fresh seeds 4141 and 5151 (never us
 Decisions, fixed in advance:
 - The kv reference becomes the fastest of all non-rebasing methods (including `msd_tag64_nt`).
 - Idea 19 is re-tested with the same gate: `msd_narrow_nt` must be at least 1.15× faster than `msd_tag64_nt` in the 512 MiB cells at both thread counts. If not, idea 19 stays closed for this class.
+
+## Addendum G: scope of the kv reference on non-uniform keys (registered 2026-12-21 about 09:56 UTC, before timing; diagnostic only)
+
+Not a candidate test. It shows where `msd_tag64_nt` should and should not be used as the reference. kv, log2 n = 24 (256 MiB), 1 and 4 threads, seed 6161, all methods. Key generators:
+- `narrow32`: uniform in [0, 2^32) stored in 64-bit keys (top 32 bits zero; MSD by top bits puts every row in one bucket).
+- `dup1000`: 1,000 distinct keys spread over the 64-bit range.
+- `sorted`: uniform keys already in ascending order.
+- `zipf`: key = splitmix(floor(1 / u^1.2)) with u uniform in (0,1], heavy repetition of small ranks.

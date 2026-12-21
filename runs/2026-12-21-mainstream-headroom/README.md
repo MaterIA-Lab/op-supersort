@@ -95,6 +95,23 @@ The first flush of each bucket slice writes only up to the next 64-byte boundary
 
 The streaming distribution cut the one-thread 512 MiB time of the known combination by roughly a quarter. Rebasing gained a little more share as expected, but the registered gate (≥1.15× in every 512 MiB cell at both thread counts) still failed in three of four cells. The one-thread 512 MiB cells varied by up to 25% within a cell on this shared VM.
 
+## 5. Addendum G: where the kv reference applies
+
+Diagnostic at 256 MiB, seed 6161, all methods in the same invocation ([`data/kv_scope.csv`](data/kv_scope.csv)), with best library versus `msd_tag64_nt` and `msd_narrow_nt` (median seconds):
+
+| Keys | Threads | Best library or global tags | `msd_tag64_nt` | `msd_narrow_nt` |
+|---|---|---|---|---|
+| uniform below 2^32 (`narrow32`) | 1 | x86-simd-sort SoA 0.418 | 2.159 | 2.109 |
+| uniform below 2^32 | 4 | IPS²Ra parallel 0.141 | 2.031 | 2.073 |
+| 1,000 distinct (`dup1000`) | 1 | pdqsort 0.175 | 0.423 | 0.219 |
+| 1,000 distinct | 4 | IPS⁴o parallel 0.085 | 0.124 | 0.071 |
+| already sorted | 1 | IPS⁴o 0.020 | 0.307 | 0.248 |
+| already sorted | 4 | IPS⁴o parallel 0.007 | 0.074 | 0.072 |
+| Zipf-like (`zipf`) | 1 | pdqsort 0.115 | 0.661 | 0.557 |
+| Zipf-like | 4 | IPS⁴o parallel 0.055 | 0.331 | 0.303 |
+
+The MSD + tag methods take the top key bits blindly. When those bits are constant or concentrated, almost every row lands in one bucket and the tie repair falls back to a comparison sort: 4.8–14× slower than the best library. On sorted input IPS⁴o's sortedness check wins outright. **The `msd_tag64_nt` reference is therefore valid only for keys whose top bits are close to uniform.** Using it elsewhere needs at least a min/max scan to choose the bits, and the skewed cases need a sample-based splitter. Rebasing was 1.93× (one thread) and 1.75× (four threads) faster than 64-bit tags on 1,000 distinct keys, because a bucket then holds few distinct keys and needs no tie repair. That beat the best library only at four threads (1.20×). It is a single diagnostic cell, not a registered class.
+
 ## Conclusions
 
 - **Idea 19 (local key narrowing) is closed as a finding** for uniform 16-byte key-value pairs: +1–18% over the known tag form across sixteen fresh cells, at least 1.15× in only one large cell and far below 1.30×. For u64 keys alone it gave 1.06–1.17× on cache-resident blocks.
@@ -104,7 +121,7 @@ The streaming distribution cut the one-thread 512 MiB time of the known combinat
 ## Limitations
 
 - One host, one VM, uniform keys only. The 2.30 GHz guest exposes AVX-512. Ratios between AVX-512 SIMD sorts and scalar radix sorts will differ on AVX2-only machines such as the project's Ryzen.
-- `msd_tag64` and `msd_narrow` speeds depend on uniform top bits. Skewed or heavily repeated keys give uneven buckets and long tie runs (correct, slower). They were not measured.
+- `msd_tag64` and `msd_narrow` speeds depend on uniform top bits. Addendum G measured the failure: 4.8–14× slower than the best library on keys with constant top bits, sorted keys and Zipf-like keys.
 - The distribution step is still scalar (single 4,096-way pass, 256 KiB of write-combining buffers). Aligned streaming stores already gave about 25% at one thread. A vectorized or two-level version probably raises the kv reference further.
 - Development smoke tests used seeds 1–7 at 2^16–2^21 rows. The registered 20261221/9001 seeds were first used by the references, and the 31337/271828 holdouts were used only in Addendum E.
 - Tokens and cost: not captured. The scheduled session could not push to GitHub. See the session report.

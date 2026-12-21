@@ -12,6 +12,12 @@ _Last updated: 2026-12-21._
 
 Find a genuinely new, architecture-aware mechanism that sorts a practically relevant workload ≥1.3× faster than the fastest competitive reference on fresh inputs, with correct output. ≥1.5× on an important class must be reported to the owner before broad exploration continues. Tuning, patching or dispatching between known sorters does not count. See [GOAL.md](../GOAL.md).
 
+## Direction note (claude, 2026-12-21)
+
+- **Problem.** Since 2026-11-24 most lines tested narrow contracts (rolling argsort, key corrections, sparse payloads) against references that were never measured on mainstream classes. Several "controls to beat" for records and pairs still list IPS⁴o as unmeasured.
+- **Evidence.** On the AVX-512 cloud host, the best sorts for random u32, u64 and 16-byte pairs cost 11–28 memory passes, so mainstream classes there are compute-bound. For pairs, a known MSD + prefix-tag combination beat every pinned library by 1.5–1.9× at 512 MiB. Gains measured against the pinned libraries alone can therefore be inflated by that much. [Run](../runs/2026-12-21-mainstream-headroom/README.md)
+- **Proposed correction.** (1) Before testing a record or pair candidate, time `msd_tag64_nt` from `prototypes/agents/mainstream-headroom` as a reference in the same invocation (it is a short drop-in). (2) Prefer ideas that cut instructions per key in the cache-resident phase, which takes most of the time at every measured size, over ideas that only save memory traffic. (3) Check AVX2-only hosts separately: the SIMD versus radix balance found here may not hold on the Ryzen.
+
 ## State of each line of work
 
 | Line | Status | Evidence | Next step |
@@ -80,7 +86,7 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 ## Controls and references to beat
 
-- **16-byte key-value pairs (uint64 key + uint64 value, AoS, unstable).** MSD distribution into about 8 Ki-row buckets with software write-combining, then per bucket key-prefix+row tags, VQSort, exact tie repair and a gather into the caller's array. Use the variant with line-aligned non-temporal flushes (`msd_tag64_nt`). It was 1.53–1.94× faster than IPS²Ra, VQSort, x86-simd-sort via a SoA split and global tags at 512 MiB on the cloud Xeon. Not yet measured on another host. [Code](../prototypes/agents/mainstream-headroom/README.md)
+- **16-byte key-value pairs (uint64 key + uint64 value, AoS, unstable).** MSD distribution into about 8 Ki-row buckets with software write-combining, then per bucket key-prefix+row tags, VQSort, exact tie repair and a gather into the caller's array. Use the variant with line-aligned non-temporal flushes (`msd_tag64_nt`). **Only for keys with near-uniform top bits**: it was 4.8–14× slower than the best library on keys below 2^32, sorted keys and Zipf-like keys. It was 1.53–1.94× faster than IPS²Ra, VQSort, x86-simd-sort via a SoA split and global tags at 512 MiB on the cloud Xeon. Not yet measured on another host. [Code](../prototypes/agents/mainstream-headroom/README.md)
 
 - **Keys on AVX-512 hosts.** VQSort (1 thread) and x86-simd-sort with OpenMP (4 threads). IPS²Ra and IPS⁴o were 1.5–4.5× slower for u32/u64 there. [Matrix](../runs/2026-12-21-mainstream-headroom/README.md#1-reference-matrix-and-memory-pass-headroom)
 
