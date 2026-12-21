@@ -112,6 +112,23 @@ Diagnostic at 256 MiB, seed 6161, all methods in the same invocation ([`data/kv_
 
 The MSD + tag methods take the top key bits blindly. When those bits are constant or concentrated, almost every row lands in one bucket and the tie repair falls back to a comparison sort: 4.8–15× slower than the best library. On sorted input IPS⁴o's sortedness check wins outright. **The `msd_tag64_nt` reference is therefore valid only for keys whose top bits are close to uniform.** Using it elsewhere needs at least a min/max scan to choose the bits, and the skewed cases need a sample-based splitter. Rebasing was 1.93× (one thread) and 1.75× (four threads) faster than 64-bit tags on 1,000 distinct keys, because a bucket then holds few distinct keys and needs no tie repair. That beat the best library only at four threads (1.20×). It is a single diagnostic cell, not a registered class.
 
+## 6. Addendum H: streaming distribution in front of VQSort for keys
+
+Fresh seeds 7171 and 8181 ([`data/keys_nt.csv`](data/keys_nt.csv); sequential IPS⁴o also ran because the method filter matched it). Median seconds:
+
+| Class | Threads | Seed | Best existing | `msd_vqsort` | `msd_vqsort_nt` | best ÷ `msd_vqsort_nt` |
+|---|---|---|---|---|---|---|
+| u32 512 MiB | 1 | 7171 | VQSort 0.765 | 1.301 | 0.915 | 0.84× |
+| u32 512 MiB | 1 | 8181 | VQSort 0.694 | 1.392 | 0.937 | 0.74× |
+| u32 512 MiB | 4 | 7171 | x86-simd-sort OpenMP 0.283 | 0.378 | 0.280 | 1.01× |
+| u32 512 MiB | 4 | 8181 | x86-simd-sort OpenMP 0.265 | 0.417 | 0.281 | 0.95× |
+| u64 512 MiB | 1 | 7171 | VQSort 0.722 | 0.964 | 0.899 | 0.80× |
+| u64 512 MiB | 1 | 8181 | VQSort 0.753 | 1.252 | 0.840 | 0.90× |
+| u64 512 MiB | 4 | 7171 | x86-simd-sort OpenMP 0.255 | 0.313 | 0.251 | 1.02× |
+| u64 512 MiB | 4 | 8181 | x86-simd-sort OpenMP 0.246 | 0.278 | 0.259 | 0.95× |
+
+Aligned streaming flushes cut the u32 distribution cost by about 30%. The combination still loses to VQSort at one thread and only ties x86-simd-sort at four threads. The key references are unchanged: VQSort at one thread and x86-simd-sort OpenMP at four.
+
 ## Conclusions
 
 - **Idea 19 (local key narrowing) is closed as a finding** for uniform 16-byte key-value pairs: +1–18% over the known tag form across sixteen fresh cells, at least 1.15× in only one large cell and far below 1.30×. For u64 keys alone it gave 1.06–1.17× on cache-resident blocks.

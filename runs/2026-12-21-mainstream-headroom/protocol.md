@@ -91,3 +91,7 @@ Not a candidate test. It shows where `msd_tag64_nt` should and should not be use
 - `dup1000`: 1,000 distinct keys spread over the 64-bit range.
 - `sorted`: uniform keys already in ascending order.
 - `zipf`: key = splitmix(floor(1 / u^1.2)) with u uniform in (0,1], heavy repetition of small ranks.
+
+## Addendum H: streaming distribution in front of VQSort for keys (registered 2026-12-21 about 10:00 UTC, before timing; reference calibration; cells started 10:01 UTC)
+
+`msd_vqsort_nt`: `msd_vqsort` with the Addendum F aligned streaming flushes. Cells: u32 log2 27 and u64 log2 26, 1 and 4 threads, fresh seeds 7171 and 8181. Methods in the same invocation: VQSort, x86-simd-sort (and its OpenMP form), IPS²Ra, IPS⁴o parallel, `msd_vqsort` and `msd_vqsort_nt`. std::sort, pdqsort, sequential IPS⁴o and LSD radix are left out because they were 2.5–15× slower than VQSort on these cells in the matrix. If it beats x86-simd-sort OpenMP by ≥1.3× at 4 threads, the 4-thread key reference rises to it. It is a combination of known techniques and cannot be a finding.

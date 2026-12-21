@@ -322,6 +322,7 @@ int main(int argc, char** argv) {
       if constexpr (!std::is_same<T, K64V64>::value) m.push_back({"xss_avx512_omp", [&] { x86simdsortStatic::qsort(a, n); }});
     }
     m.push_back({"msd_vqsort", [&] { msd_vqsort(a, n, tmp, threads); }});
+    m.push_back({"msd_vqsort_nt", [&] { msd_vqsort<T, 0, true>(a, n, tmp, threads); }});
     if constexpr (std::is_same<T, K64V64>::value) {
       m.push_back({"tag_gather", [&] { tag_gather_kv(a, n, tmp, tags, threads); }});
       m.push_back({"msd_narrow", [&] { msd_vqsort<T, 1>(a, n, tmp, threads); }});
