@@ -163,6 +163,7 @@ The caveats matter:
 
 ## What comes next
 
+- Reproduce the key-value bucket-and-label method on a second machine, especially one without AVX-512, and time it next to every future key-value idea. Look for ideas that cut the instructions spent per key once data is in cache, which took most of the time in every case measured on the cloud machine. [Key-value reference and limits](runs/2026-12-21-mainstream-headroom/README.md#5-addendum-g-where-the-kv-reference-applies)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
