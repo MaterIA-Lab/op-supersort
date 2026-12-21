@@ -964,13 +964,13 @@
       "title": "Reference matrix for mainstream sorts and local key narrowing for key-value pairs",
       "date": "2026-12-21 10:05",
       "verdict": "failed",
-      "summary": "On an AVX-512 Xeon every best mainstream sort cost 11-28 memory passes, so the time goes to instructions. For 16-byte key-value pairs a known combination (MSD radix distribution plus per-bucket key-prefix tags) ran 1.48-1.57× faster than every pinned library at 512 MiB. The new step, rebasing each bucket's keys into 32-bit lanes, added only 1.01-1.12× and missed its attribution gate.",
+      "summary": "On an AVX-512 Xeon every best mainstream sort cost 11-28 memory passes, so the time goes to instructions. For 16-byte key-value pairs a known combination (MSD radix distribution plus per-bucket key-prefix tags) ran 1.48-1.94× faster than every pinned library at 512 MiB. The new step, rebasing each bucket's keys into 32-bit lanes, added only 1.01-1.18× and missed its 1.15× attribution gate in 7 of 8 large cells.",
       "model": "claude-opus-5-5 (Claude Code, scheduled run)",
       "agent": "claude",
       "host": "cloud-xeon-avx512-4c",
       "cost": "not captured",
       "idea": "19. Local key narrowing inside partition buckets",
-      "result": "msd_narrow 1.01-1.12× vs msd_tag64 (known combination) on 8 fresh kv cells; msd_tag64 1.48-1.57× vs best pinned library at 512 MiB",
+      "result": "rebasing 1.01-1.18× vs the same pipeline with 64-bit tags on 16 fresh kv cells; the known MSD + tag combination 1.48-1.94× vs best pinned library at 512 MiB",
       "baseline": "Fastest of std::sort, pdqsort, VQSort, IPS4o, IPS2Ra, LSD radix, x86-simd-sort (keys) or its key-value sort through a structure-of-arrays split, and global prefix-index tags with gather, same thread count and invocation",
       "closes": [
         "local key narrowing as a finding for uniform 16-byte key-value pairs",
@@ -982,15 +982,15 @@
       ],
       "speedup": [
         1.01,
-        1.12
+        1.18
       ],
       "how": "Sort 16-byte key-value pairs by first spreading them into buckets of about 8,000 rows by the top key bits. Inside each bucket, replace each key by a 32-bit label made of the key's position within the bucket's range plus the row number, sort the labels with vector instructions, and copy rows in label order.",
       "compared_with": "The fastest pinned libraries on the same host and threads (VQSort, IPS4o, IPS2Ra, x86-simd-sort, pdqsort, std::sort, a radix sort), two known tag-based methods, and the same bucket method with ordinary 64-bit labels instead of rebased 32-bit ones.",
-      "faster_where": "At 512 MiB the bucket method ran 1.45-1.62× faster than the best library on all eight cells, but the plain 64-bit label version was almost as fast (the new step added 1-12%). For 64-bit keys alone the rebased labels gave 1.06-1.17× on cache-sized blocks.",
+      "faster_where": "At 512 MiB the bucket method ran 1.45-2.1× faster than the best library in all twelve cells, but the plain 64-bit label version was almost as fast (the new step added 1-18%, and at least 15% in only one large cell). For 64-bit keys alone the rebased labels gave 1.06-1.17× on cache-sized blocks.",
       "title_es": "Matriz de referencias para ordenaciones habituales y estrechamiento local de claves en pares clave-valor",
       "how_es": "Ordenar pares clave-valor de 16 bytes repartiéndolos primero en cubetas de unas 8.000 filas según los bits altos de la clave. Dentro de cada cubeta, sustituir cada clave por una etiqueta de 32 bits formada por su posición dentro del rango de la cubeta y el número de fila, ordenar las etiquetas con instrucciones vectoriales y copiar las filas en ese orden.",
       "compared_with_es": "Las bibliotecas fijadas más rápidas en la misma máquina y con los mismos hilos (VQSort, IPS4o, IPS2Ra, x86-simd-sort, pdqsort, std::sort, un radix sort), dos métodos conocidos con etiquetas y el mismo método por cubetas con etiquetas normales de 64 bits.",
-      "faster_where_es": "Con 512 MiB el método por cubetas fue 1,45-1,62 veces más rápido que la mejor biblioteca en las ocho celdas, pero la versión con etiquetas de 64 bits fue casi igual de rápida (el paso nuevo aportó un 1-12%). Para claves de 64 bits solas, las etiquetas rebasadas dieron 1,06-1,17 veces en bloques del tamaño de la caché."
+      "faster_where_es": "Con 512 MiB el método por cubetas fue 1,45-2,1 veces más rápido que la mejor biblioteca en las doce celdas, pero la versión con etiquetas de 64 bits fue casi igual de rápida (el paso nuevo aportó un 1-18%, y al menos un 15% en una sola celda grande). Para claves de 64 bits solas, las etiquetas rebasadas dieron 1,06-1,17 veces en bloques del tamaño de la caché."
     }
   ]
 }

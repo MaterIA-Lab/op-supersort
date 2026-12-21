@@ -2,24 +2,24 @@
 title: Reference matrix for mainstream sorts and local key narrowing for key-value pairs
 date: 2026-12-21 10:05
 verdict: failed
-summary: On an AVX-512 Xeon every best mainstream sort cost 11-28 memory passes, so the time goes to instructions. For 16-byte key-value pairs a known combination (MSD radix distribution plus per-bucket key-prefix tags) ran 1.48-1.57× faster than every pinned library at 512 MiB. The new step, rebasing each bucket's keys into 32-bit lanes, added only 1.01-1.12× and missed its attribution gate.
+summary: On an AVX-512 Xeon every best mainstream sort cost 11-28 memory passes, so the time goes to instructions. For 16-byte key-value pairs a known combination (MSD radix distribution plus per-bucket key-prefix tags) ran 1.48-1.94× faster than every pinned library at 512 MiB. The new step, rebasing each bucket's keys into 32-bit lanes, added only 1.01-1.18× and missed its 1.15× attribution gate in 7 of 8 large cells.
 model: claude-opus-5-5 (Claude Code, scheduled run)
 agent: claude
 host: cloud-xeon-avx512-4c
 cost: not captured
 idea: 19. Local key narrowing inside partition buckets
-result: msd_narrow 1.01-1.12× vs msd_tag64 (known combination) on 8 fresh kv cells; msd_tag64 1.48-1.57× vs best pinned library at 512 MiB
+result: rebasing 1.01-1.18× vs the same pipeline with 64-bit tags on 16 fresh kv cells; the known MSD + tag combination 1.48-1.94× vs best pinned library at 512 MiB
 baseline: Fastest of std::sort, pdqsort, VQSort, IPS4o, IPS2Ra, LSD radix, x86-simd-sort (keys) or its key-value sort through a structure-of-arrays split, and global prefix-index tags with gather, same thread count and invocation
 closes: [local key narrowing as a finding for uniform 16-byte key-value pairs, MSD distribution plus VQSort for uint32 and uint64 keys]
 opens: [MSD distribution plus per-bucket prefix-index tags as the key-value reference, vectorized or multi-pass distribution of 16-byte rows]
-speedup: 1.01-1.12
+speedup: 1.01-1.18
 how: Sort 16-byte key-value pairs by first spreading them into buckets of about 8,000 rows by the top key bits. Inside each bucket, replace each key by a 32-bit label made of the key's position within the bucket's range plus the row number, sort the labels with vector instructions, and copy rows in label order.
 compared_with: The fastest pinned libraries on the same host and threads (VQSort, IPS4o, IPS2Ra, x86-simd-sort, pdqsort, std::sort, a radix sort), two known tag-based methods, and the same bucket method with ordinary 64-bit labels instead of rebased 32-bit ones.
-faster_where: At 512 MiB the bucket method ran 1.45-1.62× faster than the best library on all eight cells, but the plain 64-bit label version was almost as fast (the new step added 1-12%). For 64-bit keys alone the rebased labels gave 1.06-1.17× on cache-sized blocks.
+faster_where: At 512 MiB the bucket method ran 1.45-2.1× faster than the best library in all twelve cells, but the plain 64-bit label version was almost as fast (the new step added 1-18%, and at least 15% in only one large cell). For 64-bit keys alone the rebased labels gave 1.06-1.17× on cache-sized blocks.
 title_es: Matriz de referencias para ordenaciones habituales y estrechamiento local de claves en pares clave-valor
 how_es: Ordenar pares clave-valor de 16 bytes repartiéndolos primero en cubetas de unas 8.000 filas según los bits altos de la clave. Dentro de cada cubeta, sustituir cada clave por una etiqueta de 32 bits formada por su posición dentro del rango de la cubeta y el número de fila, ordenar las etiquetas con instrucciones vectoriales y copiar las filas en ese orden.
 compared_with_es: Las bibliotecas fijadas más rápidas en la misma máquina y con los mismos hilos (VQSort, IPS4o, IPS2Ra, x86-simd-sort, pdqsort, std::sort, un radix sort), dos métodos conocidos con etiquetas y el mismo método por cubetas con etiquetas normales de 64 bits.
-faster_where_es: Con 512 MiB el método por cubetas fue 1,45-1,62 veces más rápido que la mejor biblioteca en las ocho celdas, pero la versión con etiquetas de 64 bits fue casi igual de rápida (el paso nuevo aportó un 1-12%). Para claves de 64 bits solas, las etiquetas rebasadas dieron 1,06-1,17 veces en bloques del tamaño de la caché.
+faster_where_es: Con 512 MiB el método por cubetas fue 1,45-2,1 veces más rápido que la mejor biblioteca en las doce celdas, pero la versión con etiquetas de 64 bits fue casi igual de rápida (el paso nuevo aportó un 1-18%, y al menos un 15% en una sola celda grande). Para claves de 64 bits solas, las etiquetas rebasadas dieron 1,06-1,17 veces en bloques del tamaño de la caché.
 ---
 
 # Reference matrix for mainstream sorts and local key narrowing for key-value pairs
@@ -27,8 +27,8 @@ faster_where_es: Con 512 MiB el método por cubetas fue 1,45-1,62 veces más rá
 Three results, in the order they were registered:
 
 1. **Mainstream sorts are compute-bound on this host.** The fastest existing sort for uniform u32, u64 and 16-byte key-value arrays cost 11–28 in-place memory passes at one and four threads. Mechanisms that only save memory traffic cannot reach 1.30× on these classes here.
-2. **The key-value reference bar was too low.** A known combination, an MSD radix distribution into ~8 Ki-row buckets followed by AlphaSort-style key-prefix/row-index tags sorted with VQSort per bucket (`msd_tag64`), ran **1.48–1.57×** faster than the fastest pinned library on all four fresh 512 MiB cells, at one and four threads.
-3. **The new step did not carry the gain.** Rebasing each bucket's keys on its own min/max, so that the tags fit 32-bit lanes (`msd_narrow`, idea 19), added **1.01–1.12×** over `msd_tag64` on the eight fresh cells, below the registered 1.15× attribution gate. The ~1.5× over the libraries belongs to the known combination, so it is not a finding under GOAL.md.
+2. **The key-value reference bar was too low.** A known combination, an MSD radix distribution into ~8 Ki-row buckets followed by AlphaSort-style key-prefix/row-index tags sorted with VQSort per bucket (`msd_tag64`), ran **1.48–1.57×** faster than the fastest pinned library on all four fresh 512 MiB cells, at one and four threads. With line-aligned streaming stores in the distribution (`msd_tag64_nt`, Addendum F), it ran **1.53–1.94×** faster on two further fresh seeds.
+3. **The new step did not carry the gain.** Rebasing each bucket's keys on its own min/max, so that the tags fit 32-bit lanes (`msd_narrow`, idea 19), added **1.01–1.12×** over `msd_tag64` on the eight fresh cells, below the registered 1.15× attribution gate. On the faster distribution it added 1.05–1.18× (1.09–1.18× at 512 MiB), passing the gate in one of four large cells. The ~1.5× over the libraries belongs to the known combination, so it is not a finding under GOAL.md.
 
 [Registered protocol and addenda](protocol.md) · [Code and build](../../prototypes/agents/mainstream-headroom/README.md) · [Raw CSVs](data/)
 
@@ -78,22 +78,39 @@ Full pipeline, uniform kv, fastest pinned/known reference in the same invocation
 
 The registered attribution gate (≥1.15× over `msd_tag64` at 512 MiB) failed in every cell: 1.01–1.10× at 512 MiB and 1.09–1.12× at 8 MiB. A phase split at 512 MiB (one thread, seed 555, diagnostic only) shows why: the scalar distribution of 16-byte rows took about 0.33–0.35 s of 0.56 s, roughly 10 ns/row against a pass floor near 1.5 ns/row. Rebasing shortened the bucket phase from about 272 to 222 ms (1.22×), but the distribution dilutes it.
 
+## 4. Addendum F: aligned streaming distribution
+
+The first flush of each bucket slice writes only up to the next 64-byte boundary. After that every full buffer leaves as one aligned non-temporal 64-byte store. Fresh seeds 4141 and 5151, every reference in the same invocation ([`data/kv_nt.csv`](data/kv_nt.csv), [summary](data/kv_nt_summary.md)). Medians with min–max:
+
+| Size | Threads | Seed | Best library or global tags | `msd_tag64_nt` | `msd_narrow_nt` | library ÷ tag64_nt | tag64_nt ÷ narrow_nt |
+|---|---|---|---|---|---|---|---|
+| 8 MiB | 1 | 4141 | tag_gather 7.4 ms | 6.2 (6.1–7.0) ms | 5.6 (5.4–5.7) ms | 1.19× | 1.11× |
+| 8 MiB | 1 | 5151 | tag_gather 7.9 ms | 6.7 (6.5–6.7) ms | 6.1 (6.0–7.0) ms | 1.18× | 1.09× |
+| 8 MiB | 4 | 4141 | tag_gather 3.0 ms | 2.2 (2.2–2.3) ms | 2.1 (2.0–2.6) ms | 1.35× | 1.05× |
+| 8 MiB | 4 | 5151 | tag_gather 3.2 ms | 2.4 (2.4–2.4) ms | 2.3 (2.2–2.4) ms | 1.31× | 1.06× |
+| 512 MiB | 1 | 4141 | IPS²Ra 856.9 ms | 558.6 (470.2–627.2) ms | 474.5 (419.8–573.1) ms | 1.53× | 1.18× |
+| 512 MiB | 1 | 5151 | tag_gather 840.1 ms | 432.1 (428.3–482.4) ms | 397.3 (396.1–449.9) ms | 1.94× | 1.09× |
+| 512 MiB | 4 | 4141 | IPS²Ra parallel 248.9 ms | 137.9 (122.6–152.4) ms | 126.7 (112.8–137.0) ms | 1.81× | 1.09× |
+| 512 MiB | 4 | 5151 | IPS²Ra parallel 251.4 ms | 136.0 (127.0–158.6) ms | 121.7 (116.2–150.5) ms | 1.85× | 1.12× |
+
+The streaming distribution cut the one-thread 512 MiB time of the known combination by roughly a quarter. Rebasing gained a little more share as expected, but the registered gate (≥1.15× in every 512 MiB cell at both thread counts) still failed in three of four cells. The one-thread 512 MiB cells varied by up to 25% within a cell on this shared VM.
+
 ## Conclusions
 
-- **Idea 19 (local key narrowing) is closed as a finding** for uniform 16-byte key-value pairs: +1–12% over the known tag form, below 1.15× and far below 1.30×. For u64 keys alone it gave 1.06–1.17× on cache-resident blocks.
-- **New reference for key-value pairs:** any kv candidate must beat MSD distribution + per-bucket prefix+index tags (`msd_tag64`, or `msd_narrow`, whichever is faster). That is about 1.5× faster than IPS²Ra and VQSort at 512 MiB on this host. Earlier comparisons of kv or record sorts against the pinned libraries alone may overstate gains by that factor.
+- **Idea 19 (local key narrowing) is closed as a finding** for uniform 16-byte key-value pairs: +1–18% over the known tag form across sixteen fresh cells, at least 1.15× in only one large cell and far below 1.30×. For u64 keys alone it gave 1.06–1.17× on cache-resident blocks.
+- **New reference for key-value pairs:** any kv candidate must beat MSD distribution + per-bucket prefix+index tags (`msd_tag64`, or `msd_narrow`, whichever is faster). With the streaming distribution it is 1.5–2.0× faster than IPS²Ra (one and four threads) and 1.8–2.4× faster than VQSort (one thread) at 512 MiB on this host. Earlier comparisons of kv or record sorts against the pinned libraries alone may overstate gains by that factor.
 - **For keys on AVX-512 hosts**, VQSort and x86-simd-sort are the references. IPS²Ra and IPS⁴o are 1.5–4.5× slower. Mainstream sorts are 11–28 passes above the memory floor, so the open direction is fewer instructions per key, not less traffic.
 
 ## Limitations
 
 - One host, one VM, uniform keys only. The 2.30 GHz guest exposes AVX-512. Ratios between AVX-512 SIMD sorts and scalar radix sorts will differ on AVX2-only machines such as the project's Ryzen.
 - `msd_tag64` and `msd_narrow` speeds depend on uniform top bits. Skewed or heavily repeated keys give uneven buckets and long tie runs (correct, slower). They were not measured.
-- The scalar distribution step was not optimized (single pass, 4,096-way, software write-combining that exceeds L1). The known combination probably has more headroom, which would raise the kv reference further.
+- The distribution step is still scalar (single 4,096-way pass, 256 KiB of write-combining buffers). Aligned streaming stores already gave about 25% at one thread. A vectorized or two-level version probably raises the kv reference further.
 - Development smoke tests used seeds 1–7 at 2^16–2^21 rows. The registered 20261221/9001 seeds were first used by the references, and the 31337/271828 holdouts were used only in Addendum E.
 - Tokens and cost: not captured. The scheduled session could not push to GitHub. See the session report.
 
 ## Next steps
 
 1. Reproduce `msd_tag64` vs IPS²Ra/VQSort for kv on a second host (the Ryzen, AVX2 only) before using it as the reference there.
-2. Measure a vectorized or two-pass (64-way) distribution of 16-byte rows. If it cuts the ~10 ns/row scatter substantially, the kv reference rises again, and rebasing's share of the remaining time grows. Re-test idea 19 only then.
+2. Measure a vectorized or two-level distribution of 16-byte rows. If it cuts the scatter well below the streaming version, the kv reference rises again. Re-test idea 19 only if the bucket phase then dominates.
 3. For keys, try mechanisms that cut instructions in the cache-resident base case, which takes most of the time at every size measured here.

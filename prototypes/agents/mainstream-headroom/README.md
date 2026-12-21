@@ -11,10 +11,10 @@ Code for [run 2026-12-21-mainstream-headroom](../../../runs/2026-12-21-mainstrea
 | `bench.cpp` | One harness for every reference and control: `./bench <u32\|u64\|kv> <log2 n> <threads> <reps> <seed> [method filter]`. Prints `class,log2n,n,threads,seed,method,median,min,max,samples...` in seconds. Verifies every timed output (order and multiset fingerprint). `KV_DUP=<m>` draws kv keys from m values (correctness checks only). `MSD_PHASE=1` prints the distribution and bucket phases of the MSD methods. |
 | `blockbench.cpp` | Kill test for local key narrowing on L2-resident blocks (protocol addendum C/D). |
 | `phase.cpp`, `scat.cpp` | Phase decomposition of VQSort versus a one-pass MSD distribution for uint32 at 128 Mi keys. |
-| `analyze.py`, `analyze_kv.py` | Tables from the CSVs in the run's `data/` folder. |
+| `analyze.py`, `analyze_kv.py`, `analyze_nt.py` | Tables from the CSVs in the run's `data/` folder. |
 | `run_*.sh` | The exact cell lists that produced each CSV. |
 
-Methods in `bench.cpp`: `std_sort`, `pdqsort_branchless`, `vqsort`, `ips4o`, `ips2ra`, `xss_avx512` (keys only), `lsd_radix`, and at four threads `ips4o_par`, `ips2ra_par`, `xss_avx512_omp`; kv adds `tag_gather` (global prefix+index uint64 tags, VQSort, tie repair, prefetched gather), `xss_soa_kv` (split, AVX-512 key-value sort, interleave), `msd_vqsort` (MSD distribution to ≤256 Ki-element buckets + VQSort), `msd_tag64` (MSD to ~8 Ki-row buckets + per-bucket uint64 prefix+index tags) and `msd_narrow` (same, with tags rebased on the bucket's min/max into uint32 lanes).
+Methods in `bench.cpp`: `std_sort`, `pdqsort_branchless`, `vqsort`, `ips4o`, `ips2ra`, `xss_avx512` (keys only), `lsd_radix`, and at four threads `ips4o_par`, `ips2ra_par`, `xss_avx512_omp`; kv adds `tag_gather` (global prefix+index uint64 tags, VQSort, tie repair, prefetched gather), `xss_soa_kv` (split, AVX-512 key-value sort, interleave), `msd_vqsort` (MSD distribution to ≤256 Ki-element buckets + VQSort), `msd_tag64` (MSD to ~8 Ki-row buckets + per-bucket uint64 prefix+index tags) and `msd_narrow` (same, with tags rebased on the bucket's min/max into uint32 lanes). The `_nt` variants of the last two flush the distribution buffers with line-aligned non-temporal 64-byte stores (Addendum F).
 
 The binaries for the earlier CSVs were built from earlier states of this same file, which only lacked the later methods. Shared methods were not changed in between, except that `msd_vqsort` became a template with a mode argument (same code path for mode 0).
 

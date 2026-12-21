@@ -12,9 +12,9 @@ random 32-bit keys, 64-bit keys and 16-byte key-value pairs took
 goes to instructions rather than memory traffic. For key-value
 pairs, a combination of known techniques (spread the pairs into
 small buckets by their top key bits, then sort short key labels in
-each bucket) ran 1.48–1.57× faster than every library tested at
+each bucket) ran 1.48–1.94× faster than every library tested at
 512 MiB. The new idea of the run, rebasing each bucket's keys so the
-labels fit 32 bits, added only 1–12% on top and was closed. The
+labels fit 32 bits, added only 1–18% on top and was closed. The
 combination is now the reference that future key-value ideas must beat.
 [Reference matrix and key-value results](runs/2026-12-21-mainstream-headroom/README.md)
 
@@ -119,7 +119,7 @@ The caveats matter:
 
 ## What does not work
 
-- **Rebasing keys inside small buckets to shorten sort labels.** On fresh 16-byte key-value inputs it was 1–12% faster than the same bucket method with ordinary 64-bit labels, below the 15% needed to credit the new step. Spreading the pairs into buckets took most of the time. [Key-value results](runs/2026-12-21-mainstream-headroom/README.md#3-idea-19-rebase-keys-inside-each-bucket-the-candidate)
+- **Rebasing keys inside small buckets to shorten sort labels.** On fresh 16-byte key-value inputs it was 1–18% faster than the same bucket method with ordinary 64-bit labels. It reached the 15% needed to credit the new step in only one of eight large cases. Spreading the pairs into buckets took most of the time. [Key-value results](runs/2026-12-21-mainstream-headroom/README.md#3-idea-19-rebase-keys-inside-each-bucket-the-candidate)
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
@@ -176,7 +176,7 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
-| 2026-12-21 10:05 | [Reference matrix for mainstream sorts and local key narrowing for key-value pairs](runs/2026-12-21-mainstream-headroom/) | ❌ failed | msd_narrow 1.01-1.12× vs msd_tag64 (known combination) on 8 fresh kv cells; msd_tag64 1.48-1.57× vs best pinned library at 512 MiB | On an AVX-512 Xeon every best mainstream sort cost 11-28 memory passes, so the time goes to instructions. For 16-byte key-value pairs a known combination (MSD radix distribution plus per-bucket key-prefix tags) ran 1.48-1.57× faster than every pinned library at 512 MiB. The new step, rebasing each bucket's keys into 32-bit lanes, added only 1.01-1.12× and missed its attribution gate. |
+| 2026-12-21 10:05 | [Reference matrix for mainstream sorts and local key narrowing for key-value pairs](runs/2026-12-21-mainstream-headroom/) | ❌ failed | rebasing 1.01-1.18× vs the same pipeline with 64-bit tags on 16 fresh kv cells; the known MSD + tag combination 1.48-1.94× vs best pinned library at 512 MiB | On an AVX-512 Xeon every best mainstream sort cost 11-28 memory passes, so the time goes to instructions. For 16-byte key-value pairs a known combination (MSD radix distribution plus per-bucket key-prefix tags) ran 1.48-1.94× faster than every pinned library at 512 MiB. The new step, rebasing each bucket's keys into 32-bit lanes, added only 1.01-1.18× and missed its 1.15× attribution gate in 7 of 8 large cells. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
 | 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |

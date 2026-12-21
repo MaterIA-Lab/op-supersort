@@ -12,6 +12,7 @@
 #include <thread>
 #include <vector>
 #include <omp.h>
+#include <immintrin.h>
 #include <sched.h>
 #include <sys/mman.h>
 
@@ -188,7 +189,7 @@ static void narrow_bucket(const K64V64* blk, size_t n, K64V64* out, std::vector<
   }
   for (size_t i = 0; i < n; i++) out[i] = blk[t[i] & lowm];
 }
-template <class T, int NARROW = 0> static void msd_vqsort(T* a, size_t n, T* tmp, int threads) {
+template <class T, int NARROW = 0, bool NT = false> static void msd_vqsort(T* a, size_t n, T* tmp, int threads) {
   int lg = 0; while (((size_t)1 << lg) < n) lg++;
   int B = NARROW ? std::min(12, std::max(1, lg - 13)) : std::min(12, std::max(1, lg - 18));
   const size_t nb = (size_t)1 << B;
@@ -216,12 +217,28 @@ template <class T, int NARROW = 0> static void msd_vqsort(T* a, size_t n, T* tmp
     // Scatter through per-bucket 64-byte buffers.
     alignas(64) static thread_local T buf[4096 * E];
     static thread_local uint8_t cnt[4096];
+    static thread_local uint8_t thr[4096];
     memset(cnt, 0, nb);
     size_t* pos = &hist[(size_t)t * nb];
-    for (size_t i = lo; i < hi; i++) {
-      T v = a[i]; size_t b = keyof(v) >> sh;
-      buf[b * E + cnt[b]] = v;
-      if (++cnt[b] == E) { memcpy(tmp + pos[b], &buf[b * E], 64); pos[b] += E; cnt[b] = 0; }
+    if constexpr (NT) {
+      // First flush of each slice only reaches the next 64-byte boundary; later flushes are aligned streaming stores.
+      for (size_t b = 0; b < nb; b++) { size_t r = pos[b] % E; thr[b] = (uint8_t)(r ? E - r : E); }
+      for (size_t i = lo; i < hi; i++) {
+        T v = a[i]; size_t b = keyof(v) >> sh;
+        buf[b * E + cnt[b]] = v;
+        if (++cnt[b] == thr[b]) {
+          if (thr[b] == E) _mm512_stream_si512((__m512i*)(tmp + pos[b]), _mm512_load_si512((const void*)&buf[b * E]));
+          else { memcpy(tmp + pos[b], &buf[b * E], thr[b] * sizeof(T)); thr[b] = E; }
+          pos[b] += cnt[b]; cnt[b] = 0;
+        }
+      }
+      _mm_sfence();
+    } else {
+      for (size_t i = lo; i < hi; i++) {
+        T v = a[i]; size_t b = keyof(v) >> sh;
+        buf[b * E + cnt[b]] = v;
+        if (++cnt[b] == E) { memcpy(tmp + pos[b], &buf[b * E], 64); pos[b] += E; cnt[b] = 0; }
+      }
     }
     for (size_t b = 0; b < nb; b++) { memcpy(tmp + pos[b], &buf[b * E], cnt[b] * sizeof(T)); pos[b] += cnt[b]; }
     #pragma omp barrier
@@ -296,6 +313,8 @@ int main(int argc, char** argv) {
       m.push_back({"tag_gather", [&] { tag_gather_kv(a, n, tmp, tags, threads); }});
       m.push_back({"msd_narrow", [&] { msd_vqsort<T, 1>(a, n, tmp, threads); }});
       m.push_back({"msd_tag64", [&] { msd_vqsort<T, 2>(a, n, tmp, threads); }});
+      m.push_back({"msd_narrow_nt", [&] { msd_vqsort<T, 1, true>(a, n, tmp, threads); }});
+      m.push_back({"msd_tag64_nt", [&] { msd_vqsort<T, 2, true>(a, n, tmp, threads); }});
       m.push_back({"xss_soa_kv", [&] { xss_soa_kv(a, n, tags, tags + n, threads); }});
     }
     // Warm up every method once, then rotate order across reps.

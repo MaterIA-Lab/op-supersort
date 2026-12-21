@@ -796,7 +796,9 @@ fast as VQSort, but 64-bit prefix tags without rebasing already
 gave 2.6×. In the full pipeline at 512 MiB, MSD distribution plus
 per-bucket tags (known) ran 1.48–1.57× faster than every pinned
 library, and rebasing added only 1.01–1.12× on eight fresh cells,
-below the 1.15× attribution gate. Closed as a finding. The known
+below the 1.15× attribution gate. With a faster streaming
+distribution (1.53–1.94× over the libraries) it added 1.05–1.18×,
+passing the gate in one of four large cells. Closed as a finding. The known
 combination is now the kv reference.
 [Run](../runs/2026-12-21-mainstream-headroom/README.md)
 
