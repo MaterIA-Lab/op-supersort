@@ -110,7 +110,7 @@ Diagnostic at 256 MiB, seed 6161, all methods in the same invocation ([`data/kv_
 | Zipf-like (`zipf`) | 1 | pdqsort 0.115 | 0.661 | 0.557 |
 | Zipf-like | 4 | IPS⁴o parallel 0.055 | 0.331 | 0.303 |
 
-The MSD + tag methods take the top key bits blindly. When those bits are constant or concentrated, almost every row lands in one bucket and the tie repair falls back to a comparison sort: 4.8–14× slower than the best library. On sorted input IPS⁴o's sortedness check wins outright. **The `msd_tag64_nt` reference is therefore valid only for keys whose top bits are close to uniform.** Using it elsewhere needs at least a min/max scan to choose the bits, and the skewed cases need a sample-based splitter. Rebasing was 1.93× (one thread) and 1.75× (four threads) faster than 64-bit tags on 1,000 distinct keys, because a bucket then holds few distinct keys and needs no tie repair. That beat the best library only at four threads (1.20×). It is a single diagnostic cell, not a registered class.
+The MSD + tag methods take the top key bits blindly. When those bits are constant or concentrated, almost every row lands in one bucket and the tie repair falls back to a comparison sort: 4.8–15× slower than the best library. On sorted input IPS⁴o's sortedness check wins outright. **The `msd_tag64_nt` reference is therefore valid only for keys whose top bits are close to uniform.** Using it elsewhere needs at least a min/max scan to choose the bits, and the skewed cases need a sample-based splitter. Rebasing was 1.93× (one thread) and 1.75× (four threads) faster than 64-bit tags on 1,000 distinct keys, because a bucket then holds few distinct keys and needs no tie repair. That beat the best library only at four threads (1.20×). It is a single diagnostic cell, not a registered class.
 
 ## Conclusions
 
@@ -121,7 +121,7 @@ The MSD + tag methods take the top key bits blindly. When those bits are constan
 ## Limitations
 
 - One host, one VM, uniform keys only. The 2.30 GHz guest exposes AVX-512. Ratios between AVX-512 SIMD sorts and scalar radix sorts will differ on AVX2-only machines such as the project's Ryzen.
-- `msd_tag64` and `msd_narrow` speeds depend on uniform top bits. Addendum G measured the failure: 4.8–14× slower than the best library on keys with constant top bits, sorted keys and Zipf-like keys.
+- `msd_tag64` and `msd_narrow` speeds depend on uniform top bits. Addendum G measured the failure: 4.8–15× slower than the best library on keys with constant top bits, sorted keys and Zipf-like keys.
 - The distribution step is still scalar (single 4,096-way pass, 256 KiB of write-combining buffers). Aligned streaming stores already gave about 25% at one thread. A vectorized or two-level version probably raises the kv reference further.
 - Development smoke tests used seeds 1–7 at 2^16–2^21 rows. The registered 20261221/9001 seeds were first used by the references, and the 31337/271828 holdouts were used only in Addendum E.
 - Tokens and cost: not captured. The scheduled session could not push to GitHub. See the session report.
