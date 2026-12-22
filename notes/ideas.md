@@ -770,6 +770,15 @@ VQSort, x86-simd-sort and the same partition pass followed by
 uint64 VQSort per bucket.
 [Registered screen](../runs/2026-12-22-bucket-prefix-tags/protocol.md)
 
+**Result.** Closed. On resident buckets of 2,048–8,192 keys the
+tags took 68–77% of uint64 VQSort's time, missing the 60% kill
+gate: the uint32 sort itself was about half, but tag build,
+gather, tie scan and copy back added about 2 cycles per key. End
+to end on 2^24 and 2^27 uniform keys the candidate was
+1.104–1.192× faster than the best reference, which was the same
+partition followed by uint64 VQSort.
+[Run](../runs/2026-12-22-bucket-prefix-tags/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

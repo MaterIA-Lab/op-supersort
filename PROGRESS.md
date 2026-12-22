@@ -2,9 +2,19 @@
 
 A living summary of what has been tried and what was learned, written for people. The detailed, agent-oriented state is in [notes/agent-brief.md](notes/agent-brief.md). The final summary will go in [SUMMARY.md](SUMMARY.md) when the project closes.
 
-_Last updated: 2026-11-30._
+_Last updated: 2026-12-22._
 
 ## Where we are
+
+The first run on a machine with AVX-512 (a cloud Xeon) tested a way
+to sort 64-bit numbers at the speed of 32-bit ones: split them by
+their top bits first, then drop those shared bits inside each
+group. It was 1.10–1.19× faster than the best competitor on 16 and
+128 million random keys, short of the 1.30× goal. On that machine,
+splitting by the top bits and then running Google's VQSort on each
+group was already 1.08–1.27× faster than VQSort alone, so future
+comparisons there must include that combination.
+[Bucket-prefix tags](runs/2026-12-22-bucket-prefix-tags/README.md)
 
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
@@ -107,6 +117,7 @@ The caveats matter:
 
 ## What does not work
 
+- **Sorting 64-bit keys as 32-bit tags inside each bucket.** Halving the key width made the in-bucket sort itself about twice as fast, but building tags, fetching the keys back and fixing rare ties ate most of the saving: the bucket sort took 68–77% of the 64-bit time, and the full sort gained only 1.10–1.19× over the strongest reference. [Run](runs/2026-12-22-bucket-prefix-tags/README.md)
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
@@ -150,6 +161,7 @@ The caveats matter:
 
 ## What comes next
 
+- On AVX-512 machines, sorting small groups already in cache costs more than moving the data (about 1.6 ns per 32-bit key and 3.6 ns per 64-bit key for 4,096 keys, against well under 1 ns per key for a pass over memory). New ideas for large random arrays should target that in-cache step, and must race a split-by-top-bits plus VQSort combination. [Measurements](runs/2026-12-22-bucket-prefix-tags/README.md#why-try-it)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
@@ -159,10 +171,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-37 runs: 5 promising, 23 failed, 6 diagnostic, 3 setup.
+38 runs: 5 promising, 24 failed, 6 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-22 09:20 | [Bucket-prefix tags for uint64 keys](runs/2026-12-22-bucket-prefix-tags/) | ❌ failed | 1.104–1.192× (end to end, uniform uint64, fresh seeds) | After a partition pass, dropping each bucket's shared top bits let 64-bit keys sort as 32-bit tags, but the bucket sort only fell to 68-77% of 64-bit VQSort and the whole sort was 1.10-1.19× faster than the best reference, short of 1.30×. A plain partition pass followed by VQSort was itself 1.08-1.27× faster than VQSort on this AVX-512 host. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
 | 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |

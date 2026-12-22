@@ -957,6 +957,38 @@
       "host": "none",
       "cost": "not captured",
       "title_es": "Coordinación para agentes que trabajan en paralelo"
+    },
+    {
+      "id": "2026-12-22-bucket-prefix-tags",
+      "path": "runs/2026-12-22-bucket-prefix-tags/",
+      "title": "Bucket-prefix tags for uint64 keys",
+      "date": "2026-12-22 09:20",
+      "verdict": "failed",
+      "summary": "After a partition pass, dropping each bucket's shared top bits let 64-bit keys sort as 32-bit tags, but the bucket sort only fell to 68-77% of 64-bit VQSort and the whole sort was 1.10-1.19× faster than the best reference, short of 1.30×. A plain partition pass followed by VQSort was itself 1.08-1.27× faster than VQSort on this AVX-512 host.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled cloud session)",
+      "agent": "claude",
+      "host": "cloud-linux-xeon-avx512",
+      "idea": "18. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes",
+      "result": "1.104–1.192× (end to end, uniform uint64, fresh seeds)",
+      "baseline": "fastest of VQSort, x86-simd-sort and partition + per-bucket VQSort, same process",
+      "closes": [
+        "bucket-prefix uint32 tags for uniform uint64 keys"
+      ],
+      "opens": [
+        "partition + VQSort as a required out-of-place uint64 reference on AVX-512"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        1.104,
+        1.192
+      ],
+      "how": "Split the 64-bit keys by their top bits into small buckets in one pass. Inside a bucket all keys share those bits, so drop them and pack the next 19 bits with the key's position into a 32-bit tag. Sorting 32-bit tags fits twice as many keys in each AVX-512 instruction; rare equal tags are fixed by comparing the full keys.",
+      "compared_with": "Google's VQSort and Intel's x86-simd-sort (both AVX-512), each after copying into a new output array, and the same partition pass followed by a 64-bit VQSort of each bucket.",
+      "faster_where": "On 16 and 128 million uniform 64-bit keys it was 1.10–1.19× faster than the best of the three, below the 1.30× goal, and 1.26–1.51× faster than VQSort alone, most of which came from the known partition pass. The bucket sort itself took 68–77% of 64-bit VQSort's time. It was slower (0.81×) on keys concentrated in a few buckets and 1.03× on a triangular distribution.",
+      "title_es": "Etiquetas con prefijo de cubeta para claves de 64 bits",
+      "how_es": "Dividir las claves de 64 bits por sus bits altos en cubetas pequeñas en una pasada. Dentro de una cubeta todas las claves comparten esos bits, así que se descartan y los 19 bits siguientes se empaquetan con la posición de la clave en una etiqueta de 32 bits. Ordenar etiquetas de 32 bits mete el doble de claves en cada instrucción AVX-512; los raros empates se corrigen comparando las claves completas.",
+      "compared_with_es": "VQSort de Google y x86-simd-sort de Intel (ambos AVX-512), cada uno tras copiar a un nuevo arreglo de salida, y la misma pasada de partición seguida de VQSort de 64 bits en cada cubeta.",
+      "faster_where_es": "Con 16 y 128 millones de claves uniformes de 64 bits fue 1,10–1,19× más rápido que la mejor de las tres, por debajo del objetivo de 1,30×, y 1,26–1,51× más rápido que VQSort solo, sobre todo gracias a la pasada de partición ya conocida. La ordenación de cada cubeta tardó el 68–77% del tiempo de VQSort de 64 bits. Fue más lento (0,81×) con claves concentradas en pocas cubetas y 1,03× con una distribución triangular."
     }
   ]
 }
