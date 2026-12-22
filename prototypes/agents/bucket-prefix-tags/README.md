@@ -9,3 +9,4 @@ author: agent:claude-opus-5-5
 - `bench.cpp`: in-place references (std::sort, VQSort, x86-simd-sort, IPS4o and IPS2Ra sequential, an 11-bit LSD radix, a copy control). Needs oneTBB headers for IPS4o.
 
 Results and the reason it failed: [run](../../../runs/2026-12-22-bucket-prefix-tags/README.md). Keep `part_vq64` as a reference for out-of-place uint64 on AVX-512 hosts.
+- `par.cpp`: four-thread out-of-place references (x86-simd-sort OpenMP, IPS4o/IPS2Ra parallel, parallel partition + VQSort, copy control). Args: `bits n seed rounds S threads`. [Run](../../../runs/2026-12-22-avx512-parallel-refs/README.md)

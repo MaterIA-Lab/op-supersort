@@ -78,6 +78,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 ## Controls and references to beat
 
+- **Four threads on AVX-512 (`cloud-linux-xeon-avx512`).** x86-simd-sort `6e059b1` built with `XSS_USE_OPENMP` + `-fopenmp` (best for uint32: 1.69–2.36 ns/key) and parallel partition + VQSort (best for uint64 at 2^24: 2.73–2.81 ns/key; tie at 2^27). IPS4o/IPS2Ra parallel were 1.4–3.7× slower. Allocation + 4-thread copy is only 0.28–0.79 ns/key, so this host is compute-bound for sorting: bandwidth-only mechanisms have little room. [Run](../runs/2026-12-22-avx512-parallel-refs/README.md)
+
 - **Out-of-place uint64 on AVX-512 (`cloud-linux-xeon-avx512`).** Histogram of the top 12 (2^24 keys) or 15 (2^27) bits, write-combined scatter into the freshly allocated output with streaming/masked 64-byte stores, then VQSort per bucket. It beat VQSort + copy and x86-simd-sort + copy by 1.08–1.27× on uniform keys; it loses on keys concentrated in few buckets (0.81–0.84× on `low40`). IPS2Ra/IPS4o sequential were 2–3× slower than VQSort there. Apply `MADV_HUGEPAGE` to every method's output equally. [Code](../prototypes/agents/bucket-prefix-tags/e2e.cpp)
 
 - **Rolling argsort with a rank statistic.** Write the full stable permutation and every row's squared chronological displacement. Include absolute-index SIMD scores fused with the blend, and a separate SIMD scan after cached or streaming writes. Choose the fastest observed matched reference per case. [Protocol](../runs/2026-11-29-rolling-output-consumer/protocol.md)
@@ -155,7 +157,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-38 runs: 5 promising, 24 failed, 6 diagnostic, 3 setup.
+39 runs: 5 promising, 24 failed, 7 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -197,6 +199,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-11-30-write-watch-payload](../runs/2026-11-30-write-watch-payload/) | 2026-11-30 17:16 | failed | 17. Use a write epoch to bound exact payload classification | 0.410-0.456× on four sparse 32 and 128 MiB cases | Fastest raw-pointer writer and stable in-place sorter per case, including ordinary memory with full template checks and read-only page tracking | Windows write-watch allocation for the registered sparse record epoch | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-12-16-parallel-agents](../runs/2026-12-16-parallel-agents/) | 2026-12-16 15:00 | setup | — | — | — | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web) |
 | [2026-12-22-bucket-prefix-tags](../runs/2026-12-22-bucket-prefix-tags/) | 2026-12-22 09:20 | failed | 18. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes | 1.104–1.192× (end to end, uniform uint64, fresh seeds) | fastest of VQSort, x86-simd-sort and partition + per-bucket VQSort, same process | bucket-prefix uint32 tags for uniform uint64 keys | partition + VQSort as a required out-of-place uint64 reference on AVX-512 | claude-opus-5-5 (Claude Code, scheduled cloud session) |
+| [2026-12-22-avx512-parallel-refs](../runs/2026-12-22-avx512-parallel-refs/) | 2026-12-22 09:40 | diagnostic | — | best 4-thread sort 1.69-4.64 ns/key against 0.28-0.79 ns/key for allocation plus copy | allocation plus parallel copy of the same keys | — | 4-thread references for AVX-512 hosts | claude-opus-5-5 (Claude Code, scheduled cloud session) |
 
 Summaries, oldest first:
 
@@ -238,4 +241,5 @@ Summaries, oldest first:
 - **2026-11-30-write-watch-payload** (failed): Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive.
 - **2026-12-16-parallel-agents** (setup): Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.
 - **2026-12-22-bucket-prefix-tags** (failed): After a partition pass, dropping each bucket's shared top bits let 64-bit keys sort as 32-bit tags, but the bucket sort only fell to 68-77% of 64-bit VQSort and the whole sort was 1.10-1.19× faster than the best reference, short of 1.30×. A plain partition pass followed by VQSort was itself 1.08-1.27× faster than VQSort on this AVX-512 host.
+- **2026-12-22-avx512-parallel-refs** (diagnostic): With four threads on an AVX-512 cloud Xeon, the fastest sorts took 1.7-4.8 ns per key while copying the same data took only 0.3-0.8 ns per key, so sorting there is limited by computation, not memory bandwidth. x86-simd-sort with OpenMP and a simple parallel partition plus VQSort were the strongest references; IPS4o and IPS2Ra were 1.4-3.7× slower.
 <!-- RUNS:END -->
