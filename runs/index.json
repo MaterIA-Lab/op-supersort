@@ -957,6 +957,40 @@
       "host": "none",
       "cost": "not captured",
       "title_es": "Coordinación para agentes que trabajan en paralelo"
+    },
+    {
+      "id": "2026-12-23-avx512-frontier",
+      "path": "runs/2026-12-23-avx512-frontier/",
+      "title": "AVX-512 reference frontier, KV headroom and lane-width descent",
+      "date": "2026-12-23 10:00",
+      "verdict": "failed",
+      "summary": "On a new AVX-512 cloud host, SIMD quicksorts (x86-simd-sort, vqsort) lead every integer class, and radix sorts are 3–5× slower. Two new ideas were screened, and both missed 1.3×. Narrowing 64-bit keys to 32-bit lanes gained 1.02–1.22×. Columnar tiles for 16-byte records were killed by transposition cost.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled routine \"SuperSort Daily\")",
+      "agent": "claude",
+      "host": "cloud-spr-4vcpu",
+      "idea": "18. Lane-width descent for 64-bit keys of limited span",
+      "result": "lane-width descent 1.02–1.22× on fresh seeds; KV tile kill test projected 1.13–1.25×; KV composite reference 1.11–1.19× vs IPS2Ra",
+      "baseline": "fastest measured library reference per cell on the same host (x86-simd-sort, vqsort, IPS2Ra, IPS4o)",
+      "speedup": [
+        1.02,
+        1.22
+      ],
+      "closes": [
+        "lane-width descent with separate partition levels",
+        "separate in-place AoS tile transposition for KV"
+      ],
+      "opens": [
+        "AVX-512 frontier as the reference set on Intel hosts",
+        "AoS key–value headroom of about 1.4× versus native SoA"
+      ],
+      "cost": "not captured (tokens and money are not exposed in this session)",
+      "how": "First measured the strongest sorting libraries on a new kind of machine, an Intel cloud server with 512-bit vector instructions. Then tried two ideas. One sorts 64-bit numbers whose values lie in a narrow band as 32-bit numbers, which fit twice as many per vector instruction. The other rearranges two-field records into columns, sorts them fast and rearranges them back.",
+      "compared_with": "x86-simd-sort and Google's vqsort (vectorized quicksorts), IPS4o and IPS2Ra (sample and radix sorts), std::sort, a simple radix sort, and parallel versions with 4 threads. All ran on the same machine, and every output was checked.",
+      "faster_where": "The narrow-band idea was 1.02–1.22× faster than the best library on fresh data. Most of the gain was lost to the extra splitting steps it needs first. The record idea would at best reach 1.13–1.25× because rearranging the records costs as much as copying them twice. Neither reached the 1.3× bar.",
+      "title_es": "Frontera de referencias AVX-512, margen en pares clave–valor y descenso de anchura de carril",
+      "how_es": "Primero se midieron las mejores bibliotecas de ordenación en un tipo nuevo de máquina, un servidor Intel en la nube con instrucciones vectoriales de 512 bits. Después se probaron dos ideas. Una ordena números de 64 bits que caen en un rango estrecho como números de 32 bits, que caben el doble por instrucción. La otra reorganiza registros de dos campos en columnas, los ordena rápido y los vuelve a reorganizar.",
+      "compared_with_es": "x86-simd-sort y vqsort de Google (quicksorts vectorizados), IPS4o e IPS2Ra (ordenación por muestreo y radix), std::sort, un radix sencillo y versiones paralelas con 4 hilos. Todo se ejecutó en la misma máquina y se verificó cada salida.",
+      "faster_where_es": "La idea del rango estrecho fue 1,02–1,22 veces más rápida que la mejor biblioteca con datos nuevos. La mayor parte de la ganancia se perdió en los pasos de división previos que necesita. La idea de los registros llegaría como mucho a 1,13–1,25 veces porque reorganizarlos cuesta tanto como copiarlos dos veces. Ninguna alcanzó el umbral de 1,3 veces."
     }
   ]
 }

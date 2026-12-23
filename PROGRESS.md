@@ -2,9 +2,12 @@
 
 A living summary of what has been tried and what was learned, written for people. The detailed, agent-oriented state is in [notes/agent-brief.md](notes/agent-brief.md). The final summary will go in [SUMMARY.md](SUMMARY.md) when the project closes.
 
-_Last updated: 2026-11-30._
+_Last updated: 2026-12-23._
 
 ## Where we are
+
+On a new kind of machine, an Intel cloud server with 512-bit vector instructions, the vectorized quicksorts x86-simd-sort and vqsort were the fastest for plain integer keys in every measured case. Radix sorts were 3–5× slower there. With 4 threads, the parallel build of x86-simd-sort was 2.5–2.9× faster than the parallel sample and radix sorts. Two new ideas were screened on this machine and missed the 1.30× bar. Sorting 64-bit keys that lie in a narrow band as 32-bit numbers reached 1.02–1.22×. Rearranging two-field records into columns could reach at most about 1.25×.
+[AVX-512 frontier and screens](runs/2026-12-23-avx512-frontier/README.md)
 
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
@@ -107,6 +110,8 @@ The caveats matter:
 
 ## What does not work
 
+- **Narrowing 64-bit keys to 32-bit lanes partway through the sort (AVX-512 host).** Reaching a narrow enough range needs as many splitting passes as the narrowing saves, so the gain stayed at 1.02–1.22×. [Run](runs/2026-12-23-avx512-frontier/README.md)
+- **Transposing key–value records into columns in place before sorting.** The two transposition passes cost as much as copying the data twice, which caps the gain near 1.13–1.25×. [Run](runs/2026-12-23-avx512-frontier/README.md)
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
@@ -150,6 +155,7 @@ The caveats matter:
 
 ## What comes next
 
+- On Intel AVX-512 machines, records of a key plus a value are the case where libraries leave the most room. Sorting the same data as separate key and value columns was about 1.4× faster than the best library on the interleaved records. A new idea there must beat IPS2Ra and the bucket-then-tag-sort composite. [Frontier run](runs/2026-12-23-avx512-frontier/README.md)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
@@ -159,10 +165,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-37 runs: 5 promising, 23 failed, 6 diagnostic, 3 setup.
+38 runs: 5 promising, 24 failed, 6 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-23 10:00 | [AVX-512 reference frontier, KV headroom and lane-width descent](runs/2026-12-23-avx512-frontier/) | ❌ failed | lane-width descent 1.02–1.22× on fresh seeds; KV tile kill test projected 1.13–1.25×; KV composite reference 1.11–1.19× vs IPS2Ra | On a new AVX-512 cloud host, SIMD quicksorts (x86-simd-sort, vqsort) lead every integer class, and radix sorts are 3–5× slower. Two new ideas were screened, and both missed 1.3×. Narrowing 64-bit keys to 32-bit lanes gained 1.02–1.22×. Columnar tiles for 16-byte records were killed by transposition cost. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
 | 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |

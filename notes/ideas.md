@@ -742,6 +742,24 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
+## 18. Lane-width descent for 64-bit keys of limited span
+
+_Author: agent:claude-opus-5-5._
+
+64-bit keys often span far less than 2^64: timestamps, surrogate IDs, offsets. Partition in place on the high bits of `key - min`, which is a binary radix-exchange step with AVX-512 compress, until each subarray spans less than 2^32. Then repack it in place as 32-bit offsets, sort them with 16 lanes per vector instead of 8, and expand back. The hoped-for gain was twice the lanes for most of the sort.
+
+Closest work: global range reduction and prefix truncation (DuckDB normalized keys, idea 10 here), byte skipping in MSD radix (ska_sort, IPS2Ra), and SIMD prefix extraction in [F5 (ICDE 2026)](https://arif-arman.github.io/papers/F5_icde_26.pdf). The [vqsort paper](https://arxiv.org/pdf/2205.05982) has no range narrowing during recursion. The prior research's "packed 16-bit leaves" (uint32 to uint16 at the leaves only) failed on AVX2.
+
+**Result (2026-12-23, cloud-spr-4vcpu).** Failed screen, 1.02–1.22× on fresh seeds at 2^24 (spans 2^36–2^44). An oracle that gets the partition for free reached 2.3–4.0×. However, x86-simd-sort's own top partition levels cost about 0.8 ns/key each for u64, the same as the bit partition. The narrowing therefore only speeds up the leaves (about 3.8 against 5.8 ns/key including pack and unpack), with a ceiling of about 1.2–1.3×. [Run](../runs/2026-12-23-avx512-frontier/README.md)
+
+## 19. Columnar tiles for AoS key–value records
+
+_Author: agent:claude-opus-5-5._
+
+On the AVX-512 host, x86-simd-sort sorts native SoA key and value columns in 359–368 ms at 2^24, while the best AoS library (IPS2Ra) needs 508 ms. The idea was to transpose AoS records in place, tile by tile, into a PAX-like layout, sort at SoA speed, and transpose back without fresh scratch.
+
+**Result (2026-12-23).** Killed by arithmetic. The two in-place tile passes cost 80.7 ms at 2^24 (budget 23–31 ms) and 4.2 ms at 2^20. The best projection is 1.13–1.25×. The remaining headroom needs the layout change fused into the sort's own first and last passes, which amounts to an AoS-native SIMD key–value quicksort, a known algorithm family. vqsort's `K64V64` path (the closest existing one) measured 648–666 ms there. [Run](../runs/2026-12-23-avx512-frontier/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

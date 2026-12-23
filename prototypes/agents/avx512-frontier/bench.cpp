@@ -17,6 +17,7 @@
 #include "ips2ra.hpp"
 #include "lsd.hpp"
 #include "kvtag.hpp"
+#include "lanedescent.hpp"
 
 struct KV { uint64_t k, v; };  // AoS record, sorted by k (unstable contract)
 
@@ -27,12 +28,15 @@ static inline uint64_t splitmix(uint64_t& s) {
   return z ^ (z >> 31);
 }
 
+static uint64_t g_seed = 0;
+static uint64_t seed_base() { uint64_t s = g_seed ^ 0x5EED; return splitmix(s) >> 1; }
 template <class K> K gen_key(const std::string& d, uint64_t& s, size_t i, size_t n) {
   uint64_t r = splitmix(s);
   if (d == "uniform") return (K)r;
   if (d == "dense16") return (K)(r & 0xFFFF);
   if (d == "fewdist") return (K)((splitmix(s) % 256) * 0x9E3779B97F4A7C15ull);
   if (d == "almost") return (K)i;  // fixed up below
+  if (d.rfind("span", 0) == 0) { int S = atoi(d.c_str() + 4); uint64_t s0 = seed_base(); return (K)(s0 + (r >> (64 - S))); }
   fprintf(stderr, "bad dist\n"); exit(2);
 }
 
@@ -66,6 +70,7 @@ template <class K> bool run_method(const std::string& m, K* a, size_t n) {
   else if (m == "ips4o") ips4o::sort(a, a + n);
   else if (m == "ips2ra") ips2ra::sort(a, a + n);
   else if (m == "lsd") lsd_sort(a, n);
+  else if (m == "lanedesc") { if constexpr (sizeof(K) == 8) lanedesc::sort((uint64_t*)a, n); else return false; }
   else if (m == "ips4o_par") ips4o::parallel::sort(a, a + n, std::less<>(), g_threads);
   else if (m == "ips2ra_par") ips2ra::parallel::sort(a, a + n, ips2ra::Config<>::identity{}, g_threads);
   else if (m == "gnu_par") __gnu_parallel::sort(a, a + n);
@@ -178,7 +183,7 @@ int main(int argc, char** argv) {
   if (argc < 7) { fprintf(stderr, "usage\n"); return 1; }
   std::string type = argv[1], dist = argv[2];
   size_t n = strtoull(argv[3], 0, 10); g_threads = atoi(argv[4]);
-  uint64_t seed = strtoull(argv[5], 0, 10); int reps = atoi(argv[6]);
+  uint64_t seed = strtoull(argv[5], 0, 10); int reps = atoi(argv[6]); g_seed = seed;
   std::string ms = argc > 7 ? argv[7] : (g_threads > 1 ? "ips4o_par,ips2ra_par,gnu_par,xss,vqsort,memcpy" : "std,vqsort,xss,ips4o,ips2ra,lsd,memcpy");
   if (type == "kv" && argc <= 7) ms = g_threads > 1 ? "ips4o_par,ips2ra_par,gnu_par,xss,vqsort,memcpy" : "std,vqsort,xss_soa,ips4o,ips2ra,lsd,memcpy";
   auto methods = split(ms);
