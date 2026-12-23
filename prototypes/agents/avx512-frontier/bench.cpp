@@ -18,6 +18,7 @@
 #include "lsd.hpp"
 #include "kvtag.hpp"
 #include "lanedescent.hpp"
+#include "kvaos.hpp"
 
 struct KV { uint64_t k, v; };  // AoS record, sorted by k (unstable contract)
 
@@ -106,6 +107,9 @@ static bool run_kv(const std::string& m, KV* a, size_t n) {
   else if (m == "lsd") lsd_sort_kv(a, n);
   else if (m == "tag_gather") kvtag::tag_gather(a, n);
   else if (m == "msd_tag") kvtag::msd_tag(a, n);
+  else if (m == "kvaos") kvaos::sort(a, n);
+  else if (m == "kvaos8k") kvaos::sort(a, n, 8192);
+  else if (m == "kvaos128k") kvaos::sort(a, n, 131072);
   else if (m == "ips4o_par") ips4o::parallel::sort(a, a + n, lessk, g_threads);
   else if (m == "ips2ra_par") ips2ra::parallel::sort(a, a + n, ext, g_threads);
   else if (m == "gnu_par") __gnu_parallel::sort(a, a + n, lessk);

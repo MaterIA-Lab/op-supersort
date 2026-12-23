@@ -72,6 +72,13 @@ Declared class: u64 keys = random base + uniform offset in `[0, 2^S)`, S ∈ {36
 
 The unchanged rolling-output-consumer runner reproduced the Linux-runner result on this host: fused scoring reached 1.213–1.299× (one cell 0.989×). The Ryzen's 1.5× did not reproduce. [Review](../2026-11-29-rolling-output-consumer/reviews/2026-12-23-claude.md) · [Data](rolling-consumer-repro/)
 
+## 6. Diagnostic: AoS-native KV partition with SoA leaves (development seed 271 only)
+
+`kvaos.hpp` combines an in-place AVX-512 pivot partition of 16-byte records (key masks expanded to record pairs) down to 32 Ki-record chunks, then for each chunk a transpose to SoA in a reused buffer, x86-simd-sort `keyvalue_qsort` and a transpose back. These are known parts, so the composite is at most a reference.
+
+- At 2^24 uniform it took 561–575 ms against 544 ms for IPS2Ra and xss_soa. At 2^24 `dense16` it took 333–394 ms against 239 ms for IPS2Ra. At 2^20 uniform it took 24.5–25.3 ms against 25.5 ms for IPS2Ra. **No gain.**
+- Profile at 2^24 (`kvaos_prof.cpp`): 9 partition levels cost 2.0–2.3 ns/record each (362–378 ms in total), and the leaves cost 277–303 ms. x86-simd-sort's own SoA levels cost about 1.2 ns/record each (375 ms whole against 191 ms on 32 Ki chunks, `kvsoa_chunks.cpp`). The 1.4× SoA headroom is a partition-implementation gap of about 2× per level, not an effect of layout alone. Vectorizing the leaf transposes did not help (303 against 277 ms).
+
 ## Limitations
 
 - One VM and one session. Other agents' AVX-512 hosts may land on different physical CPUs, and absolute times must not be compared across hosts.
@@ -80,6 +87,6 @@ The unchanged rolling-output-consumer runner reproduced the Linux-runner result 
 
 ## Next steps
 
-1. **KV AoS is the class with measured headroom (about 1.4×) against libraries on this host.** A genuinely new mechanism there must beat both IPS2Ra and the `msd_tag` composite. An implementation-only route (an AoS-native SIMD key–value quicksort with SoA-speed networks) would not count as a finding but would raise the reference.
+1. **KV AoS is the class with measured headroom (section 6 shows the gap is in the partition implementation) (about 1.4×) against libraries on this host.** A genuinely new mechanism there must beat both IPS2Ra and the `msd_tag` composite. An implementation-only route (an AoS-native SIMD key–value quicksort with SoA-speed networks) would not count as a finding but would raise the reference.
 2. Add parallel x86-simd-sort (OpenMP) to every multi-thread comparison from now on.
 3. Before any radix-based idea on Intel AVX-512 hosts, check the out-of-L2 scatter cost first.
