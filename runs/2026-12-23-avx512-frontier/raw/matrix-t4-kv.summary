@@ -1,0 +1,8 @@
+kv 1048576 4 uniform 104729 | best ips2ra_par margin 1.43x | memcpy=5.88 ips2ra_par=8.01 ips4o_par=11.48 gnu_par=22.33
+kv 1048576 4 dense16 104729 | best ips2ra_par margin 1.88x | ips2ra_par=4.98 memcpy=5.62 ips4o_par=9.34 gnu_par=21.41
+kv 1048576 4 almost 104729 | best ips2ra_par margin 1.69x | ips2ra_par=4.43 memcpy=5.40 ips4o_par=7.47 gnu_par=18.07
+kv 1048576 4 uniform 130363 | best ips2ra_par margin 1.47x | memcpy=6.22 ips2ra_par=7.76 ips4o_par=11.38 gnu_par=23.18
+kv 16777216 4 uniform 104729 | best ips2ra_par margin 1.20x | ips2ra_par=157.94 ips4o_par=190.06 memcpy=193.25 gnu_par=466.90
+kv 16777216 4 dense16 104729 | best ips2ra_par margin 1.43x | ips2ra_par=89.56 ips4o_par=128.35 memcpy=198.74 gnu_par=389.55
+kv 16777216 4 almost 104729 | best ips2ra_par margin 1.21x | ips2ra_par=119.79 ips4o_par=145.08 memcpy=230.05 gnu_par=379.38
+kv 16777216 4 uniform 130363 | best ips2ra_par margin 1.33x | ips2ra_par=150.25 memcpy=186.66 ips4o_par=199.30 gnu_par=457.08
