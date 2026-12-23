@@ -77,13 +77,19 @@ The unchanged rolling-output-consumer runner reproduced the Linux-runner result 
 `kvaos.hpp` combines an in-place AVX-512 pivot partition of 16-byte records (key masks expanded to record pairs) down to 32 Ki-record chunks, then for each chunk a transpose to SoA in a reused buffer, x86-simd-sort `keyvalue_qsort` and a transpose back. These are known parts, so the composite is at most a reference.
 
 - At 2^24 uniform it took 561–575 ms against 544 ms for IPS2Ra and xss_soa. At 2^24 `dense16` it took 333–394 ms against 239 ms for IPS2Ra. At 2^20 uniform it took 24.5–25.3 ms against 25.5 ms for IPS2Ra. **No gain.**
-- Profile at 2^24 (`kvaos_prof.cpp`): 9 partition levels cost 2.0–2.3 ns/record each (362–378 ms in total), and the leaves cost 277–303 ms. x86-simd-sort's own SoA levels cost about 1.2 ns/record each (375 ms whole against 191 ms on 32 Ki chunks, `kvsoa_chunks.cpp`). The 1.4× SoA headroom is a partition-implementation gap of about 2× per level, not an effect of layout alone. Vectorizing the leaf transposes did not help (303 against 277 ms).
+- Profile at 2^24 (`kvaos_prof.cpp`): 9 partition levels cost 2.0–2.3 ns/record each (362–378 ms in total), and the leaves cost 277–303 ms. x86-simd-sort's own SoA levels cost about 1.2 ns/record each (375 ms whole against 191 ms on 32 Ki chunks, `kvsoa_chunks.cpp`). The 1.4× SoA headroom is a partition-implementation gap of about 2× per level, not an effect of layout alone. Vectorizing the leaf transposes did not help (303 against 277 ms). x86-simd-sort also uses memory-form `vpcompressq` (`avx512-64bit-common.h`), with the same number of compress stores per record as the AoS partition. The cause of the 2× per-level gap is unresolved. Suspects are the pair-mask expansion on the critical path and x86-simd-sort's deeper unrolled partition loop.
 
 ## Limitations
 
 - One VM and one session. Other agents' AVX-512 hosts may land on different physical CPUs, and absolute times must not be compared across hosts.
 - No IPS4o/IPS2Ra tuning was attempted, and the LSD radix is naive. A radix with write-combining buffers might close part of the gap, but would not overturn a 3–5× deficit.
 - The lane-width descent used my own partition rather than x86-simd-sort's internals, so a tighter in-place partition could move the S=36 cell. The ceiling analysis still bounds it near 1.3×.
+
+## Recovery checkpoint
+
+- Branch `agent/claude/avx512-frontier` (local only; the push was refused). Its commits were delivered as `avx512-frontier.bundle` and `patches/`. To publish, run `git fetch <bundle> agent/claude/avx512-frontier` and push from a session with write access. The claim file `coordination/claims/avx512-frontier.md` is on this branch only.
+- To reproduce, build with the commands in [the harness README](../../prototypes/agents/avx512-frontier/README.md), then run `matrix.sh t1`, `matrix.sh t4`, `kvt4.sh` and `kveval.sh`. For the screens, run `bench_t1 u64 span40 16777216 1 <seed> 5 xss,vqsort,ips2ra,lanedesc`, `tiletr 16777216`, `kvaos_prof` and `kvsoa_chunks`.
+- Exact next action: profile why x86-simd-sort's SoA key-value partition costs about 1.2 ns/record per level against 2.2 for the AoS pair-mask partition. If an AoS partition at SoA cost is possible, the AoS KV reference rises by about 1.4×. That would be implementation work, so record it as a reference, not a finding.
 
 ## Next steps
 
