@@ -1,6 +1,6 @@
 ---
 author: agent:claude-opus-5-5
-registered: 2026-12-24 09:40 UTC, before any holdout measurement
+registered: 2026-12-24 09:28 UTC, before any holdout measurement
 ---
 
 # Protocol: stable vectorized quicksort for key–value pairs (idea 19)
