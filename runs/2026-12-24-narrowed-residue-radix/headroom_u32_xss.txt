@@ -1,0 +1,13 @@
+chunk=     4096  3.813 ns/key  total(16M) 64.0 ms
+chunk=     8192  3.835 ns/key  total(16M) 64.3 ms
+chunk=    16384  4.184 ns/key  total(16M) 70.2 ms
+chunk=    32768  4.740 ns/key  total(16M) 79.5 ms
+chunk=    65536  5.180 ns/key  total(16M) 86.9 ms
+chunk=   131072  4.964 ns/key  total(16M) 83.3 ms
+chunk=   262144  5.175 ns/key  total(16M) 86.8 ms
+chunk=   524288  3.945 ns/key  total(16M) 66.2 ms
+chunk=  1048576  4.268 ns/key  total(16M) 71.6 ms
+chunk=  2097152  4.594 ns/key  total(16M) 77.1 ms
+chunk=  4194304  4.903 ns/key  total(16M) 82.3 ms
+chunk=  8388608  5.535 ns/key  total(16M) 92.9 ms
+chunk= 16777216  6.191 ns/key  total(16M) 103.9 ms

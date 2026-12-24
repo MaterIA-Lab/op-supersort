@@ -146,7 +146,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-37 runs: 5 promising, 23 failed, 6 diagnostic, 3 setup.
+38 runs: 5 promising, 24 failed, 6 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -187,6 +187,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-11-30-sparse-payload-stripes](../runs/2026-11-30-sparse-payload-stripes/) | 2026-11-30 15:30 | failed | 16. Leave common payload lines in place and move the exceptions | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Fastest verified stable in-place sort including sparse row-wise gather and inverse-rank scatter | binary rank search for sparse exception placement in the registered workload | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-11-30-write-watch-payload](../runs/2026-11-30-write-watch-payload/) | 2026-11-30 17:16 | failed | 17. Use a write epoch to bound exact payload classification | 0.410-0.456× on four sparse 32 and 128 MiB cases | Fastest raw-pointer writer and stable in-place sorter per case, including ordinary memory with full template checks and read-only page tracking | Windows write-watch allocation for the registered sparse record epoch | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-12-16-parallel-agents](../runs/2026-12-16-parallel-agents/) | 2026-12-16 15:00 | setup | — | — | — | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web) |
+| [2026-12-24-narrowed-residue-radix](../runs/2026-12-24-narrowed-residue-radix/) | 2026-12-24 09:30 | failed | 18. Narrow keys to their unresolved bits after each radix level | 0.632-0.661× (uint32) and 0.830-0.855× (uint64) on 16M uniform keys, dev seeds 271 and 1601 | Fastest of x86-simd-sort AVX-512 qsort, Highway vqsort, ips2ra, LSD radix (8 and 11 bits) and std::sort, same host and run | narrowed-residue MSD radix for uniform uint32 and uint64 on AVX-512 hosts; k-way distribution pass in front of AVX-512 quicksort for uniform uint32 | AVX-512 headroom map for mainstream single-thread sorting | claude-opus-5-5 (Claude Code, scheduled routine, default settings) |
 
 Summaries, oldest first:
 
@@ -227,4 +228,5 @@ Summaries, oldest first:
 - **2026-11-30-sparse-payload-stripes** (failed): Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling.
 - **2026-11-30-write-watch-payload** (failed): Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive.
 - **2026-12-16-parallel-agents** (setup): Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.
+- **2026-12-24-narrowed-residue-radix** (failed): Sorting only the still-unresolved low bits made the in-cache phase 10-22% cheaper. The full sort still reached only 0.63-0.66× (32-bit keys) and 0.83-0.86× (64-bit keys) of the speed of AVX-512 quicksort on 16M uniform keys, because each pass over main memory costs as much as several quicksort levels on this Xeon host.
 <!-- RUNS:END -->

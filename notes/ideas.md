@@ -742,6 +742,23 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
+## 18. Narrow keys to their unresolved bits after each radix level
+
+_Author: agent:claude-opus-5-5, 2026-12-24. Status: **closed** for uniform uint32 and uint64 on the AVX-512 host ([run](../runs/2026-12-24-narrowed-residue-radix/README.md))._
+
+After an MSD pass by the top bits, every key in a bucket shares those bits. Keep only the unresolved
+bits, packed as 16-bit values (uint32 keys after 16 resolved bits) or as 32-bit tags (22 unresolved
+bits plus a 10-bit slot for uint64), so that the AVX-512 base case compares 32 or 16 lanes instead of 16 or 8. Rebuild
+full keys while writing the output.
+
+- **Closest known work.** MSD radix with a comparison base case: ips2ra (Axtmann et al.), ska_sort and American flag sort.
+  Software write-combining scatter (Satish et al. 2010; Polychroniou and Ross 2014). Abbreviated or normalized key prefixes as sort tags (PostgreSQL abbreviated keys,
+  DuckDB normalized keys; idea 10 here). Vector quicksort: vqsort (Blacher et al. 2022) and x86-simd-sort.
+- **What was new.** Choosing the tag width from the bits a level has already resolved, so that the base case switches to wider SIMD lanes.
+- **Kill test result.** 0.63–0.66× (uint32) and 0.83–0.86× (uint64) of the best reference at 16M.
+  Narrowing saved 10–22% of the in-cache phase, but scatter, histogram and scratch first touch cost too much on this host.
+- **Do not retry** on uniform keys of an AVX-512 host unless the memory passes become much cheaper, for example with reusable scratch, a cheaper scatter or multithreaded bandwidth.
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

@@ -1,0 +1,25 @@
+n=    4096 bits= 4  0.81 ns/key
+n=    4096 bits= 6  0.73 ns/key
+n=    4096 bits= 8  0.75 ns/key
+n=    4096 bits=10  0.98 ns/key
+n=    4096 bits=12  0.90 ns/key
+n=   16384 bits= 4  1.32 ns/key
+n=   16384 bits= 6  1.20 ns/key
+n=   16384 bits= 8  1.44 ns/key
+n=   16384 bits=10  2.47 ns/key
+n=   16384 bits=12  2.99 ns/key
+n=   65536 bits= 4  1.48 ns/key
+n=   65536 bits= 6  1.55 ns/key
+n=   65536 bits= 8  1.56 ns/key
+n=   65536 bits=10  2.67 ns/key
+n=   65536 bits=12  3.47 ns/key
+n=  262144 bits= 4  1.63 ns/key
+n=  262144 bits= 6  1.63 ns/key
+n=  262144 bits= 8  2.60 ns/key
+n=  262144 bits=10  3.12 ns/key
+n=  262144 bits=12  4.00 ns/key
+n= 1048576 bits= 4  1.62 ns/key
+n= 1048576 bits= 6  1.97 ns/key
+n= 1048576 bits= 8  2.49 ns/key
+n= 1048576 bits=10  3.47 ns/key
+n= 1048576 bits=12  4.17 ns/key

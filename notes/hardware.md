@@ -21,3 +21,14 @@ One billion 64-bit values occupy approximately 7.45 GiB before auxiliary memory.
 ## github-linux-runner
 
 Standard GitHub-hosted Linux runners, used as second hosts in the Linux producer placement and rolling output consumer runs. The CPU model can change between jobs: record it in each run's metadata, and treat two jobs as two hosts when their CPUs differ.
+
+## cloud-xeon-avx512-4vcpu
+
+Claude Code cloud container (scheduled routine sessions), first used 2026-12-24. Every session may get a different VM: record `lscpu` in each run's metadata.
+
+- CPU: Intel Xeon @ 2.10 GHz (family 6, model 207, stepping 2), 4 vCPUs (no SMT), KVM guest. AVX-512 F/BW/VL/VBMI/VBMI2/VPOPCNTDQ/BITALG, AVX-VNNI, AMX-BF16/INT8, GFNI.
+- Caches reported by the guest: L1d 48 KiB and L2 2 MiB per core, L3 260 MiB shared.
+- Memory: 15 GiB, no swap. Transparent huge pages in `madvise` mode, and `AnonHugePages` stayed 0 even after `madvise(MADV_HUGEPAGE)`. First touch costs about 0.85–1 µs per 4 KiB page.
+- Single-thread bandwidth is low: a uint32 copy costs about 0.94 ns/key (about 8.5 GB/s read plus write). Scalar radix scatter jumps from 1.5–1.8 ns/key at 64 buckets to 5.3–5.9 ns/key from 256 buckets on.
+- OS: Ubuntu 24.04 userland, kernel 6.18 (Firecracker build). GCC 13.3.0, Clang 18.1.3, CMake 3.28, Python 3.13.
+- Noise: shared host. Round-to-round spread reached 15–35% in some cells, and the same probe drifted by up to about 19% within 20 minutes. Use rotated, paired rounds and report min and max.
