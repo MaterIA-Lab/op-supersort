@@ -8,3 +8,4 @@ frozen source md5 (holdout): 5015c364c59506830e5437decde2bb56  (= prototypes/age
 audit source md5: 23aa44ce96a3bad88ff1a7751f4f3a7a (frozen candidate unchanged, adds distinct_count2)
 holdout: 2026-12-24 09:49-10:30 UTC, seeds 7919 and 15485863, 3 processes x (1 warm-up + 5 rounds) per cell
 audit: 2026-12-24 10:30-10:34 UTC
+audit2 + cardinality sweep source md5: 82f40b7463d80490dc8d494f3e4a7488 (adds dict_lsd and the cardN generator; candidate code unchanged), 10:34-10:39 UTC

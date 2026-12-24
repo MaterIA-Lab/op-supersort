@@ -60,6 +60,15 @@ Two stronger references written during the run removed most of that margin. This
 counting sort copies the keys and values into scratch during the hash pass and scatters straight back, with no copy-back.
 Against it, v3 reached **1.220× (seed 7919) and 1.214× (seed 15485863)**. With the new samples, the 1.377× cell above came out at 1.22× against both counting references in the audit.
 
+**Second audit** (`audit2_dup1000.csv`). An order-preserving dictionary code with a two-pass 6-bit stable LSD radix on the codes
+(the usual column-store approach) took 358–385 ms, slower than both counting references. In the same batch v3 reached 1.233× and 1.340× against the tuned counting sort.
+Across the two audits, the 1,000-distinct-key ratio is 1.21–1.34×. Two of the four seed batches stayed below 1.30×.
+
+**Cardinality sweep (diagnostic, seed 7919 only, 2 processes × 3 rounds; `card_sweep.csv`).** v3 against the best of
+tuned counting, joint write-combined LSD and vqsort tags: 4 keys 0.987×, 64 keys 1.055×, 256 keys 0.910×, 1,000 keys 1.269×,
+2,000 keys 1.504×, 16,384 keys 1.108× and 262,144 keys 1.069×. The 2,000-key cell sits at the 2,048-key table limit of the counting
+reference, and above 2,048 keys that reference falls back to the LSD radix. It is a reference design edge, not evidence of a candidate win.
+
 Full per-method medians are in `holdout_summary.txt` and `audit_summary.txt`. To recompute them: `python analyze.py holdout_16M.csv holdout_64M.csv`.
 The ablation without the top pass (`vsq2`) reached 0.69–0.98× of the best reference on these cells. The stable partition alone is not faster than a well-built radix sort here.
 

@@ -169,6 +169,32 @@ static void distinct_count2(uint32_t*k,uint32_t*v,size_t n){
   else { static WCStream<MAXD> SK,SV; SK.init(k,st); SV.init(v,st); for(i=0;i<n;i++){ SK.put(bid[i],tk[i]); SV.put(bid[i],tv[i]); } SK.finish(); SV.finish(); }
   _mm_sfence(); free(tk);free(tv);free(bid);
 }
+// Dictionary-code reference: order-preserving codes for <=2048 distinct keys, then stable LSD radix on the
+// codes in passes of 6 bits (<=64 buckets, joint write combining), carrying the values; keys rebuilt from codes.
+static void dict_lsd(uint32_t*k,uint32_t*v,size_t n){
+  constexpr size_t CAP=4096, MAXD=2048; alignas(64) static uint64_t tab[CAP]; memset(tab,0,sizeof(tab));
+  uint32_t dk[MAXD]; size_t nd=0;
+  uint32_t* code=alloc<uint32_t>(n+16);
+  for(size_t i=0;i<n;i++){ uint32_t x=k[i]; size_t h=(x*0x9E3779B1u)>>20;
+    for(;;){ uint64_t e=tab[h]; if(!e){ if(nd==MAXD){ free(code); lsd_wcp(k,v,n); return; } tab[h]=((uint64_t)x<<32)|(uint32_t)(nd+1); dk[nd]=x; code[i]=(uint32_t)nd++; break; }
+      if((uint32_t)(e>>32)==x){ code[i]=(uint32_t)e-1; break; } h=(h+1)&(CAP-1);} }
+  uint32_t ord[MAXD]; for(size_t j=0;j<nd;j++) ord[j]=(uint32_t)j;
+  std::sort(ord,ord+nd,[&](uint32_t a,uint32_t b){return dk[a]<dk[b];});
+  uint32_t rank[MAXD], sk[MAXD]; for(size_t j=0;j<nd;j++){ rank[ord[j]]=(uint32_t)j; sk[j]=dk[ord[j]]; }
+  for(size_t i=0;i<n;i++) code[i]=rank[code[i]];                      // order-preserving codes
+  int bits=1; while((1u<<bits)<nd) bits++; int passes=(bits+5)/6;
+  uint32_t*tc=alloc<uint32_t>(n+16),*tv=alloc<uint32_t>(n+16);
+  uint32_t *sc=code,*sv=v,*dc=tc,*dv=tv; bool vfirst=true;
+  static WCPair<64> P; static WCStream<64> SA,SB;
+  for(int p=0;p<passes;p++){ int sh=6*p; size_t c[64]={0}; for(size_t i=0;i<n;i++) c[(sc[i]>>sh)&63]++;
+    size_t st[64],s=0; for(int b=0;b<64;b++){st[b]=s;s+=c[b];}
+    if(WCPair<64>::ok(dc,dv)){ P.init(dc,dv,st); for(size_t i=0;i<n;i++){uint32_t x=sc[i]; P.put((x>>sh)&63,x,sv[i]);} P.finish(); }
+    else { SA.init(dc,st); SB.init(dv,st); for(size_t i=0;i<n;i++){uint32_t x=sc[i]; unsigned b=(x>>sh)&63; SA.put(b,x); SB.put(b,sv[i]);} SA.finish(); SB.finish(); }
+    _mm_sfence(); std::swap(sc,dc); if(vfirst){ sv=tv; dv=v; vfirst=false; } else std::swap(sv,dv); }
+  for(size_t i=0;i<n;i++) k[i]=sk[sc[i]];
+  if(sv!=v) memcpy(v,sv,n*4);
+  free(code);free(tc);free(tv);
+}
 // ---------------- candidate: vectorized stable quicksort (VSQ) ----------------
 // Out-of-place stable two-way partition with order-preserving compress on separate key and value streams.
 namespace vsq {
@@ -435,6 +461,7 @@ int main(int argc,char**argv){
   for(size_t i=0;i<n;i++){uint64_t r=mix(seed*0x9E3779B97F4A7C15ull+(i+1)*0xD1B54A32D192ED03ull);
     if(dist=="uniform") ik[i]=(uint32_t)r;
     else if(dist=="dup1000") ik[i]=(uint32_t)mix(r%1000);
+    else if(dist.rfind("card",0)==0) ik[i]=(uint32_t)mix(r%strtoull(dist.c_str()+4,0,10));
     else if(dist=="dup16") ik[i]=(uint32_t)(r%16);
     else if(dist=="low20") ik[i]=(uint32_t)r&0xFFFFF;
     else if(dist=="sorted") ik[i]=(uint32_t)(i<<4)+((r>>40)&31);
@@ -444,7 +471,7 @@ int main(int argc,char**argv){
     std::stable_sort(p.begin(),p.end(),[](auto&a,auto&b){return a.first<b.first;});
     for(size_t i=0;i<n;i++){rk[i]=p[i].first;rv[i]=p[i].second;} }
   M ms[]={{"vq_tag_gather",tag_gather_vq},{"xss_tag_gather",tag_gather_xss},{"vq_k64v64",k64v64_vq},{"xss_kv64",kv64_xss},
-          {"lsd_kv8x4",lsd_kv<8,4>},{"lsd_wc8x4",lsd_wc},{"lsd_wcp8x4",lsd_wcp},{"lsd_wc11x3",lsd_wc11},{"distinct_count",distinct_count},{"distinct_count2",distinct_count2},{"lsd_kv11x3",lsd_kv<11,3>},{"std_stable",std_stable},{"rust_stable",rs_stable},{"rust_tag_unstable",rs_tag},
+          {"lsd_kv8x4",lsd_kv<8,4>},{"lsd_wc8x4",lsd_wc},{"lsd_wcp8x4",lsd_wcp},{"lsd_wc11x3",lsd_wc11},{"distinct_count",distinct_count},{"distinct_count2",distinct_count2},{"dict_lsd",dict_lsd},{"lsd_kv11x3",lsd_kv<11,3>},{"std_stable",std_stable},{"rust_stable",rs_stable},{"rust_tag_unstable",rs_tag},
           {"vsq",vsq_sort},{"vsq2",vsq2_sort},{"vsq3",vsq3_sort},{"vsq4",vsq4_sort},{"vsq5",vsq5_sort}};
   int nm=sizeof(ms)/sizeof(ms[0]);
   size_t evn=(size_t)512<<20; std::vector<uint8_t> ev(evn,1);
