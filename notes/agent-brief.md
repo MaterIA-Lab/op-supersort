@@ -146,7 +146,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-38 runs: 5 promising, 24 failed, 6 diagnostic, 3 setup.
+39 runs: 5 promising, 25 failed, 6 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -188,6 +188,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-11-30-write-watch-payload](../runs/2026-11-30-write-watch-payload/) | 2026-11-30 17:16 | failed | 17. Use a write epoch to bound exact payload classification | 0.410-0.456× on four sparse 32 and 128 MiB cases | Fastest raw-pointer writer and stable in-place sorter per case, including ordinary memory with full template checks and read-only page tracking | Windows write-watch allocation for the registered sparse record epoch | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-12-16-parallel-agents](../runs/2026-12-16-parallel-agents/) | 2026-12-16 15:00 | setup | — | — | — | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web) |
 | [2026-12-24-narrowed-residue-radix](../runs/2026-12-24-narrowed-residue-radix/) | 2026-12-24 09:30 | failed | 18. Narrow keys to their unresolved bits after each radix level | 0.632-0.661× (uint32) and 0.830-0.855× (uint64) on 16M uniform keys, dev seeds 271 and 1601 | Fastest of x86-simd-sort AVX-512 qsort, Highway vqsort, ips2ra, LSD radix (8 and 11 bits) and std::sort, same host and run | narrowed-residue MSD radix for uniform uint32 and uint64 on AVX-512 hosts; k-way distribution pass in front of AVX-512 quicksort for uniform uint32 | AVX-512 headroom map for mainstream single-thread sorting | claude-opus-5-5 (Claude Code, scheduled routine, default settings) |
+| [2026-12-24-stable-vector-quicksort](../runs/2026-12-24-stable-vector-quicksort/) | 2026-12-24 10:40 | failed | 19. Stable vectorized quicksort with order-preserving compress | 1.012-1.048× (uniform 16M), 0.759-0.844× (uniform 64M), 1.214-1.220× (1,000 distinct keys, 16M) on holdout seeds | Fastest of 16 stable references in the same run, mainly LSD radix with joint write combining and a tuned distinct-key counting sort | stable vector quicksort as a 1.3x route for uniform uint32 key-value pairs on the AVX-512 host | low-cardinality stable key-value sorting (consistent 1.2x against tuned counting) | claude-opus-5-5 (Claude Code, scheduled routine, default settings) |
 
 Summaries, oldest first:
 
@@ -229,4 +230,5 @@ Summaries, oldest first:
 - **2026-11-30-write-watch-payload** (failed): Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive.
 - **2026-12-16-parallel-agents** (setup): Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.
 - **2026-12-24-narrowed-residue-radix** (failed): Sorting only the still-unresolved low bits made the in-cache phase 10-22% cheaper. The full sort still reached only 0.63-0.66× (32-bit keys) and 0.83-0.86× (64-bit keys) of the speed of AVX-512 quicksort on 16M uniform keys, because each pass over main memory costs as much as several quicksort levels on this Xeon host.
+- **2026-12-24-stable-vector-quicksort** (failed): A stable AVX-512 quicksort that keeps keys and values in separate arrays and partitions with order-preserving compress was correct on every input but missed 1.30×. It reached 1.01-1.05× on 16M uniform keys, 0.76-0.84× on 64M and 1.21-1.22× with 1,000 distinct keys, against a write-combined stable radix sort and a tuned distinct-key counting sort.
 <!-- RUNS:END -->

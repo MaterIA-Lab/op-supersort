@@ -1,0 +1,4 @@
+dup1000  n=16777216 seed=15485863: vsq3 194, distinct_count2 235, distinct_count 246, lsd_wcp8x4 318
+    vsq3: best ref distinct_count2 -> 1.214x  (n=15 samples)
+dup1000  n=16777216 seed= 7919: vsq3 195, distinct_count2 237, distinct_count 246, lsd_wcp8x4 314
+    vsq3: best ref distinct_count2 -> 1.220x  (n=15 samples)

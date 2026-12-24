@@ -1,0 +1,10 @@
+host: cloud-xeon-avx512-4vcpu (same VM session as runs/2026-12-24-narrowed-residue-radix)
+cpu: Intel(R) Xeon(R) Processor @ 2.10GHz family 6 model 207, 4 vCPU KVM, AVX-512
+compiler: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0; -O3 -march=native -std=c++17
+rust: rustc 1.97.0 (2d8144b78 2026-07-07); RUSTFLAGS=-C target-cpu=native, release, lto, codegen-units=1
+x86-simd-sort 6e059b14975df2e3c74260ec905167a1be5a34ca; highway a3f6f68fcc368e5e3025ca25805eabda9d8a456f
+pinning: CPU 2; eviction: 512 MiB sweep before every call
+frozen source md5 (holdout): 5015c364c59506830e5437decde2bb56  (= prototypes/agents/stable-vector-quicksort/st.cpp)
+audit source md5: 23aa44ce96a3bad88ff1a7751f4f3a7a (frozen candidate unchanged, adds distinct_count2)
+holdout: 2026-12-24 09:49-10:30 UTC, seeds 7919 and 15485863, 3 processes x (1 warm-up + 5 rounds) per cell
+audit: 2026-12-24 10:30-10:34 UTC
