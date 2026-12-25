@@ -12,14 +12,14 @@ namespace wcr {
 // One scatter pass: keys src[0..n) -> dst by digit (k >> shift) & 255, using 64-byte
 // per-bucket staging lines in L1. Full aligned lines go out with one 64-byte store
 // (streaming if NT), partial head/tail lines with masked stores.
-template <class T, bool NT>
+template <class T, bool NT, int DB = 8>
 static inline void pass(const T* __restrict src, T* __restrict dst, size_t n, const size_t* off, int shift) {
-  constexpr int L = 64 / sizeof(T);
-  alignas(64) static thread_local T buf[256][L];
-  size_t pos[256];
-  for (int d = 0; d < 256; d++) pos[d] = off[d];
+  constexpr int L = 64 / sizeof(T); constexpr unsigned D = 1u << DB;
+  alignas(64) static thread_local T buf[D][L];
+  static thread_local size_t pos[D];
+  for (unsigned d = 0; d < D; d++) pos[d] = off[d];
   for (size_t i = 0; i < n; i++) {
-    T k = src[i]; unsigned d = (unsigned)(k >> shift) & 255u;
+    T k = src[i]; unsigned d = (unsigned)(k >> shift) & (D - 1);
     size_t p = pos[d]++;
     unsigned slot = (unsigned)(p & (L - 1));
     buf[d][slot] = k;
@@ -36,7 +36,7 @@ static inline void pass(const T* __restrict src, T* __restrict dst, size_t n, co
       }
     }
   }
-  for (int d = 0; d < 256; d++) {  // drain partial tail lines
+  for (unsigned d = 0; d < D; d++) {  // drain partial tail lines
     size_t p = pos[d]; size_t base = p & ~(size_t)(L - 1);
     if (p == base) continue;
     size_t lo = off[d] > base ? off[d] - base : 0, hi = p - base;

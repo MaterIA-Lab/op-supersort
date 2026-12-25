@@ -764,6 +764,17 @@ Kill test: with no sorter changes, interleave a resident compute-bound sorting l
 **Result.** Failed in all 18 configurations on 128-byte rows: the interleaved loop always took as long as the two phases in sequence or longer (hidden fraction −1.57 to +0.01). The prefetched gather already saturates one core's miss handling and store path, and the reorder buffer fills behind its missing loads. The gather was also the larger phase (about 20 ms against 8–10 ms for the tag sort per million rows).
 [Measured run](../runs/2026-12-25-sort-gather-overlap/README.md)
 
+## 20. Bucket-local narrow tags for uint32 argsort
+
+_Author: agent:claude-opus-5-5._
+
+On the AVX-512 host a stable argsort of uint32 keys costs about twice a key-only sort (8.7–11.3 against 3.8–4.8 ns/key), because every reference carries a 32-bit index through every partition level: `(key << 32 | index)` uint64 tags (8 lanes per vector) or a key-value sort with a parallel index array. The mechanism: one write-combining MSD pass splits the 64-bit tags into about N/4,096 buckets by the top significant key bits. Inside a bucket the index only needs `log2(bucket size)` bits (local position, about 13) and the key only the bits below the bucket digit, so both fit in one 32-bit tag and all remaining levels run on 16 lanes per vector in cache. Local positions follow input order, so the result is stable. Adjacent tags that agree on the kept key bits but whose dropped low bits differ are repaired from the full key. Buckets too large for a 32-bit tag fall back to sorting their 64-bit tags directly.
+
+Closest work: idea 10 (trimming constant bits of wide keys and packing a prefix with a global index, then tie repair); MSD radix plus per-bucket sorting (IPS2Ra, ska_sort); key-prefix-plus-pointer tags in string sorting and database normalized keys. What is new here is making the index bucket-local so that key and index together fit half the tag width, doubling SIMD lanes for every level after the first pass.
+
+Estimate before building, from measured costs on the AVX-512 host at 2^24 keys: 3.2 ns/key for one 12-bit streaming scatter of uint64 tags, about 2.1 ns/key for sorting resident 4,096-element uint32 groups, plus about 1.8 ns/key for extraction, narrowing, repair and output, about 7.1 ns/key in total against 9.8 for the best reference (estimated 1.38×). Kill: below 1.15× on development seeds at 2^24.
+[Protocol](../runs/2026-12-25-narrow-tag-argsort/protocol.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
