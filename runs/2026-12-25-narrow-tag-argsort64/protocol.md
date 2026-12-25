@@ -21,3 +21,7 @@ Written after development on seeds 271 and 1601 only, before any evaluation seed
 **Decision.**
 - *Gate for a relevant finding:* `nta64` ≥ 1.30× against the fastest median of **all** references, libraries and compositions, in every one of the six primary cells.
 - *Report to the owner* if it is ≥ 1.50× against the fastest library and ≥ 1.30× against the compositions in every primary cell (the mechanism, not the composition, must carry the result).
+
+## Validation addendum (written after the evaluation, before running it)
+
+Two further fresh seeds, 7919 and 15485863, at N = 2^22 and 2^24 (the two sizes with the smallest margins), same binary, methods, rounds and decision rule. Reported in full whatever the outcome.

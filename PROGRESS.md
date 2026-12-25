@@ -6,6 +6,19 @@ _Last updated: 2026-12-25._
 
 ## Where we are
 
+**First result over the 1.3× target, on one machine, still unconfirmed.**
+Returning the sorted order of random 64-bit numbers (argsort) was
+1.32-1.49× faster than every method we measured, in all six
+preregistered fresh cases from 4 to 64 million keys, on one cloud
+machine with AVX-512. The usual approach sorts 128-bit (number,
+position) pairs. The new layout splits the data into small ranges first, so that
+inside each range the position and the remaining bits of the number
+fit together in 64 bits and vector instructions handle twice as
+many per step. Four extra fresh cases gave 1.22-1.41×, so one of ten
+fell short. It is slower on data with very few distinct values. It
+must be reproduced on a second machine before it counts.
+[uint64 argsort results](runs/2026-12-25-narrow-tag-argsort64/README.md)
+
 On a cloud machine with AVX-512, the fastest existing sorters for
 random 32- and 64-bit numbers spend most of their time computing,
 not waiting for memory. Two full copies of the data took 37-47% of
@@ -87,6 +100,7 @@ times as trimming each field individually.
 
 ## What works so far
 
+- **Argsort of 64-bit keys with narrow per-range tags** (one cloud AVX-512 machine, one thread, random keys, 4–64 million). 1.32–1.49× against the fastest measured method in six registered fresh cases, 1.22–1.41× in four more; 1.44–2.00× against the fastest library. Slower (0.70×) with 1,000 distinct values. Not yet reproduced on a second machine. [Results](runs/2026-12-25-narrow-tag-argsort64/README.md)
 **Scoring a window while writing the sorted indices.** On the two
 flight replays the compact sort and a separate scan took 1.864–1.902
 ms. The same sort with the score computed during output took
@@ -172,7 +186,7 @@ The caveats matter:
 
 ## What comes next
 
-- Test whether the narrow-tag argsort can beat the same pipeline without it by 1.3× on large arrays, on a second machine. [Narrow-tag argsort](runs/2026-12-25-narrow-tag-argsort/README.md)
+- Reproduce the 64-bit narrow-tag argsort on a second machine, ideally another AVX-512 one, and make it robust to repeated keys. [Narrow-tag argsort](runs/2026-12-25-narrow-tag-argsort/README.md)
 - For random keys on AVX-512 machines, look for ideas that remove processor work per key rather than memory passes. [Headroom measurements](runs/2026-12-25-avx512-core-headroom/README.md)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
@@ -183,10 +197,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-40 runs: 5 promising, 25 failed, 7 diagnostic, 3 setup.
+41 runs: 6 promising, 25 failed, 7 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-25 11:30 | [Bucket-local narrow tags for uint64-key argsort](runs/2026-12-25-narrow-tag-argsort64/) | 🟡 promising | 1.319–1.486× against the fastest of all references on six fresh primary cells (2^22–2^26); 1.223–1.406× on four validation cells; 1.442–1.997× against the fastest library | Returning the sorted order of random 64-bit keys ran 1.32–1.49× faster than every measured reference, including the same pipeline without the new tags, in all six preregistered fresh cells, and 1.44–2.00× faster than the best library. Four extra fresh cells gave 1.22–1.41×, so one of ten fell below 1.30×. Measured on one cloud host only; it needs a second host before it counts as a finding. |
 | 2026-12-25 10:40 | [Bucket-local narrow tags for uint32 argsort](runs/2026-12-25-narrow-tag-argsort/) | ❌ failed | 1.103–1.404× against the fastest library reference on six fresh primary cells (1.309–1.404× at 2^24 and 2^26); 1.15–1.23× against the same MSD pipeline with 64-bit tags | Making each index local to its bucket lets key and index share one 32-bit tag, and the stable argsort ran 1.31–1.40× faster than the best library reference on fresh inputs of 16 and 64 million keys. It missed the preregistered gate at 4 million keys (1.10–1.13×), and against the same pipeline without narrow tags the mechanism itself contributed 1.15–1.23×. |
 | 2026-12-25 10:10 | [Overlapping the record gather with the tag sort on one core](runs/2026-12-25-sort-gather-overlap/) | ❌ failed | hidden fraction of the smaller phase −1.57 to +0.01 (gate ≥0.25) | Interleaving row copies for 128-byte records with sorting work on the same core never hid any of the shorter phase. In 18 configurations the combined loop took 0–157% of the smaller phase longer than running the two phases back to back, so the idea is closed for one thread on this host. |
 | 2026-12-25 09:40 | [Where the time goes when sorting random integers on an AVX-512 cloud host](runs/2026-12-25-avx512-core-headroom/) | 🔎 diagnostic | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices. |

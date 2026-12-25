@@ -63,6 +63,8 @@ Ablation (`msd_wide_2048`: identical min/max, histogram and scatter, then VQSort
 | 2^26 | 104729 | 14.19 | 11.59 (1.225×) | 9.78 (1.452×) | 1.19× |
 | 2^26 | 130363 | 13.65 | 11.58 (1.178×) | 9.82 (1.390×) | 1.18× |
 
+**Late reference check.** VQSort's `K32V32` key-value type (compares only the 32-bit key) was missed in the protocol. A later run at seed 104729 ([k32v32_check.csv](k32v32_check.csv)) gave `vq_k32v32` 11.13, 12.24 and 13.31 ns/key at 2^22, 2^24 and 2^26, slower than the best reference in each cell (10.05, 10.98, 12.29), so the tables above are unchanged. In that run the candidate reached 1.122, 1.281 and 1.281×, below the evaluation's ratios: run-to-run noise on this host is enough to move ratios by ±0.1.
+
 ## Interpretation
 
 - **The candidate's own mechanism is worth 1.15–1.25×**, measured against the same pipeline with ordinary 64-bit tags. The rest of the gain at large N comes from replacing the top partition levels with one radix pass, which is a known composition (MSD radix plus a SIMD sort per bucket). The wide-tag MSD pipeline itself beats the libraries by 1.09–1.23× at 2^24–2^26 and has to be a reference from now on.

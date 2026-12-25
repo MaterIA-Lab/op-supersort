@@ -16,6 +16,7 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 | Line | Status | Evidence | Next step |
 |---|---|---|---|
+| Narrow tags for uint64-key argsort (idea 20) | **Promising: gate passed on one host** | Fresh uniform uint64, uint32 index output, 1 thread: vs all refs (incl. MSD + 128-bit kv per bucket) 1.319–1.486× in 6/6 preregistered cells (2^22–2^26), 1.223–1.406× in 4 validation cells (9/10 ≥1.30). vs best library (xss keyvalue) 1.44–2.00×. 1,000 distinct values 0.70×. 546 calls verified. | Reproduce on a second AVX-512 host; add duplicate fallback; extend to key+payload. [Run](../runs/2026-12-25-narrow-tag-argsort64/README.md) |
 | Bucket-local narrow tags for uint32 argsort (idea 20) | Gate failed; large-N part open | Fresh uniform: 1.309–1.404× vs best library at 2^24/2^26, 1.103–1.130× at 2^22, 0.97× at 2^20, 0.66× on 1,000 distinct values. vs the same MSD pipeline with 64-bit tags: 1.15–1.25×. Scatter 4.4–5.3 ns/key is the largest phase. | Needs ≥1.3× over `msd_wide` (not only the libraries) at N ≥ 2^24; try 16-bit lanes after a second level. [Run](../runs/2026-12-25-narrow-tag-argsort/README.md) |
 | Overlap record gather with tag sort on one core (idea 19) | Closed | 18 configurations on 1 M × 128 B rows, hidden fraction of the smaller phase −1.57 to +0.01 (gate 0.25). Gather ~20 ms vs tag sort 8–10 ms per million rows. | Do not retry on one core. Two-core overlap is a different contract. [Run](../runs/2026-12-25-sort-gather-overlap/README.md) |
 | Core-class headroom on AVX-512 (idea 18) | Diagnostic done on cloud-linux-xeon-avx512 | vqsort/xss 4.8–5.9 ns/key uint32 and 9.6–12.1 uint64 at 256 MiB–1 GiB; two fresh-scratch copies 37–47% of that, one resident copy <10%. 4 threads: slice vqsort 1.28–1.30 ns/key vs 0.16–0.18 copy. IPS4o/IPS2Ra seq 4–6× slower than vqsort; session-written radix (naive, write-combining, huge pages) 2.3–3.5× slower. | Mechanisms for random keys here must cut in-core work (~1.1 ns/key at 2^27 uint32 for 1.3×). [Run](../runs/2026-12-25-avx512-core-headroom/README.md) |
@@ -81,6 +82,7 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 ## Controls and references to beat
 
+- **uint64-key argsort on AVX-512.** x86-simd-sort `keyvalue_qsort` (uint64 keys + uint64 indices) was the fastest library (VQSort `K64V64` 1.3–1.6× slower, x86-simd-sort `argsort` about 2.5× slower). Also time the MSD composition `msd_wide64_xss` (same scatter, keyvalue_qsort per bucket). [Run](../runs/2026-12-25-narrow-tag-argsort64/README.md)
 - **Stable uint32 argsort on AVX-512.** Libraries: x86-simd-sort `keyvalue_qsort` (unstable) and VQSort/x86-simd-sort on `key << 32 | i` tags, with huge-page scratch variants. Also the MSD composition `nta::argsort<true>` (one write-combining 13–14-bit scatter, VQSort of each bucket's 64-bit tags), which beat the libraries by 1.09–1.23× at 2^24–2^26. [Run](../runs/2026-12-25-narrow-tag-argsort/README.md)
 - **Random uint32/uint64, in place, AVX-512 host.** vqsort (Highway static AVX-512 target) and x86-simd-sort `x86simdsortStatic::qsort`, within about ±15% of each other; take the faster per case. IPS4o/IPS2Ra sequential are not competitive there. [Run](../runs/2026-12-25-avx512-core-headroom/README.md)
 
@@ -156,7 +158,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-40 runs: 5 promising, 25 failed, 7 diagnostic, 3 setup.
+41 runs: 6 promising, 25 failed, 7 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -200,6 +202,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-12-25-avx512-core-headroom](../runs/2026-12-25-avx512-core-headroom/) | 2026-12-25 09:40 | diagnostic | 18. Core-class headroom on AVX-512 | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | Two full copies through fresh scratch (memcpy_bound), and a resident one-copy bandwidth probe at 1, 2 and 4 threads | — | compute-bound wall for single-key random sorting on AVX-512 hosts | claude-opus-5-5 (Claude Code, scheduled routine) |
 | [2026-12-25-sort-gather-overlap](../runs/2026-12-25-sort-gather-overlap/) | 2026-12-25 10:10 | failed | 19. Overlap the record gather with the compute-bound tag sort | hidden fraction of the smaller phase −1.57 to +0.01 (gate ≥0.25) | The same two phases run one after the other | single-thread interleaving of payload gather with tag sorting | — | claude-opus-5-5 (Claude Code, scheduled routine) |
 | [2026-12-25-narrow-tag-argsort](../runs/2026-12-25-narrow-tag-argsort/) | 2026-12-25 10:40 | failed | 20. Bucket-local narrow tags for uint32 argsort | 1.103–1.404× against the fastest library reference on six fresh primary cells (1.309–1.404× at 2^24 and 2^26); 1.15–1.23× against the same MSD pipeline with 64-bit tags | Fastest of VQSort and x86-simd-sort on (key, index) uint64 tags and x86-simd-sort keyvalue_qsort, each with ordinary and huge-page scratch | — | narrow-tag argsort for large arrays; with the wide-tag MSD pipeline as a required reference | claude-opus-5-5 (Claude Code, scheduled routine) |
+| [2026-12-25-narrow-tag-argsort64](../runs/2026-12-25-narrow-tag-argsort64/) | 2026-12-25 11:30 | promising | 20. Bucket-local narrow tags for uint32 argsort (applied to uint64 keys) | 1.319–1.486× against the fastest of all references on six fresh primary cells (2^22–2^26); 1.223–1.406× on four validation cells; 1.442–1.997× against the fastest library | Fastest of VQSort K64V64, x86-simd-sort keyvalue_qsort and argsort, and the identical MSD scatter followed by 128-bit key-value sorts per bucket | — | second-host reproduction of uint64-key narrow-tag argsort | claude-opus-5-5 (Claude Code, scheduled routine) |
 
 Summaries, oldest first:
 
@@ -243,4 +246,5 @@ Summaries, oldest first:
 - **2026-12-25-avx512-core-headroom** (diagnostic): On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices.
 - **2026-12-25-sort-gather-overlap** (failed): Interleaving row copies for 128-byte records with sorting work on the same core never hid any of the shorter phase. In 18 configurations the combined loop took 0–157% of the smaller phase longer than running the two phases back to back, so the idea is closed for one thread on this host.
 - **2026-12-25-narrow-tag-argsort** (failed): Making each index local to its bucket lets key and index share one 32-bit tag, and the stable argsort ran 1.31–1.40× faster than the best library reference on fresh inputs of 16 and 64 million keys. It missed the preregistered gate at 4 million keys (1.10–1.13×), and against the same pipeline without narrow tags the mechanism itself contributed 1.15–1.23×.
+- **2026-12-25-narrow-tag-argsort64** (promising): Returning the sorted order of random 64-bit keys ran 1.32–1.49× faster than every measured reference, including the same pipeline without the new tags, in all six preregistered fresh cells, and 1.44–2.00× faster than the best library. Four extra fresh cells gave 1.22–1.41×, so one of ten fell below 1.30×. Measured on one cloud host only; it needs a second host before it counts as a finding.
 <!-- RUNS:END -->

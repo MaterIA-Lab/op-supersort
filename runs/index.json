@@ -1038,6 +1038,35 @@
       "how_es": "Para devolver el orden de números de 32 bits, los ordenadores existentes ordenan pares de 64 bits (número, posición). La idea primero reparte los números en unos miles de rangos en una pasada. Dentro de un rango, la posición solo necesita unos 11 bits y el número solo los bits que el rango no fija, así que ambos caben en un único valor de 32 bits, y las instrucciones vectoriales ordenan el doble a la vez.",
       "compared_with_es": "vqsort de Google y x86-simd-sort de Intel sobre pares de 64 bits (número, posición), y la ordenación clave-valor de x86-simd-sort, todos con memoria auxiliar en páginas grandes, además del mismo reparto seguido de pares de 64 bits dentro de cada rango.",
       "faster_where_es": "Con claves aleatorias nuevas de 32 bits fue entre 1,31 y 1,40 veces más rápido que la mejor biblioteca con 16 y 64 millones de claves, pero solo 1,10–1,13 veces con 4 millones y 0,97 veces con 1 millón, así que el umbral registrado (1,30 veces en los tres tamaños) no se cumplió. Frente al mismo reparto seguido de pares de 64 bits normales fue entre 1,15 y 1,23 veces más rápido. Con claves de solo 1.000 valores distintos fue más lento (0,66 veces)."
+    },
+    {
+      "id": "2026-12-25-narrow-tag-argsort64",
+      "path": "runs/2026-12-25-narrow-tag-argsort64/",
+      "title": "Bucket-local narrow tags for uint64-key argsort",
+      "date": "2026-12-25 11:30",
+      "verdict": "promising",
+      "summary": "Returning the sorted order of random 64-bit keys ran 1.32–1.49× faster than every measured reference, including the same pipeline without the new tags, in all six preregistered fresh cells, and 1.44–2.00× faster than the best library. Four extra fresh cells gave 1.22–1.41×, so one of ten fell below 1.30×. Measured on one cloud host only; it needs a second host before it counts as a finding.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-xeon-avx512",
+      "idea": "20. Bucket-local narrow tags for uint32 argsort (applied to uint64 keys)",
+      "result": "1.319–1.486× against the fastest of all references on six fresh primary cells (2^22–2^26); 1.223–1.406× on four validation cells; 1.442–1.997× against the fastest library",
+      "baseline": "Fastest of VQSort K64V64, x86-simd-sort keyvalue_qsort and argsort, and the identical MSD scatter followed by 128-bit key-value sorts per bucket",
+      "opens": [
+        "second-host reproduction of uint64-key narrow-tag argsort"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        1.223,
+        1.486
+      ],
+      "how": "To return the sorted order of 64-bit numbers, existing sorters sort 128-bit pairs of (number, position). The idea first splits the numbers into a few thousand ranges in one pass. Inside a range, the position only needs about 11 bits and the number only the bits not fixed by its range, so both fit in one 64-bit value, and vector instructions sort twice as many of them at a time.",
+      "compared_with": "Google's vqsort on 128-bit key-value pairs, Intel's x86-simd-sort key-value sort and argsort, and the same splitting pass followed by an ordinary 128-bit key-value sort inside each range (with either library), all with huge-page scratch memory.",
+      "faster_where": "On fresh random 64-bit keys from 4 to 64 million, it was 1.32–1.49× faster than the fastest reference in all six registered cases and 1.44–2.00× faster than the best library. Four extra fresh cases gave 1.22–1.41×. With only 1,000 distinct values it was slower (0.70×); with 40-bit keys it was 1.57× faster. One cloud machine only.",
+      "title_es": "Etiquetas estrechas locales a cada cubeta para argsort de claves uint64",
+      "how_es": "Para devolver el orden de números de 64 bits, los ordenadores existentes ordenan pares de 128 bits (número, posición). La idea primero reparte los números en unos miles de rangos en una pasada. Dentro de un rango, la posición solo necesita unos 11 bits y el número solo los bits que el rango no fija, así que ambos caben en un valor de 64 bits, y las instrucciones vectoriales ordenan el doble a la vez.",
+      "compared_with_es": "vqsort de Google sobre pares clave-valor de 128 bits, la ordenación clave-valor y el argsort de x86-simd-sort de Intel, y el mismo reparto seguido de una ordenación clave-valor normal de 128 bits dentro de cada rango (con cualquiera de las dos bibliotecas), todos con memoria auxiliar en páginas grandes.",
+      "faster_where_es": "Con claves aleatorias nuevas de 64 bits, de 4 a 64 millones, fue entre 1,32 y 1,49 veces más rápido que la referencia más rápida en los seis casos registrados, y entre 1,44 y 2,00 veces más que la mejor biblioteca. Cuatro casos nuevos adicionales dieron entre 1,22 y 1,41 veces. Con solo 1.000 valores distintos fue más lento (0,70 veces); con claves de 40 bits fue 1,57 veces más rápido. Solo una máquina en la nube."
     }
   ]
 }

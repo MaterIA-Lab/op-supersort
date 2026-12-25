@@ -778,6 +778,9 @@ Estimate before building, from measured costs on the AVX-512 host at 2^24 keys: 
 **Result.** Failed the registered gate: 1.309–1.404× against the best library on the four fresh cells at 2^24 and 2^26, but 1.103–1.130× at 2^22. The same pipeline with 64-bit tags per bucket (the obvious MSD composition) already reached 1.09–1.23× at 2^24–2^26, so the narrow tags themselves contributed 1.15–1.25×. Slower on 1,000 distinct values (0.66×).
 [Measured run](../runs/2026-12-25-narrow-tag-argsort/README.md)
 
+**uint64 keys.** There the references sort 128-bit pairs and the narrow tags are 64-bit. The preregistered gate passed: 1.319–1.486× against the fastest of all references, including the same MSD pipeline with 128-bit pairs per bucket, in six fresh cells from 2^22 to 2^26, and 1.442–1.997× against the best library. Four validation cells gave 1.223–1.406×. One host only; promising until reproduced.
+[uint64 run](../runs/2026-12-25-narrow-tag-argsort64/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
