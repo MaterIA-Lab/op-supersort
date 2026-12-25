@@ -101,6 +101,7 @@ times as trimming each field individually.
 ## What works so far
 
 - **Argsort of 64-bit keys with narrow per-range tags** (one cloud AVX-512 machine, one thread, random keys, 4–64 million). 1.32–1.49× against the fastest measured method in six registered fresh cases, 1.22–1.41× in four more; 1.44–2.00× against the fastest library. Slower (0.70×) with 1,000 distinct values. Not yet reproduced on a second machine. [Results](runs/2026-12-25-narrow-tag-argsort64/README.md)
+
 **Scoring a window while writing the sorted indices.** On the two
 flight replays the compact sort and a separate scan took 1.864–1.902
 ms. The same sort with the score computed during output took

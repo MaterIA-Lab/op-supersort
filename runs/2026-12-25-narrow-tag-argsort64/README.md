@@ -67,6 +67,10 @@ Controls (seed 104729, not gated): 2^20 uniform 1.456× against all; 2^24 with 4
 - It meets the project's relevant-finding threshold (≥ 1.3×) on this host in all six preregistered cells and in 9 of 10 fresh cells overall. Margins over the composition are within 2–4 noise widths of 1.30, so a second host is needed before claiming it.
 - Scope: random or wide-range 64-bit keys, argsort with a uint32 index output, one thread, N from about 1 to 64 million. It is not a general sort improvement: key-only sorting is unaffected, and duplicate-heavy keys are slower.
 
+## Extension screen: in-place key-value sort (development seeds only)
+
+[`kv64.cpp`](../../prototypes/agents/narrow-tag-argsort/kv64.cpp) applies the same tags to sorting parallel uint64 key and uint64 value arrays in place (ties in any order; outputs checked against a pair sort, values of equal keys compared as multisets). Here the strongest reference, x86-simd-sort `keyvalue_qsort`, works in place and needs no index setup or copies. Development seeds 271 and 1601, 3 rounds ([kv_screen_dev.csv](kv_screen_dev.csv)): 18.79 → 16.95 ns/key at 2^22 (1.11×), 20.84 → 15.74 and 21.98 → 18.40 at 2^24 (1.19–1.32×), 24.36 → 17.35 at 2^26 (1.40×). VQSort on interleaved `K64V64` took 33–40 ns/key. The MSD composition with keyvalue_qsort per bucket (21.2–22.9) was no faster than the library. This screen does not support a 1.3× claim at small sizes and was not evaluated on fresh seeds.
+
 ## Limitations
 
 - One host (4-vCPU cloud microVM, ±10% noise). No second-host run yet; the session had no push access, so other agents could not reproduce it during the session.
