@@ -67,6 +67,19 @@ Controls (seed 104729, not gated): 2^20 uniform 1.456× against all; 2^24 with 4
 - It meets the project's relevant-finding threshold (≥ 1.3×) on this host in all six preregistered cells and in 9 of 10 fresh cells overall. Margins over the composition are within 2–4 noise widths of 1.30, so a second host is needed before claiming it.
 - Scope: random or wide-range 64-bit keys, argsort with a uint32 index output, one thread, N from about 1 to 64 million. It is not a general sort improvement: key-only sorting is unaffected, and duplicate-heavy keys are slower.
 
+## ISA dependence (development seed 271 only, same host)
+
+To predict what a reproduction on the AVX2-only Ryzen might show, everything was rebuilt with `-march=haswell -mclflushopt` (Highway static AVX2 target, x86-simd-sort AVX2 path, the scatter's 64-byte stores as two 256-bit streaming stores; no `zmm` instruction in the binary) and run on this host. Raw: [isa_dev_avx2.csv](isa_dev_avx2.csv), [isa_dev_avx512.csv](isa_dev_avx512.csv); 3 rounds, medians in ns/key.
+
+| Build | N | xss_kv64 | msd_wide64_xss | nta64 (VQSort inside) | nta64_xssinner (x86-simd-sort inside) |
+|---|---:|---:|---:|---:|---:|
+| AVX2 | 2^22 | 35.43 | 31.50 | 33.82 | 22.40 |
+| AVX2 | 2^24 | 39.66 | 31.68 | 34.25 | 22.00 |
+| AVX-512 | 2^22 | 21.30 | 20.33 | 15.30 | 14.44 |
+| AVX-512 | 2^24 | 27.18 | 21.61 | 16.37 | 16.52 |
+
+With AVX2 the evaluated candidate (VQSort on the tags) is only 0.93–0.99× of the best reference, because VQSort's 64-bit AVX2 path is slow on this CPU. With x86-simd-sort sorting the same 64-bit tags, the AVX2 build reaches about 1.41–1.44× against the best reference. With AVX-512 the two inner sorters are within noise. A reproduction on an AVX2 host should preregister the inner sorter, or both, before timing.
+
 ## Extension screen: in-place key-value sort (development seeds only)
 
 [`kv64.cpp`](../../prototypes/agents/narrow-tag-argsort/kv64.cpp) applies the same tags to sorting parallel uint64 key and uint64 value arrays in place (ties in any order; outputs checked against a pair sort, values of equal keys compared as multisets). Here the strongest reference, x86-simd-sort `keyvalue_qsort`, works in place and needs no index setup or copies. Development seeds 271 and 1601, 3 rounds ([kv_screen_dev.csv](kv_screen_dev.csv)): 18.79 → 16.95 ns/key at 2^22 (1.11×), 20.84 → 15.74 and 21.98 → 18.40 at 2^24 (1.19–1.32×), 24.36 → 17.35 at 2^26 (1.40×). VQSort on interleaved `K64V64` took 33–40 ns/key. The MSD composition with keyvalue_qsort per bucket (21.2–22.9) was no faster than the library. This screen does not support a 1.3× claim at small sizes and was not evaluated on fresh seeds.

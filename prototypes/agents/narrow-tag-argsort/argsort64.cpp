@@ -16,15 +16,26 @@ static uint64_t sm(uint64_t& s){uint64_t z=(s+=0x9E3779B97F4A7C15ull);z=(z^(z>>3
 static double now(){return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();}
 static void flush(const void*p,size_t b){const char*c=(const char*)p;for(size_t i=0;i<b;i+=64)_mm_clflushopt((void*)(c+i));_mm_mfence();}
 struct alignas(16) P { uint64_t k, i; };
+// Line stores for the write-combining scatter: 64-byte streaming store (AVX-512 or two AVX2 halves),
+// and a plain copy of pairs [lo, hi) for the partial head/tail lines of a bucket.
+static inline void line_full(P* dst, const P* src) {
+#if defined(__AVX512F__)
+  _mm512_stream_si512((__m512i*)dst, _mm512_load_si512((const void*)src));
+#else
+  _mm256_stream_si256((__m256i*)dst, _mm256_load_si256((const __m256i*)src));
+  _mm256_stream_si256((__m256i*)dst + 1, _mm256_load_si256((const __m256i*)src + 1));
+#endif
+}
+static inline void line_part(P* dst, const P* src, size_t lo, size_t hi) { for (size_t x = lo; x < hi; x++) dst[x] = src[x]; }
 // scatter (key - mn, i) pairs by digit, write-combined in 64-byte lines (4 pairs)
 template<int DB> static void scatter64(const uint64_t* __restrict k, size_t n, uint64_t mn, int shift, P* __restrict dst, const size_t* off){
   constexpr unsigned D=1u<<DB; constexpr int L=4; P (*buf)[L]=(P(*)[L])aligned_alloc(64,sizeof(P)*L*D); size_t* pos=(size_t*)malloc(8*D);
   for(unsigned d=0;d<D;d++) pos[d]=off[d];
   for(size_t i=0;i<n;i++){ uint64_t kk=k[i]-mn; unsigned d=(unsigned)(kk>>shift); size_t p=pos[d]++; unsigned slot=p&(L-1); buf[d][slot]=P{kk,i};
-    if(slot==L-1){ size_t base=p-(L-1); __m512i v=_mm512_load_si512((const void*)buf[d]);
-      if(base>=off[d]) _mm512_stream_si512((__m512i*)(dst+base),v); else _mm512_mask_storeu_epi64((uint64_t*)(dst+base),(__mmask8)(0xFFu<<(2*(off[d]-base))),v);} }
+    if(slot==L-1){ size_t base=p-(L-1);
+      if(base>=off[d]) line_full(dst+base,buf[d]); else line_part(dst+base,buf[d],off[d]-base,L);} }
   for(unsigned d=0;d<D;d++){ size_t p=pos[d], base=p&~(size_t)(L-1); if(p==base) continue; size_t lo=off[d]>base?off[d]-base:0, hi=p-base; if(lo>=hi) continue;
-    __m512i v=_mm512_load_si512((const void*)buf[d]); unsigned m=((1u<<(2*hi))-1)&~((1u<<(2*lo))-1); _mm512_mask_storeu_epi64((uint64_t*)(dst+base),(__mmask8)m,v);}
+    line_part(dst+base,buf[d],lo,hi);}
   _mm_sfence(); free(pos); free(buf);
 }
 template<int DB,int WIDE> static void run64(const uint64_t* k,uint32_t* out,size_t n,uint64_t mn,int rb){
@@ -38,7 +49,7 @@ template<int DB,int WIDE> static void run64(const uint64_t* k,uint32_t* out,size
       x86simdsortStatic::keyvalue_qsort(kk,vv,m); for(size_t j=0;j<m;j++) o[j]=(uint32_t)vv[j]; continue; }
     if(WIDE==1 || shift+L>64){ hwy::K64V64* kv=(hwy::K64V64*)t; for(size_t j=0;j<m;j++){ uint64_t kk=t[j].k, ii=t[j].i; kv[j].key=kk; kv[j].value=ii; }
       hwy::VQSort(kv,m,hwy::SortAscending()); for(size_t j=0;j<m;j++) o[j]=(uint32_t)kv[j].value; continue; }
-    for(size_t j=0;j<m;j++) B[j]=((t[j].k&rmask)<<L)|j; hwy::VQSort(B,m,hwy::SortAscending()); uint64_t jm=(1ull<<L)-1;
+    for(size_t j=0;j<m;j++) B[j]=((t[j].k&rmask)<<L)|j; if(WIDE==3) x86simdsortStatic::qsort(B,m); else hwy::VQSort(B,m,hwy::SortAscending()); uint64_t jm=(1ull<<L)-1;
     for(size_t x=0;x<m;x++) o[x]=(uint32_t)t[B[x]&jm].i; }
   free(B); free(T); free(off);
 }
@@ -62,6 +73,7 @@ int main(int argc,char**argv){ size_t n=strtoull(argv[1],0,0); uint64_t seed=str
    {"xss_argsort64",[](const uint64_t*k,uint32_t*o,size_t n){ size_t*a=(size_t*)nta::alloc_huge(n*8); for(size_t i=0;i<n;i++)a[i]=i; x86simdsortStatic::argsort(k,a,n); for(size_t i=0;i<n;i++)o[i]=(uint32_t)a[i]; free(a);}},
    {"msd_wide64",[](const uint64_t*k,uint32_t*o,size_t n){ nta64<1>(k,o,n);}},
    {"msd_wide64_xss",[](const uint64_t*k,uint32_t*o,size_t n){ nta64<2>(k,o,n);}},
+   {"nta64_xssinner",[](const uint64_t*k,uint32_t*o,size_t n){ nta64<3>(k,o,n);}},
    {"nta64",[](const uint64_t*k,uint32_t*o,size_t n){ nta64<0>(k,o,n);}},
   };
   for(int r=-1;r<reps;r++) for(size_t m=0;m<M.size();m++){ auto&mm=M[(m+(r<0?0:r))%M.size()]; if(*only&&!strstr(only,mm.first)) continue;
