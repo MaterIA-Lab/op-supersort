@@ -53,14 +53,16 @@ static void scatter(const uint32_t* __restrict k, size_t n, uint32_t mn, int shi
 }
 
 // Sort one bucket of 64-bit tags T[0..m) (remainder bits RB valid in the key half) into out[0..m).
+// WIDE = true is the ablation: same scatter, but every bucket sorts its 64-bit tags (no narrowing).
+template <bool WIDE = false>
 static inline void bucket(const uint64_t* T, size_t m, int RB, uint32_t* B, uint32_t* out) {
   if (m == 1) { out[0] = (uint32_t)T[0]; return; }
   int L = 64 - __builtin_clzll((unsigned long long)(m - 1));
-  if (L > 20) {  // too large for a useful narrow tag: sort the 64-bit tags (stable by index)
-    uint64_t* c = (uint64_t*)alloc64(m * 8); memcpy(c, T, m * 8);
+  if (WIDE || L > 20) {  // too large for a useful narrow tag: sort the 64-bit tags (stable by index)
+    uint64_t* c = const_cast<uint64_t*>(T);  // T is this sorter's own scratch: sort it in place
     hwy::VQSort(c, m, hwy::SortAscending());
     for (size_t x = 0; x < m; x++) out[x] = (uint32_t)c[x];
-    free(c); return;
+    return;
   }
   const uint32_t rmask = RB >= 32 ? 0xFFFFFFFFu : ((1u << RB) - 1);
   int keep = 32 - L; int drop = RB > keep ? RB - keep : 0;
@@ -85,7 +87,7 @@ static inline void bucket(const uint64_t* T, size_t m, int RB, uint32_t* B, uint
   for (size_t x = 0; x < m; x++) out[x] = (uint32_t)T[B[x] & jm];
 }
 
-template <int DB>
+template <int DB, bool WIDE = false>
 static void run(const uint32_t* k, uint32_t* out, size_t n, uint32_t mn, int rb) {
   constexpr unsigned D = 1u << DB;
   int shift = rb - DB;
@@ -103,13 +105,14 @@ static void run(const uint32_t* k, uint32_t* out, size_t n, uint32_t mn, int rb)
   uint32_t* B = (uint32_t*)alloc64(mxb * 4 + 64);
   for (unsigned d = 0; d < D; d++) {
     size_t m = off[d + 1] - off[d];
-    if (m) bucket(T + off[d], m, shift, B, out + off[d]);
+    if (m) bucket<WIDE>(T + off[d], m, shift, B, out + off[d]);
   }
   free(B); free(T); free(off);
 }
 
 // target: desired mean bucket size (power of two).
-inline void argsort(const uint32_t* k, uint32_t* out, size_t n, size_t target = 4096) {
+template <bool WIDE = false>
+inline void argsort(const uint32_t* k, uint32_t* out, size_t n, size_t target = 2048) {
   if (n == 0) return;
   uint32_t mn = 0xFFFFFFFFu, mx = 0;
   for (size_t i = 0; i < n; i++) { mn = std::min(mn, k[i]); mx = std::max(mx, k[i]); }
@@ -125,7 +128,7 @@ inline void argsort(const uint32_t* k, uint32_t* out, size_t n, size_t target = 
   int want = 63 - __builtin_clzll((unsigned long long)(n / target)); // floor(log2(n/target))
   int db = std::max(1, std::min({want, rb, 14}));
   switch (db) {
-#define C(x) case x: run<x>(k, out, n, mn, rb); break;
+#define C(x) case x: run<x, WIDE>(k, out, n, mn, rb); break;
     C(1) C(2) C(3) C(4) C(5) C(6) C(7) C(8) C(9) C(10) C(11) C(12) C(13) C(14)
 #undef C
   }

@@ -775,6 +775,9 @@ Closest work: idea 10 (trimming constant bits of wide keys and packing a prefix 
 Estimate before building, from measured costs on the AVX-512 host at 2^24 keys: 3.2 ns/key for one 12-bit streaming scatter of uint64 tags, about 2.1 ns/key for sorting resident 4,096-element uint32 groups, plus about 1.8 ns/key for extraction, narrowing, repair and output, about 7.1 ns/key in total against 9.8 for the best reference (estimated 1.38×). Kill: below 1.15× on development seeds at 2^24.
 [Protocol](../runs/2026-12-25-narrow-tag-argsort/protocol.md)
 
+**Result.** Failed the registered gate: 1.309–1.404× against the best library on the four fresh cells at 2^24 and 2^26, but 1.103–1.130× at 2^22. The same pipeline with 64-bit tags per bucket (the obvious MSD composition) already reached 1.09–1.23× at 2^24–2^26, so the narrow tags themselves contributed 1.15–1.25×. Slower on 1,000 distinct values (0.66×).
+[Measured run](../runs/2026-12-25-narrow-tag-argsort/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

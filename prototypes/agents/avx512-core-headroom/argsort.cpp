@@ -27,9 +27,10 @@ int main(int argc,char**argv){
    {"vq_tags_huge",[](const uint32_t*k,uint32_t*o,size_t n){ uint64_t*t=(uint64_t*)nta::alloc_huge(n*8); for(size_t i=0;i<n;i++) t[i]=((uint64_t)k[i]<<32)|i; hwy::VQSort(t,n,hwy::SortAscending()); for(size_t i=0;i<n;i++) o[i]=(uint32_t)t[i]; free(t);}},
    {"xss_tags_huge",[](const uint32_t*k,uint32_t*o,size_t n){ uint64_t*t=(uint64_t*)nta::alloc_huge(n*8); for(size_t i=0;i<n;i++) t[i]=((uint64_t)k[i]<<32)|i; x86simdsortStatic::qsort(t,n); for(size_t i=0;i<n;i++) o[i]=(uint32_t)t[i]; free(t);}},
    {"xss_kv32_huge",[](const uint32_t*k,uint32_t*o,size_t n){ uint32_t*c=(uint32_t*)nta::alloc_huge(n*4); memcpy(c,k,n*4); for(size_t i=0;i<n;i++) o[i]=(uint32_t)i; x86simdsortStatic::keyvalue_qsort(c,o,n); free(c);}},
-   {"nta_4096",[](const uint32_t*k,uint32_t*o,size_t n){ nta::argsort(k,o,n,4096);}},
-   {"nta_1024",[](const uint32_t*k,uint32_t*o,size_t n){ nta::argsort(k,o,n,1024);}},
-   {"nta_2048",[](const uint32_t*k,uint32_t*o,size_t n){ nta::argsort(k,o,n,2048);}},
+   {"nta_4096",[](const uint32_t*k,uint32_t*o,size_t n){ nta::argsort<false>(k,o,n,4096);}},
+   {"msd_wide_2048",[](const uint32_t*k,uint32_t*o,size_t n){ nta::argsort<true>(k,o,n,2048);}},
+   {"nta_1024",[](const uint32_t*k,uint32_t*o,size_t n){ nta::argsort<false>(k,o,n,1024);}},
+   {"nta_2048",[](const uint32_t*k,uint32_t*o,size_t n){ nta::argsort<false>(k,o,n,2048);}},
    {"xss_argsort64",[](const uint32_t*k,uint32_t*o,size_t n){ size_t*a=(size_t*)aligned_alloc(64,(n*8+63)/64*64); for(size_t i=0;i<n;i++)a[i]=i; x86simdsortStatic::argsort(k,a,n); for(size_t i=0;i<n;i++) o[i]=(uint32_t)a[i]; free(a);}},
   };
   for(int r=-1;r<reps;r++) for(size_t m=0;m<M.size();m++){ auto&mm=M[(m+(r<0?0:r))%M.size()]; if(*only && !strstr(only,mm.first)) continue;

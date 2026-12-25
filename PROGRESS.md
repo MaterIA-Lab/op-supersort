@@ -16,6 +16,17 @@ this kind of machine; a new mechanism has to remove work inside the
 processor. No relevant finding yet.
 [AVX-512 headroom measurements](runs/2026-12-25-avx512-core-headroom/README.md)
 
+Returning the sorted order of 32-bit numbers (argsort) costs about
+twice as much as sorting the numbers themselves, because every
+known method carries a 32-bit position through all the work. A new
+layout keeps positions local to small ranges so that number and
+position share one 32-bit value. On fresh data it was 1.31-1.40×
+faster than the best library at 16 and 64 million keys but only
+1.10-1.13× at 4 million, so it missed its registered target. Most
+of the large-array gain came from a known first splitting pass; the
+new layout itself added 1.15-1.25×.
+[Narrow-tag argsort](runs/2026-12-25-narrow-tag-argsort/README.md)
+
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
 write-and-sort operation ran at 0.410-0.456× of ordinary full
@@ -161,6 +172,7 @@ The caveats matter:
 
 ## What comes next
 
+- Test whether the narrow-tag argsort can beat the same pipeline without it by 1.3× on large arrays, on a second machine. [Narrow-tag argsort](runs/2026-12-25-narrow-tag-argsort/README.md)
 - For random keys on AVX-512 machines, look for ideas that remove processor work per key rather than memory passes. [Headroom measurements](runs/2026-12-25-avx512-core-headroom/README.md)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
@@ -171,10 +183,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-39 runs: 5 promising, 24 failed, 7 diagnostic, 3 setup.
+40 runs: 5 promising, 25 failed, 7 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-25 10:40 | [Bucket-local narrow tags for uint32 argsort](runs/2026-12-25-narrow-tag-argsort/) | ❌ failed | 1.103–1.404× against the fastest library reference on six fresh primary cells (1.309–1.404× at 2^24 and 2^26); 1.15–1.23× against the same MSD pipeline with 64-bit tags | Making each index local to its bucket lets key and index share one 32-bit tag, and the stable argsort ran 1.31–1.40× faster than the best library reference on fresh inputs of 16 and 64 million keys. It missed the preregistered gate at 4 million keys (1.10–1.13×), and against the same pipeline without narrow tags the mechanism itself contributed 1.15–1.23×. |
 | 2026-12-25 10:10 | [Overlapping the record gather with the tag sort on one core](runs/2026-12-25-sort-gather-overlap/) | ❌ failed | hidden fraction of the smaller phase −1.57 to +0.01 (gate ≥0.25) | Interleaving row copies for 128-byte records with sorting work on the same core never hid any of the shorter phase. In 18 configurations the combined loop took 0–157% of the smaller phase longer than running the two phases back to back, so the idea is closed for one thread on this host. |
 | 2026-12-25 09:40 | [Where the time goes when sorting random integers on an AVX-512 cloud host](runs/2026-12-25-avx512-core-headroom/) | 🔎 diagnostic | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
