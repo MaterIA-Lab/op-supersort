@@ -59,12 +59,14 @@ Validation addendum (two more fresh seeds at the two tightest sizes, declared be
 
 One validation cell (2^24, seed 7919) is below 1.30×: the composition ran 18.20 ns/key there, against 20.11–20.31 in the evaluation. Across all ten fresh cells the ratio against all references is 1.22–1.49×, median about 1.37×.
 
+Repeat with the same frozen binary in a later, separate process ([repeat.csv](repeat.csv), libraries `vq_k64v64`/`xss_kv64` and both compositions): 2^24 seed 104729 gave 14.59 ns/key against 19.02 for the composition (1.304×, evaluation 1.388×); 2^26 seed 130363 gave 17.06 against 22.92 (1.343×, evaluation 1.336×). Ratios move by up to about 0.08 between runs.
+
 Controls (seed 104729, not gated): 2^20 uniform 1.456× against all; 2^24 with 40-bit keys 1.574×; 2^24 with 1,000 distinct values 0.702× (the references stop partitioning equal keys; the candidate still scatters and sorts every bucket). `xss_argsort64` was never the fastest (about 2.5× slower than `xss_kv64`).
 
 ## Interpretation
 
 - Unlike the uint32 case, here the composition (MSD scatter + per-bucket 128-bit key-value sort) is only 0.98–1.34× as fast as the best library, and **the narrow tags themselves carry 1.22–1.49×** on top of it. The mechanism replaces sorting 16-byte pairs (4 per 512-bit vector) with 8-byte tags (8 per vector) for all levels below the first, and that part of the work dominates for 64-bit keys.
-- It meets the project's relevant-finding threshold (≥ 1.3×) on this host in all six preregistered cells and in 9 of 10 fresh cells overall. Margins over the composition are within 2–4 noise widths of 1.30, so a second host is needed before claiming it.
+- It meets the project's relevant-finding threshold (≥ 1.3×) on this host in all six preregistered cells and in 9 of 10 fresh cells overall. Margins over the composition are small: a repeat of two cells moved one ratio from 1.388× to 1.304×, so a second host is needed before claiming it.
 - Scope: random or wide-range 64-bit keys, argsort with a uint32 index output, one thread, N from about 1 to 64 million. It is not a general sort improvement: key-only sorting is unaffected, and duplicate-heavy keys are slower.
 
 ## ISA dependence (development seed 271 only, same host)
