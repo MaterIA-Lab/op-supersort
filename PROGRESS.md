@@ -117,6 +117,7 @@ The caveats matter:
 
 ## What does not work
 
+- **Copying records while the processor is still sorting their keys, on one core.** Sorting keeps the processor busy and copying waits for memory, so mixing them looked free. In practice the copy already uses the core's memory machinery to the limit, and mixing the two always took at least as long as doing them one after the other. [Overlap kill test](runs/2026-12-25-sort-gather-overlap/README.md)
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
@@ -170,10 +171,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-38 runs: 5 promising, 23 failed, 7 diagnostic, 3 setup.
+39 runs: 5 promising, 24 failed, 7 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-25 10:10 | [Overlapping the record gather with the tag sort on one core](runs/2026-12-25-sort-gather-overlap/) | ❌ failed | hidden fraction of the smaller phase −1.57 to +0.01 (gate ≥0.25) | Interleaving row copies for 128-byte records with sorting work on the same core never hid any of the shorter phase. In 18 configurations the combined loop took 0–157% of the smaller phase longer than running the two phases back to back, so the idea is closed for one thread on this host. |
 | 2026-12-25 09:40 | [Where the time goes when sorting random integers on an AVX-512 cloud host](runs/2026-12-25-avx512-core-headroom/) | 🔎 diagnostic | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |

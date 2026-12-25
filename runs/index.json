@@ -983,6 +983,31 @@
       "how_es": "Medir los ordenadores más rápidos conocidos sobre enteros aleatorios de 32 y 64 bits, desde 4.096 claves hasta 1 GiB, y comparar cada tiempo con lo que cuesta simplemente copiar los mismos datos. Si ordenar costara poco más que copiar, una idea que ahorre tráfico de memoria podría compensar. Si cuesta varias veces más, lo que hay que reducir es el trabajo dentro del procesador.",
       "compared_with_es": "vqsort (Google Highway), x86-simd-sort con AVX-512, IPS4o e IPS2Ra secuenciales, std::sort y tres ordenaciones por radix escritas para esta prueba, una de ellas con búferes de combinación de escrituras.",
       "faster_where_es": "Aquí no hay un ordenador nuevo. Ordenar 512 MiB de claves aleatorias de 32 bits costó entre 4,9 y 5,9 ns por clave, mientras que dos copias completas costaron 2,3 ns por clave y una copia a memoria ya en uso 0,4 ns por clave. Con cuatro hilos, ordenar cada cuarto por separado costó 1,3 ns por clave frente a 0,16–0,18 ns por clave de una copia con cuatro hilos. Las ordenaciones por radix escritas aquí fueron entre 2,3 y 3,5 veces más lentas que vqsort en esta máquina."
+    },
+    {
+      "id": "2026-12-25-sort-gather-overlap",
+      "path": "runs/2026-12-25-sort-gather-overlap/",
+      "title": "Overlapping the record gather with the tag sort on one core",
+      "date": "2026-12-25 10:10",
+      "verdict": "failed",
+      "summary": "Interleaving row copies for 128-byte records with sorting work on the same core never hid any of the shorter phase. In 18 configurations the combined loop took 0–157% of the smaller phase longer than running the two phases back to back, so the idea is closed for one thread on this host.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-xeon-avx512",
+      "idea": "19. Overlap the record gather with the compute-bound tag sort",
+      "result": "hidden fraction of the smaller phase −1.57 to +0.01 (gate ≥0.25)",
+      "baseline": "The same two phases run one after the other",
+      "closes": [
+        "single-thread interleaving of payload gather with tag sorting"
+      ],
+      "cost": "not captured",
+      "how": "Sorting records usually happens in two steps, sorting small key tags and then copying each record to its place. The first step keeps the processor busy and the second mostly waits for memory, so the idea was to mix them at fine grain on one core and let the processor do both at once.",
+      "compared_with": "Doing the same two steps one after the other, with the same prefetching record copy using streaming stores.",
+      "faster_where": "Never faster. Mixing them took as long as doing both in sequence or up to 4.9 ms longer on 1,048,576 records of 128 bytes, whether the sorting work was a library call every 64–256 records or a hand-written AVX-512 partition loop with one record copy every one to four vectors.",
+      "title_es": "Solapar la copia de registros con la ordenación de etiquetas en un núcleo",
+      "how_es": "Ordenar registros suele hacerse en dos pasos, ordenar etiquetas pequeñas con la clave y después copiar cada registro a su sitio. El primer paso mantiene ocupado al procesador y el segundo sobre todo espera a la memoria, así que la idea era mezclarlos a grano fino en un núcleo para que el procesador hiciera ambos a la vez.",
+      "compared_with_es": "Hacer los mismos dos pasos uno detrás de otro, con la misma copia de registros con prefetch y escrituras directas a memoria.",
+      "faster_where_es": "Nunca fue más rápido. Mezclarlos costó lo mismo que hacer ambos en secuencia o hasta 4,9 ms más con 1.048.576 registros de 128 bytes, tanto si el trabajo de ordenación era una llamada a la biblioteca cada 64–256 registros como un bucle de partición AVX-512 escrito a mano con una copia de registro cada uno a cuatro vectores."
     }
   ]
 }

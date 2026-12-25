@@ -16,6 +16,7 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 | Line | Status | Evidence | Next step |
 |---|---|---|---|
+| Overlap record gather with tag sort on one core (idea 19) | Closed | 18 configurations on 1 M × 128 B rows, hidden fraction of the smaller phase −1.57 to +0.01 (gate 0.25). Gather ~20 ms vs tag sort 8–10 ms per million rows. | Do not retry on one core. Two-core overlap is a different contract. [Run](../runs/2026-12-25-sort-gather-overlap/README.md) |
 | Core-class headroom on AVX-512 (idea 18) | Diagnostic done on cloud-linux-xeon-avx512 | vqsort/xss 4.8–5.9 ns/key uint32 and 9.6–12.1 uint64 at 256 MiB–1 GiB; two fresh-scratch copies 37–47% of that, one resident copy <10%. 4 threads: slice vqsort 1.28–1.30 ns/key vs 0.16–0.18 copy. IPS4o/IPS2Ra seq 4–6× slower than vqsort; session-written radix (naive, write-combining, huge pages) 2.3–3.5× slower. | Mechanisms for random keys here must cut in-core work (~1.1 ns/key at 2^27 uint32 for 1.3×). [Run](../runs/2026-12-25-avx512-core-headroom/README.md) |
 | Bound payload inspection with Windows write watch (idea 17) | Closed for the tested exclusive writer and in-place output | 0.410-0.456× versus full template checks on ordinary memory across four sparse conditions. Only 16.98-17.43% of tail lines needed inspection. A 128 MiB first-store probe took 23.512 ms compared with 0.435 ms on already marked pages. Every row and marked page verified. | Preserve the explicit writer log as a control for instrumentable producers. [Results](../runs/2026-11-30-write-watch-payload/README.md) |
 | Preserve common payload lines in a stable in-place sort (idea 16) | Binary rank search closed on the registered synthetic batch | The prototype reached 0.964-1.022× against the best sparse placement control and 1.671-1.840× against the best comparator without sparse exceptions. It issued 99.2% fewer destination tail stores than full copy-back. All 468 calls verified. | Preserve sparse gather and inverse scatter as matched references for structured payloads. [Results](../runs/2026-11-30-sparse-payload-stripes/README.md) |
@@ -39,6 +40,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 | Patching vqsort phases for uint32 random keys | Closed (prior research) | E055–E072 all failed; best saved about 4.4 of 9.4 ms needed. | Do not retry. |
 
 ## Do not retry
+
+- **Interleaving a prefetched row gather with sorting work on the same core.** Coarse (library call every 32–256 rows) and fine (row copy every 1–4 AVX-512 partition vectors) mixing both took at least as long as the two phases in sequence on 128-byte rows. [Run](../runs/2026-12-25-sort-gather-overlap/README.md)
 
 - **Treating a rank-displacement post-pass as equivalent to fusing the score.** On the Ryzen flight replays the two-pass ratio was 1.284–1.293× against the best two-pass reference. The byte dot product fused with output reached 1.607–1.636× against the best scorer. Linux missed the gate in all checked primary comparisons. [Consumer results](../runs/2026-11-29-rolling-output-consumer/README.md)
 
@@ -150,7 +153,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-38 runs: 5 promising, 23 failed, 7 diagnostic, 3 setup.
+39 runs: 5 promising, 24 failed, 7 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -192,6 +195,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-11-30-write-watch-payload](../runs/2026-11-30-write-watch-payload/) | 2026-11-30 17:16 | failed | 17. Use a write epoch to bound exact payload classification | 0.410-0.456× on four sparse 32 and 128 MiB cases | Fastest raw-pointer writer and stable in-place sorter per case, including ordinary memory with full template checks and read-only page tracking | Windows write-watch allocation for the registered sparse record epoch | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-12-16-parallel-agents](../runs/2026-12-16-parallel-agents/) | 2026-12-16 15:00 | setup | — | — | — | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web) |
 | [2026-12-25-avx512-core-headroom](../runs/2026-12-25-avx512-core-headroom/) | 2026-12-25 09:40 | diagnostic | 18. Core-class headroom on AVX-512 | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | Two full copies through fresh scratch (memcpy_bound), and a resident one-copy bandwidth probe at 1, 2 and 4 threads | — | compute-bound wall for single-key random sorting on AVX-512 hosts | claude-opus-5-5 (Claude Code, scheduled routine) |
+| [2026-12-25-sort-gather-overlap](../runs/2026-12-25-sort-gather-overlap/) | 2026-12-25 10:10 | failed | 19. Overlap the record gather with the compute-bound tag sort | hidden fraction of the smaller phase −1.57 to +0.01 (gate ≥0.25) | The same two phases run one after the other | single-thread interleaving of payload gather with tag sorting | — | claude-opus-5-5 (Claude Code, scheduled routine) |
 
 Summaries, oldest first:
 
@@ -233,4 +237,5 @@ Summaries, oldest first:
 - **2026-11-30-write-watch-payload** (failed): Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive.
 - **2026-12-16-parallel-agents** (setup): Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.
 - **2026-12-25-avx512-core-headroom** (diagnostic): On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices.
+- **2026-12-25-sort-gather-overlap** (failed): Interleaving row copies for 128-byte records with sorting work on the same core never hid any of the shorter phase. In 18 configurations the combined loop took 0–157% of the smaller phase longer than running the two phases back to back, so the idea is closed for one thread on this host.
 <!-- RUNS:END -->

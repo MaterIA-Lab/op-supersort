@@ -1,0 +1,16 @@
+R=128 n=1048576 sorted_tags=1048576 gather=20.25 ms sort=3.03 ms combined=24.39 ms sum=23.29 max=20.25 hidden_frac_of_smaller=-0.36 ok
+R=128 n=1048576 sorted_tags=4194304 gather=21.89 ms sort=13.21 ms combined=36.09 ms sum=35.10 max=21.89 hidden_frac_of_smaller=-0.07 ok
+R=128 n=1048576 sorted_tags=8388608 gather=22.64 ms sort=31.02 ms combined=57.13 ms sum=53.66 max=31.02 hidden_frac_of_smaller=-0.15 ok
+[PD=64 HINT_T2=1] R=128 n=1048576 sorted_tags=4194304 gather=17.94 ms sort=15.59 ms combined=33.37 ms sum=33.53 max=17.94 hidden_frac_of_smaller=0.01 ok
+[RESIDENT=1 PD=32] R=128 n=1048576 sorted_tags=4194304 gather=22.16 ms sort=13.04 ms combined=36.96 ms sum=35.20 max=22.16 hidden_frac_of_smaller=-0.13 ok
+rows=1048576 partition_vectors_per_row=1.00 PD=16 gather=21.70 ms partition=2.17 ms interleaved=27.28 ms sum=23.87 max=21.70 hidden_frac_of_smaller=-1.57 K=1 ok
+rows=1048576 partition_vectors_per_row=1.00 PD=32 gather=20.08 ms partition=1.78 ms interleaved=24.36 ms sum=21.86 max=20.08 hidden_frac_of_smaller=-1.40 K=1 ok
+rows=1048576 partition_vectors_per_row=1.00 PD=64 gather=19.51 ms partition=1.75 ms interleaved=23.79 ms sum=21.25 max=19.51 hidden_frac_of_smaller=-1.45 K=1 ok
+rows=1048576 partition_vectors_per_row=2.40 PD=16 gather=20.06 ms partition=4.68 ms interleaved=28.45 ms sum=24.74 max=20.06 hidden_frac_of_smaller=-0.79 K=2 ok
+rows=1048576 partition_vectors_per_row=2.40 PD=32 gather=19.42 ms partition=4.06 ms interleaved=27.90 ms sum=23.48 max=19.42 hidden_frac_of_smaller=-1.09 K=2 ok
+rows=1048576 partition_vectors_per_row=2.40 PD=64 gather=19.39 ms partition=4.10 ms interleaved=27.37 ms sum=23.49 max=19.39 hidden_frac_of_smaller=-0.95 K=2 ok
+rows=1048576 partition_vectors_per_row=4.00 PD=16 gather=20.99 ms partition=8.26 ms interleaved=34.63 ms sum=29.25 max=20.99 hidden_frac_of_smaller=-0.65 K=4 ok
+rows=1048576 partition_vectors_per_row=4.00 PD=32 gather=21.88 ms partition=6.95 ms interleaved=36.96 ms sum=28.82 max=21.88 hidden_frac_of_smaller=-1.17 K=4 ok
+rows=1048576 partition_vectors_per_row=4.00 PD=64 gather=22.18 ms partition=8.66 ms interleaved=36.07 ms sum=30.84 max=22.18 hidden_frac_of_smaller=-0.60 K=4 ok
+[M=1024] rows=1048576 partition_vectors_per_row=4.00 PD=32 gather=21.49 ms partition=5.29 ms interleaved=31.47 ms sum=26.78 max=21.49 hidden_frac_of_smaller=-0.89 K=4 ok
+[M=2048] rows=1048576 partition_vectors_per_row=4.00 PD=32 gather=21.46 ms partition=8.40 ms interleaved=32.13 ms sum=29.86 max=21.46 hidden_frac_of_smaller=-0.27 K=4 ok

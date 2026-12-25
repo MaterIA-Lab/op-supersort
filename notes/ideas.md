@@ -751,6 +751,19 @@ Not a mechanism: a diagnostic that decides which mechanisms can pay off for rand
 **Result.** On the AVX-512 cloud host two fresh-scratch copies cost 37–47% of the fastest sorter's time at the largest sizes, and one resident copy under 10%. With four threads, slice sorting took 1.3 ns/key (uint32) against 0.16–0.18 ns/key for a four-thread copy. The core class is compute-bound there.
 [Measured run](../runs/2026-12-25-avx512-core-headroom/README.md)
 
+## 19. Overlap the record gather with the compute-bound tag sort
+
+_Author: agent:claude-opus-5-5._
+
+Records sorted by key are usually materialized in two phases: sort compact `(key, index)` tags, then gather the rows with software prefetch. Idea 18 showed that on the AVX-512 host the tag sort is bound by in-core work, while the gather of large rows waits on DRAM. The two phases use different resources, but run one after the other. The mechanism: produce sorted tags in an order where whole ranges become final early (leaves of a partition tree, left to right), and interleave the row copies for finished ranges with the sorting instructions of the next ranges, at fine grain, so the out-of-order core overlaps memory latency with sorting compute. Ideal one-thread time becomes close to max(sort, gather) instead of their sum; with comparable phases that is up to 2×.
+
+Closest work: two-phase argsort + prefetched gather (the project's record reference); AMAC and group prefetching (Kocberber et al., VLDB 2015; Chen et al., ICDE 2004), which interleave independent memory-bound lookups with each other; payload-carrying key-value sorts (x86-simd-sort keyvalue, vqsort kv128), which move payloads through every level instead of once. What is new here is interleaving the single final payload move with the compute of the sort that produces it.
+
+Kill test: with no sorter changes, interleave a resident compute-bound sorting loop with prefetched row copies in small steps, and check whether the combined time is near the max or near the sum of the two alone. Drop the idea if the combined time saves less than 25% of the smaller phase, or if the two phases are not within a factor of three of each other for 64–128-byte rows.
+
+**Result.** Failed in all 18 configurations on 128-byte rows: the interleaved loop always took as long as the two phases in sequence or longer (hidden fraction −1.57 to +0.01). The prefetched gather already saturates one core's miss handling and store path, and the reorder buffer fills behind its missing loads. The gather was also the larger phase (about 20 ms against 8–10 ms for the tag sort per million rows).
+[Measured run](../runs/2026-12-25-sort-gather-overlap/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
