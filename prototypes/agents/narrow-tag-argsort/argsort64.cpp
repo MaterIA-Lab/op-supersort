@@ -44,6 +44,7 @@ template<int DB,int WIDE> static void run64(const uint64_t* k,uint32_t* out,size
   P* T=(P*)nta::alloc_huge(n*sizeof(P)); scatter64<DB>(k,n,mn,shift,T,off);
   uint64_t* B=(uint64_t*)nta::alloc64(2*mxb*8+64);
   for(unsigned d=0;d<D;d++){ size_t m=off[d+1]-off[d]; P* t=T+off[d]; uint32_t* o=out+off[d]; if(!m) continue; if(m==1){o[0]=(uint32_t)t[0].i;continue;}
+    if(shift==0 && WIDE!=1 && WIDE!=2){ for(size_t j=0;j<m;j++) o[j]=(uint32_t)t[j].i; continue; } // the digit is the whole key: bucket already in stable order
     int L=64-__builtin_clzll(m-1); uint64_t rmask= shift>=64?~0ull:((1ull<<shift)-1);
     if(WIDE==2){ uint64_t* kk=B; uint64_t* vv=B+mxb; for(size_t j=0;j<m;j++){kk[j]=t[j].k; vv[j]=t[j].i;}
       x86simdsortStatic::keyvalue_qsort(kk,vv,m); for(size_t j=0;j<m;j++) o[j]=(uint32_t)vv[j]; continue; }
@@ -67,6 +68,8 @@ template<int WIDE> static void nta64(const uint64_t* k,uint32_t* out,size_t n){
 using F=std::function<void(const uint64_t*,uint32_t*,size_t)>;
 int main(int argc,char**argv){ size_t n=strtoull(argv[1],0,0); uint64_t seed=strtoull(argv[2],0,0); int reps=atoi(argv[3]); const char* only=argc>4?argv[4]:""; int dist=argc>5?atoi(argv[5]):0;
   std::vector<uint64_t> k(n); std::vector<uint32_t> out(n); uint64_t s=seed; for(auto&x:k){ x=sm(s); if(dist==1) x%=1000; else if(dist==2) x&=(1ull<<40)-1; }
+  if(dist==3) std::sort(k.begin(),k.end()); if(dist==4) std::sort(k.rbegin(),k.rend());
+  if(dist==5){ std::sort(k.begin(),k.end()); for(size_t i=0;i<n/100;i++){ size_t a=sm(s)%n,b=sm(s)%n; std::swap(k[a],k[b]); } } // 1% random swaps
   std::vector<std::pair<const char*,F>> M={
    {"vq_k64v64",[](const uint64_t*k,uint32_t*o,size_t n){ hwy::K64V64*t=(hwy::K64V64*)nta::alloc_huge(n*16); for(size_t i=0;i<n;i++){t[i].key=k[i];t[i].value=i;} hwy::VQSort(t,n,hwy::SortAscending()); for(size_t i=0;i<n;i++) o[i]=(uint32_t)t[i].value; free(t);}},
    {"xss_kv64",[](const uint64_t*k,uint32_t*o,size_t n){ uint64_t*c=(uint64_t*)nta::alloc_huge(n*8); uint64_t*v=(uint64_t*)nta::alloc_huge(n*8); memcpy(c,k,n*8); for(size_t i=0;i<n;i++)v[i]=i; x86simdsortStatic::keyvalue_qsort(c,v,n); for(size_t i=0;i<n;i++)o[i]=(uint32_t)v[i]; free(c); free(v);}},
