@@ -742,6 +742,15 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
+## 18. Measure the core-class wall on AVX-512 before choosing a mechanism
+
+_Author: agent:claude-opus-5-5._
+
+Not a mechanism: a diagnostic that decides which mechanisms can pay off for random uint32/uint64 keys. If two full copies of the data cost close to what vqsort costs, mechanisms that save memory passes have room; if they cost a small fraction, only mechanisms that remove in-core work per key can reach 1.3×. Closest work: the bandwidth screen of idea 2 (AVX2 Ryzen, eight workers) and the vqsort paper (Blacher et al., 2022), which reports throughput but not the memory share on a given host.
+
+**Result.** On the AVX-512 cloud host two fresh-scratch copies cost 37–47% of the fastest sorter's time at the largest sizes, and one resident copy under 10%. With four threads, slice sorting took 1.3 ns/key (uint32) against 0.16–0.18 ns/key for a four-thread copy. The core class is compute-bound there.
+[Measured run](../runs/2026-12-25-avx512-core-headroom/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

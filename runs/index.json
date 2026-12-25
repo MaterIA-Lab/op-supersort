@@ -957,6 +957,32 @@
       "host": "none",
       "cost": "not captured",
       "title_es": "Coordinación para agentes que trabajan en paralelo"
+    },
+    {
+      "id": "2026-12-25-avx512-core-headroom",
+      "path": "runs/2026-12-25-avx512-core-headroom/",
+      "title": "Where the time goes when sorting random integers on an AVX-512 cloud host",
+      "date": "2026-12-25 09:40",
+      "verdict": "diagnostic",
+      "summary": "On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-xeon-avx512",
+      "idea": "18. Core-class headroom on AVX-512",
+      "result": "vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch",
+      "baseline": "Two full copies through fresh scratch (memcpy_bound), and a resident one-copy bandwidth probe at 1, 2 and 4 threads",
+      "opens": [
+        "compute-bound wall for single-key random sorting on AVX-512 hosts"
+      ],
+      "cost": "not captured",
+      "estimate": true,
+      "how": "Time the fastest known sorters on random 32- and 64-bit integers at sizes from 4,096 keys to 1 GiB, and compare each time with how long it takes merely to copy the same data. If sorting took barely longer than copying, a new idea that saves memory traffic could pay off. If sorting takes several times longer, the work inside the processor is what has to shrink.",
+      "compared_with": "vqsort (Google Highway), x86-simd-sort with AVX-512, IPS4o and IPS2Ra (sequential), std::sort, and three radix sorts written for this run, including one with write-combining staging buffers.",
+      "faster_where": "Nothing here is a new sorter. Sorting 512 MiB of random 32-bit keys took 4.9–5.9 ns per key, while two full copies took 2.3 ns per key and one copy into memory already in use took 0.4 ns per key. With four threads, sorting each quarter separately took 1.3 ns per key against 0.16–0.18 ns per key for a four-thread copy. The radix sorts written here were 2.3–3.5 times slower than vqsort on this machine.",
+      "title_es": "Dónde se va el tiempo al ordenar enteros aleatorios en un servidor en la nube con AVX-512",
+      "how_es": "Medir los ordenadores más rápidos conocidos sobre enteros aleatorios de 32 y 64 bits, desde 4.096 claves hasta 1 GiB, y comparar cada tiempo con lo que cuesta simplemente copiar los mismos datos. Si ordenar costara poco más que copiar, una idea que ahorre tráfico de memoria podría compensar. Si cuesta varias veces más, lo que hay que reducir es el trabajo dentro del procesador.",
+      "compared_with_es": "vqsort (Google Highway), x86-simd-sort con AVX-512, IPS4o e IPS2Ra secuenciales, std::sort y tres ordenaciones por radix escritas para esta prueba, una de ellas con búferes de combinación de escrituras.",
+      "faster_where_es": "Aquí no hay un ordenador nuevo. Ordenar 512 MiB de claves aleatorias de 32 bits costó entre 4,9 y 5,9 ns por clave, mientras que dos copias completas costaron 2,3 ns por clave y una copia a memoria ya en uso 0,4 ns por clave. Con cuatro hilos, ordenar cada cuarto por separado costó 1,3 ns por clave frente a 0,16–0,18 ns por clave de una copia con cuatro hilos. Las ordenaciones por radix escritas aquí fueron entre 2,3 y 3,5 veces más lentas que vqsort en esta máquina."
     }
   ]
 }
