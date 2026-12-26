@@ -2,9 +2,12 @@
 
 A living summary of what has been tried and what was learned, written for people. The detailed, agent-oriented state is in [notes/agent-brief.md](notes/agent-brief.md). The final summary will go in [SUMMARY.md](SUMMARY.md) when the project closes.
 
-_Last updated: 2026-11-30._
+_Last updated: 2026-12-26._
 
 ## Where we are
+
+On the project's first machine with 512-bit vector instructions, the strongest existing sorters set a much higher bar than assumed. With 4 threads, x86-simd-sort using OpenMP sorted 16 million random 32-bit keys in about 31 ms, against about 100 ms for the parallel IPS2Ra previously treated as the reference. Even one thread of vqsort (80–89 ms) beat the 4-thread IPS2Ra there. The run also ruled out using the processor's matrix unit for radix counting: counting is only about 11% of radix-sort time. No relevant finding yet.
+[AVX-512 reference landscape](runs/2026-12-26-avx512-reference-landscape/README.md)
 
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
@@ -159,10 +162,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-37 runs: 5 promising, 23 failed, 6 diagnostic, 3 setup.
+38 runs: 5 promising, 23 failed, 7 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-26 10:00 | [Strongest references on an AVX-512 host](runs/2026-12-26-avx512-reference-landscape/) | 🔎 diagnostic | x86-simd-sort OpenMP 2.3–3.3× vs IPS2Ra parallel (4 threads, uint32); AMX bound ≤1.14× over LSD radix | On the project's first AVX-512 machine, x86-simd-sort with OpenMP on 4 threads sorted uint32 keys 2.3–3.3× faster than parallel IPS2Ra, which had been assumed to be the strongest parallel reference. Single-thread vqsort and x86-simd-sort also beat 4-thread IPS2Ra at 16M keys. For 128-byte records, sorting key tags and then gathering rows beat IPS4o and IPS2Ra on whole rows by 1.5–2.3×. A matrix unit (AMX) cannot help radix counting enough to matter, because counting was only 11–12% of the radix sort's time. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
 | 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |

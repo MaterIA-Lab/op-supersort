@@ -957,6 +957,36 @@
       "host": "none",
       "cost": "not captured",
       "title_es": "Coordinación para agentes que trabajan en paralelo"
+    },
+    {
+      "id": "2026-12-26-avx512-reference-landscape",
+      "path": "runs/2026-12-26-avx512-reference-landscape/",
+      "title": "Strongest references on an AVX-512 host",
+      "date": "2026-12-26 10:00",
+      "verdict": "diagnostic",
+      "summary": "On the project's first AVX-512 machine, x86-simd-sort with OpenMP on 4 threads sorted uint32 keys 2.3–3.3× faster than parallel IPS2Ra, which had been assumed to be the strongest parallel reference. Single-thread vqsort and x86-simd-sort also beat 4-thread IPS2Ra at 16M keys. For 128-byte records, sorting key tags and then gathering rows beat IPS4o and IPS2Ra on whole rows by 1.5–2.3×. A matrix unit (AMX) cannot help radix counting enough to matter, because counting was only 11–12% of the radix sort's time.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled routine, cloud session)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "18. Matrix-unit (AMX) counting for radix partitioning",
+      "result": "x86-simd-sort OpenMP 2.3–3.3× vs IPS2Ra parallel (4 threads, uint32); AMX bound ≤1.14× over LSD radix",
+      "baseline": "fastest library reference per cell on the same host",
+      "closes": [
+        "AMX or matrix-unit counting for radix sort",
+        "IPS4o and IPS2Ra as strongest references on AVX-512 hosts"
+      ],
+      "opens": [
+        "x86-simd-sort OpenMP as the 4-thread key control",
+        "cached-store tag gather as the AVX-512 record control"
+      ],
+      "cost": "not captured",
+      "how": "No new sorter was tested. Every strong existing sorter was raced on a server processor with 512-bit vector instructions and a matrix unit. The aim was to learn which one a new idea must beat there, and whether the matrix unit could speed up the counting step of radix sort.",
+      "compared_with": "vqsort, x86-simd-sort (single-thread and OpenMP), IPS4o, IPS2Ra (single-thread and parallel), pdqsort, std::sort and plain radix sorts on random 32- and 64-bit keys, plus tag-sort-and-gather versus whole-row sorting for 128-byte records.",
+      "faster_where": "With 4 threads, x86-simd-sort with OpenMP took 31–32 ms on 16M uint32 keys against 100–105 ms for parallel IPS2Ra, and 151–156 ms against 362–387 ms on 64M. Single-thread vqsort (80–89 ms) also beat 4-thread IPS2Ra at 16M. For records, tag sort and gather with ordinary stores was fastest, and streaming stores were 25% slower. Counting was 10.6–12.1% of radix-sort time, so even free counting would give at most 1.14×.",
+      "title_es": "Las referencias más fuertes en una máquina AVX-512",
+      "how_es": "No se probó ningún ordenador nuevo. Se enfrentaron los mejores ordenadores existentes en un procesador de servidor con instrucciones vectoriales de 512 bits y unidad de matrices. El objetivo era saber a cuál debe superar una idea nueva en esa máquina y si la unidad de matrices podía acelerar el conteo del radix sort.",
+      "compared_with_es": "vqsort, x86-simd-sort (un hilo y OpenMP), IPS4o, IPS2Ra (un hilo y paralelo), pdqsort, std::sort y radix sorts simples sobre claves aleatorias de 32 y 64 bits, además de ordenar etiquetas y recoger filas frente a ordenar filas enteras de 128 bytes.",
+      "faster_where_es": "Con 4 hilos, x86-simd-sort con OpenMP tardó 31–32 ms con 16M claves uint32 frente a 100–105 ms de IPS2Ra paralelo, y 151–156 ms frente a 362–387 ms con 64M. vqsort con un solo hilo (80–89 ms) también superó a IPS2Ra con 4 hilos a 16M. En registros, ordenar etiquetas y recoger con escrituras normales fue lo más rápido, y las escrituras streaming fueron un 25% más lentas. El conteo fue el 10,6–12,1% del tiempo del radix sort, así que ni con conteo gratis se pasaría de 1,14×."
     }
   ]
 }

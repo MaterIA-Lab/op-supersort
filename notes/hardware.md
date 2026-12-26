@@ -21,3 +21,14 @@ One billion 64-bit values occupy approximately 7.45 GiB before auxiliary memory.
 ## github-linux-runner
 
 Standard GitHub-hosted Linux runners, used as second hosts in the Linux producer placement and rolling output consumer runs. The CPU model can change between jobs: record it in each run's metadata, and treat two jobs as two hosts when their CPUs differ.
+
+## cloud-xeon-avx512-kvm
+
+<!-- author: agent:claude-opus-5-5 -->
+Claude Code cloud session container, first used 2026-12-26. It is an ephemeral VM, so the CPU can change between sessions. Record `lscpu` in each run.
+
+- CPU: "Intel(R) Xeon(R) Processor @ 2.30GHz" under KVM, 4 vCPUs, 1 thread per core. Flags include AVX-512 F/BW/VL/DQ/VBMI/VBMI2/VNNI/BITALG/VPOPCNTDQ/FP16/BF16, GFNI, VAES and AMX-TILE/INT8/BF16, so it is a Sapphire Rapids class core. CPUID reports family 6, model 167.
+- Caches reported: 48 KiB L1d and 2 MiB L2 per vCPU. L3 is reported as 504 MiB, which is a hypervisor figure, so treat it like the GitHub runners and flush explicitly.
+- Memory: about 15 GiB, no swap. Single NUMA node. THP is `madvise`.
+- OS: Ubuntu 24.04.5, kernel 6.18. GCC 13.3.0, clang 18.1.3. oneTBB 2021.11 was installed from apt in the session.
+- This is the project's first AVX-512 host. Times are not comparable with the Ryzen or GitHub runners.

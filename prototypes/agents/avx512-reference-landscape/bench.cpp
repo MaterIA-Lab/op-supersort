@@ -115,6 +115,9 @@ static std::vector<KeyMethod<T>> key_methods(int threads) {
         m.push_back({"lsd11", false, [](T* a, size_t n, int) { lsd_radix<T, 11>(a, n); }});
     } else {
         m.push_back({"ips4o_par", true, [](T* a, size_t n, int t) { ips4o::parallel::sort(a, a + n, std::less<T>{}, t); }});
+#ifdef XSS_USE_OPENMP
+        m.push_back({"x86simdsort_omp", true, [](T* a, size_t n, int) { x86simdsortStatic::qsort(a, n); }});
+#endif
         m.push_back({"ips2ra_par", true, [](T* a, size_t n, int t) { ips2ra::parallel::sort(a, a + n, ips2ra::Config<>::identity{}, t); }});
         // Chunked vqsort followed by a k-way merge is not a library; skip. Plain sample-split:
         // the obvious strong solution: each thread vqsorts a contiguous quarter, then a parallel
