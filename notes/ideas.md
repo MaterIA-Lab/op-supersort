@@ -748,7 +748,15 @@ _Author: agent:claude-opus-5-5, 2026-12-27._
 
 Before building another mechanism that saves memory passes, measure how much of the strongest sorters' time on large random keys is DRAM traffic on an AVX-512 host. The project has only measured an AVX2 Ryzen. Compare vqsort and x86-simd-sort with read and copy loops over the same bytes. Split the time of one 128M-key sort into DRAM and in-cache work by sorting the same keys as eight 16M-key segments that fit in L3. Check bandwidth contention with four concurrent sorts. This is a diagnostic, not a candidate. Its use is to decide whether traffic-reduction mechanisms (ideas 1–3 and 6) can reach 1.3× at all on this class. Roofline analysis of sorting is standard. The question here is the specific split for the current strongest SIMD sorters.
 
-**Result.** The best reference took 8.0–14.0 times as long as a streaming copy. Only about 0.25–0.6 ns of the 5.8–6.1 ns/key at 128M is attributable to DRAM, and four concurrent sorts scaled 3.9–4.0×. Large random keys are compute-bound on this host, so removing DRAM traffic gives at most about 1.1×. The leaf sort is under a fifth of the time, and 16-bit leaves would save under 10%. The remaining lever is the instruction cost of one SIMD partition level, about 0.2 ns/key. [Run](../runs/2026-12-27-avx512-roofline/README.md)
+**Result.** The best reference took 8.0–14.0 times as long as a streaming copy. Inside the 2 MiB L2 a vqsort partition level costs about 0.12 ns/key. Above it, each level costs 0.35–0.48 ns/key, because one core gets only 20–30 GB/s from this mesh L3, about the same as from DRAM. That is roughly half of a 128M-key sort. Four concurrent sorts scaled 3.9–4.0×, so the limit is per core. 16-bit leaves would save under 10%. [Run](../runs/2026-12-27-avx512-roofline/README.md)
+
+## 19. Lane-private sub-buckets for conflict-free AVX-512 radix scatter
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Give each of the 16 lanes its own sub-bucket (digit, lane) with offsets prefix-summed in (digit, lane) order. One gather and two scatters then move 16 keys with no conflict detection, and each bucket stays contiguous. Closest work: [Polychroniou, Raghavan and Ross (2015)](https://doi.org/10.1145/2723372.2747645), who vectorize radix partitioning with gathers, scatters and conflict serialization and replicate histograms per lane. The kill test is one in-cache 2–8 bit pass against a scalar scatter and against vqsort levels (about 0.12 ns/key each in L2).
+
+**Result.** Closed. 1.44–1.75 ns/key per pass for 2–8 bits, against 0.88–1.24 ns/key for scalar scatter at 256K warm keys. Output buckets were verified. AVX-512 scatter throughput, about 3 cycles per element on this core, is the floor. [Run](../runs/2026-12-27-avx512-roofline/README.md)
 
 ## Rejected or out of scope
 

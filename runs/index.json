@@ -964,28 +964,28 @@
       "title": "Where the time goes when an AVX-512 machine sorts large random arrays",
       "date": "2026-12-27 09:20",
       "verdict": "diagnostic",
-      "summary": "On a 4-vCPU AVX-512 Xeon VM, the fastest sorters of large random uint32 and uint64 arrays (vqsort, x86-simd-sort) take 8–14 times as long as one streaming copy of the data. Moving data to and from DRAM explains only about a tenth of that, and four independent sorts on four cores scale linearly. The class is compute-bound here, so mechanisms that only save memory passes cannot reach 1.3×.",
+      "summary": "On a 4-vCPU AVX-512 Xeon VM, the fastest sorters of large random uint32 and uint64 arrays (vqsort, x86-simd-sort) take 8–14 times as long as one streaming copy. Partition levels that run inside the 2 MiB L2 cost about 0.12 ns per key. Each level above it costs 0.35–0.48 ns, because one core reads and writes L3 at only 20–30 GB/s, no faster than DRAM. About half the time of a 128M-key sort is spent there.",
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
       "agent": "claude",
       "host": "cloud-linux-x86-avx512",
       "idea": "18. Traffic headroom on AVX-512 hosts",
-      "result": "best reference 8.0–14.0× a copy round trip; DRAM share about 0.5–1.0 of 5.8–6.1 ns/key at 128M",
+      "result": "best reference 8.0–14.0× a copy round trip; partition levels about 0.12 ns/key inside L2 and 0.35–0.48 ns/key above it",
       "baseline": "fastest of vqsort, x86-simd-sort, IPS4o, IPS2Ra and LSD radix per cell",
       "closes": [
-        "memory-traffic reduction as the lever for large random keys on this host",
-        "16-bit narrowing of leaf sorts"
+        "16-bit narrowing of leaf sorts",
+        "lane-private AVX-512 scatter for radix passes"
       ],
       "opens": [
-        "instruction cost of the SIMD partition level as the remaining lever"
+        "fewer partition passes outside L2 for large random keys"
       ],
       "cost": "not captured",
       "how": "Time the strongest sorting libraries on random keys and compare them with the time to simply read and copy the same bytes. Then split the time of a large sort into the part spent on DRAM traffic and the part spent computing, by sorting the same keys as one array or as eight cache-sized pieces and by running four sorts at once.",
       "compared_with": "vqsort (Google Highway), x86-simd-sort (Intel), IPS4o and IPS2Ra (sequential), a byte-wise LSD radix sort, and plain read, memcpy and streaming-copy loops over the same bytes.",
-      "faster_where": "Nothing was raced as a candidate. vqsort or x86-simd-sort was fastest in every cell, 4–5× ahead of IPS4o and IPS2Ra. One 128M-key sort cost only about 1 ns/key more than eight in-cache 16M-key sorts, and four parallel sorts ran 3.9× the throughput of one.",
+      "faster_where": "Nothing was raced as a candidate. vqsort or x86-simd-sort was fastest in every cell, 4–5× ahead of IPS4o and IPS2Ra. Inside L2 one core copies at about 120 GB/s, and above L2 at 14–31 GB/s, whether the data is in L3 or DRAM. Four sorts on four cores scaled 3.9×, so the limit is per core.",
       "title_es": "Dónde se va el tiempo al ordenar arrays aleatorios grandes con AVX-512",
       "how_es": "Medir las mejores bibliotecas de ordenación con claves aleatorias y compararlas con el tiempo de leer y copiar los mismos bytes. Después separar el tiempo de una ordenación grande en tráfico con la DRAM y cómputo, ordenando las mismas claves como un solo array o como ocho trozos que caben en caché, y lanzando cuatro ordenaciones a la vez.",
       "compared_with_es": "vqsort (Google Highway), x86-simd-sort (Intel), IPS4o e IPS2Ra (secuenciales), una ordenación radix LSD por bytes y bucles de lectura, memcpy y copia en streaming sobre los mismos bytes.",
-      "faster_where_es": "No se compitió con ningún candidato. vqsort o x86-simd-sort fue el más rápido en todas las celdas, 4–5× por delante de IPS4o e IPS2Ra. Ordenar 128M claves de una vez costó solo cerca de 1 ns/clave más que ocho ordenaciones de 16M en caché, y cuatro ordenaciones en paralelo dieron 3,9× el rendimiento de una."
+      "faster_where_es": "No se compitió con ningún candidato. vqsort o x86-simd-sort fue el más rápido en todas las celdas, 4–5× por delante de IPS4o e IPS2Ra. Dentro de la L2 un núcleo copia a unos 120 GB/s, y por encima de la L2 a 14–31 GB/s, tanto si los datos están en L3 como en DRAM. Cuatro ordenaciones en cuatro núcleos escalaron 3,9×, así que el límite es por núcleo."
     }
   ]
 }
