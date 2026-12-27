@@ -52,6 +52,19 @@ Raw rows: [`dev-seed271.csv`](dev-seed271.csv) (`n,seed,dist,contract,round,meth
 
 **A bound for this class on this host.** Every partition step measured here costs about 0.14–0.16 ns per key per bit of split inside L2. That holds for SIMD binary levels (0.11–0.14 per level) and for a scalar 256-way scatter (about 1.25 ns per 8 bits; see the [roofline run](../2026-12-27-avx512-roofline/README.md)). Sorting 128M random 32-bit keys needs about 27 bits of splitting, so any partition-based design costs at least about 3.8 ns/key plus at least two round trips (≥0.8). That is at most about 1.2–1.25× over vqsort's 5.1–5.8 ns/key. Reaching 1.3× on uniform keys needs a partition step that costs clearly less per bit, not a new arrangement of the same steps.
 
+## Follow-up: more bits per bandwidth-bound pass (idea 22)
+
+If a level above L2 is bound by bandwidth, a k-way compress partition might resolve more bits for one round trip. One out-of-place pass over 128M flushed keys ([`kway-pass.txt`](kway-pass.txt), `kway.cpp`) cost:
+
+| Partition | ns/key | ns per resolved bit |
+|---|---|---|
+| 2-way | 0.545 | 0.545 |
+| 4-way | 0.773 | 0.387 |
+| 8-way | 0.970 | 0.323 |
+| 16-way | 1.897 | 0.474 |
+
+A memcpy round trip took 0.355 ns/key. The registered kill condition was 4-way ≤ 0.55 ns/key, and it failed. With about nine bits above L2, the best case would save about 0.7 ns/key, roughly 1.1–1.15× overall.
+
 ## Limitations
 
 - Development seed only. The verdict comes from the kill rule in the protocol, not from the holdout gate.
