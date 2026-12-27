@@ -30,5 +30,7 @@ g++ -O3 -DNDEBUG -march=native -std=c++20 -I$E/highway -I$E/x86-simd-sort/src \
 ## Limits
 
 - Only `uint32_t` keys without payload, ascending, one thread.
+- **There is a performance cliff above about 400 places of displacement.** Beyond the 256-key register window it switches to a scalar path, and the gain drops to about 1.1× at 512 places and below 1× at 1,024 places (16M keys). An adversarially placed pair of late keys can make it 0.42× of vqsort. Output stays exact.
+- Repairs can use scratch memory proportional to the keys they move, up to n/8.
 - Measured on one machine (Intel Xeon, family 6 model 207, cloud VM) with synthetic data.
 - When a few keys are very far from their place (for example 0.1% displaced by tens of thousands of positions), it currently falls back to vqsort. When disorder is mostly beyond 256 places (exponential delays with a mean of 32 places), it uses a slower scalar path and gains only about 1.3×.
