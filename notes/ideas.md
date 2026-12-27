@@ -768,6 +768,14 @@ Do all the work above L2 in two passes over memory. Pass 1 reads each L2-sized c
 
 **Result.** Killed on development data: 0.920–0.967× against the best reference at 64M and 128M uniform keys, even with non-temporal stores, and 0.73–0.89× on the skewed and duplicate controls. Holdout seeds not spent. Splitting inside L2 costs about 0.14 ns per key per level, and the two passes 1.0–1.5 ns/key. Together they matched the slow levels they replaced. Every partition step measured on this host costs about 0.14–0.16 ns per key per bit of split, which bounds any partition-based sort of 128M random keys at about 1.2–1.25× over vqsort. [Run](../runs/2026-12-27-staged-partition/README.md)
 
+## 21. Presence-bitmap leaves for dense key ranges
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Partition steps cost about 0.14 ns per key per bit (idea 20). A presence bitmap over a key range resolves all bits of the range at once: set one bit per key, record repeated values in a sorted exception list, then emit the set bits in order with AVX-512 VBMI2 `vpcompressb` on a byte iota. For 128M uniform u32 the density is 1/32, so a bucket of a few thousand to a few million keys has a cache-resident bitmap. Closest work: Bentley's bit-vector sort of distinct integers (Programming Pearls, column 1) and counting sort as the last digit of radix sorts.
+
+**Result.** Closed. On the same keys at density 1/32, the leaf ran at 0.73–1.04× of vqsort with warm data (8 KiB–1 MiB bitmaps) and 0.40–0.76× with flushed data (8 KiB–32 MiB). Setting a random bit in an L2-sized bitmap cost 1.9–3.3 ns/key, about as much as the partition levels it replaces, and emission another 0.9–2.3 ns/key. Output verified byte for byte, duplicates included. [Data](../runs/2026-12-27-avx512-roofline/bitmapleaf.txt) · [Source](../prototypes/agents/avx512-roofline/bitmapleaf.cpp)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

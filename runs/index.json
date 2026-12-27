@@ -973,7 +973,8 @@
       "baseline": "fastest of vqsort, x86-simd-sort, IPS4o, IPS2Ra and LSD radix per cell",
       "closes": [
         "16-bit narrowing of leaf sorts",
-        "lane-private AVX-512 scatter for radix passes"
+        "lane-private AVX-512 scatter for radix passes",
+        "presence-bitmap leaves"
       ],
       "opens": [
         "fewer partition passes outside L2 for large random keys"
