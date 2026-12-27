@@ -12,6 +12,18 @@ budget:
   limit: null # No fixed project cap.
 tags: [performance, sorting, cpu, algorithms]
 results:
+  - metric: Carry-window sort of 16M and 128M uint32 keys each within about 16 or 256 ranks of their sorted position (two holdout seeds, one AVX-512 cloud VM thread, single host)
+    value: 2.892-4.689x
+    baseline: Fastest of vqsort, x86-simd-sort, pdqsort, std::sort, std::stable_sort, TimSort and insertion sort per cell
+    link: runs/2026-12-27-carry-window-sort/README.md
+  - metric: Chunk-staged sample partition of 64M and 128M uniform uint32 (development seed, killed before holdout)
+    value: 0.920-0.967x
+    baseline: Fastest of vqsort, x86-simd-sort and MSD radix + vqsort on one AVX-512 cloud VM thread
+    link: runs/2026-12-27-staged-partition/README.md
+  - metric: Fused cyclic-slot rank scoring against fused compact age tags, 32-key rolling argsort, three 16 MiB inputs
+    value: 0.909-0.974x
+    baseline: Fastest fused age-tag variant on one AVX-512 cloud VM thread
+    link: runs/2026-12-27-rolling-age-score/README.md
   - metric: Stable in-place sort after an opaque write epoch using Windows write tracking
     value: 0.410-0.456x
     baseline: Fastest full template check and sparse placement on ordinary memory on one Ryzen thread

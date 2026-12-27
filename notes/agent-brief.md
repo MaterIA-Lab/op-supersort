@@ -16,6 +16,7 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 | Line | Status | Evidence | Next step |
 |---|---|---|---|
+| Carry-window sort for locally disordered keys (idea 23) | **Promising: owner notified (≥1.5×); broad exploration paused** | 2.892–4.689× on all 8 primary holdout cells (`jitter16` and `jitter256`, 16M and 128M, seeds 130363 and 524287) against the fastest of vqsort, xss, pdqsort, std::sort, stable_sort, TimSort and insertion sort. A textbook scalar carry merge reached only 1.08–1.44×. Controls 0.38–0.95×, and a 0.1% heavy tail 0.92–0.95× (fallback). One host. | Wait for the owner's decision. Then reproduce on a second host and on real event-time data, and add exception lists for far-displaced keys with new holdout seeds. [Run](../runs/2026-12-27-carry-window-sort/README.md) |
 | Per-step cost of large random-key sorts on AVX-512 (idea 18) | Diagnostic, `cloud-linux-x86-avx512` | vqsort/xss are 8.0–14.0× a copy round trip. Partition levels cost about 0.12 ns/key inside the 2 MiB L2 and 0.35–0.48 above it, because one core gets 20–30 GB/s from L3, the same as from DRAM. Four concurrent sorts scale 3.9–4.0×. | Repeat the split on the Ryzen. [Run](../runs/2026-12-27-avx512-roofline/README.md) |
 | Chunk-staged sample partition (idea 20) | Closed on development data | 0.920–0.967× at 64M and 128M uniform, 0.73–0.89× on controls. Holdout seeds 130363 and 524287 not spent. Every split primitive costs about 0.14–0.16 ns per key per bit, which bounds partition-based sorts of 128M random u32 at about 1.2–1.25× over vqsort. | Only a cheaper per-bit primitive can reopen this. [Run](../runs/2026-12-27-staged-partition/README.md) |
 | k-way SIMD partition passes above L2 (idea 22) | Closed | One 4-way pass over 128M flushed keys cost 0.773–0.782 ns/key and an 8-way pass 0.951–0.970, which is 0.32–0.39 ns per bit against about 0.35–0.48 for a vqsort level. The k flushed output streams pay read-for-ownership. | — [Data](../runs/2026-12-27-staged-partition/kway-pass.txt) |
@@ -85,6 +86,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 - **Single-phase replacements inside vqsort** for high-entropy uint32 keys, and **dispatching between known sorters**. See [prior research](prior-research.md) and [GOAL.md](../GOAL.md).
 
 ## Controls and references to beat
+
+- **Nearly ordered uint32 (`cloud-linux-x86-avx512`).** vqsort and xss do not adapt, so sorted input costs them more than random keys. pdqsort wins on reversed input, TimSort on sorted and appended input. Nothing adapts to local jitter except the carry-window prototype ([`cws.hpp`](../prototypes/agents/avx512-roofline/cws.hpp)). Include TimSort and pdqsort for every presorted class. [Diagnostic](../runs/2026-12-27-carry-window-sort/README.md#diagnostic-presortedness-on-this-host)
 
 - **Four threads, large random u32 (`cloud-linux-x86-avx512`).** x86-simd-sort `f752fdf` built with `XSS_USE_OPENMP` and `-fopenmp` reached 1.59–1.92 ns/key, 2.7–3.1× one thread of vqsort. A sample sort with vqsort leaves came second (2.23–2.45). IPS4o, IPS2Ra, GNU parallel mode and `std::execution::par` were slower and should not be used as the bar. [Run](../runs/2026-12-27-parallel-references/README.md)
 
@@ -164,7 +167,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-41 runs: 5 promising, 25 failed, 8 diagnostic, 3 setup.
+42 runs: 6 promising, 25 failed, 8 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -209,6 +212,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-12-27-rolling-age-score](../runs/2026-12-27-rolling-age-score/) | 2026-12-27 09:50 | failed | 15a. Compute rank displacement from the byte permutation during output | fused cyclic slots 0.909–0.974× against fused age tags on three 131,072-window inputs | fastest verified fused age-tag variant (two age schedules, cached and streaming stores) | fused rank-displacement scoring as a cyclic-slot advantage | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 | [2026-12-27-staged-partition](../runs/2026-12-27-staged-partition/) | 2026-12-27 09:50 | failed | 20. Chunk-staged sample partition | 0.920–0.967× on development seed 271 (uniform 64M and 128M); holdout not run | fastest of vqsort, x86-simd-sort and MSD radix + vqsort per cell | chunk-staged sample partition with binary compress levels | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 | [2026-12-27-parallel-references](../runs/2026-12-27-parallel-references/) | 2026-12-27 10:05 | diagnostic | 18. Traffic headroom on AVX-512 hosts | x86-simd-sort OpenMP 1.59–1.92 ns/key; next best 2.23–2.45 (sample sort + vqsort); best other library 5.05–5.91 | single-threaded vqsort on the same host (4.97–5.63 ns/key) | — | x86-simd-sort OpenMP as the four-thread reference for large random keys | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
+| [2026-12-27-carry-window-sort](../runs/2026-12-27-carry-window-sort/) | 2026-12-27 10:15 | promising | 23. Carry-window sort for locally disordered keys | 2.892–4.689× on all 8 primary holdout cells (jitter16 and jitter256, 16M and 128M, two seeds) | fastest verified median of vqsort, x86-simd-sort, pdqsort, std::sort, std::stable_sort, TimSort and insertion sort per cell | — | carry-window sort for locally disordered keys; exception lists for far-displaced keys | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 
 Summaries, oldest first:
 
@@ -253,4 +257,5 @@ Summaries, oldest first:
 - **2026-12-27-rolling-age-score** (failed): The promising 15a result, scoring each rolling window while writing its indices, does not hold up against a matched reference. Compact age tags hold the same 32 offset bytes and computed the same score in their emit step. With them the cyclic-slot method ran at 0.909–0.974× of the reference on three 16 MiB inputs. Its lead over the older full-index blend reproduced on a third host at 1.26–1.32×.
 - **2026-12-27-staged-partition** (failed): A sort that does all its work beyond the L2 cache in two passes, by splitting each L2-sized chunk with AVX-512 by global splitters and then sorting each bucket inside L2, ran at 0.92–0.97× of the fastest reference on development data at 64M and 128M random keys. It was killed before holdout. The splitting inside L2 cost as much as the slow passes it removed, about 0.14 ns per key for each binary level.
 - **2026-12-27-parallel-references** (diagnostic): With four threads on large random uint32 arrays, Intel's x86-simd-sort with its OpenMP option was fastest, at 1.59–1.92 ns per key, about three times single-threaded vqsort. A sample sort with vqsort leaves, the obvious combination, came second. The widely used parallel sorts IPS4o, IPS2Ra, GNU parallel mode and std::execution::par were all slower than one thread of vqsort.
+- **2026-12-27-carry-window-sort** (promising): For large uint32 arrays in which every key lies within 16–256 places of its sorted position, keeping a sorted window of 64 or 256 keys in AVX-512 registers and merging each new block into it sorted 2.89–4.69× faster than the fastest library on two fresh seeds at 16M and 128M keys. Every output was exactly sorted. The libraries tested do not exploit this kind of near-order at all. The method loses (0.38–0.95×) when the input is not locally ordered, including when 0.1% of keys arrive very far from their place. It needs a second machine before it is claimed.
 <!-- RUNS:END -->

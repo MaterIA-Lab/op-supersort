@@ -784,6 +784,26 @@ Above L2 on `cloud-linux-x86-avx512`, a vqsort level costs about 0.35–0.48 ns/
 
 **Result.** Closed. Per pass over 128M flushed keys: 2-way 0.545–0.608, 4-way 0.773–0.782 (0.387–0.391 per bit), 8-way 0.951–0.970 (0.317–0.323 per bit) and 16-way 1.897–2.304 ns/key, over two runs. A memcpy round trip took 0.355–0.383. Outputs were bucket-checked. Writing compressed runs to k flushed streams pays read-for-ownership traffic, so the extra compute is not free. With about nine bits above L2 at 128M, the saving is about 0.7 ns of 5.6, or 1.1–1.15×. [Data](../runs/2026-12-27-staged-partition/kway-pass.txt) · [Source](../prototypes/agents/avx512-roofline/kway.cpp)
 
+## 23. Carry-window sort for locally disordered keys
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+On `cloud-linux-x86-avx512`, vqsort and x86-simd-sort take 5.2–5.7 ns/key for 16M uint32 keys that each lie within 16–4,096 ranks of their final position, the same as for random keys. pdqsort, TimSort, `std::stable_sort` and insertion sort are slower still on such input. It holds only about log2(d) bits of disorder per key. Keep a sorted carry of W = 64 or 256 keys in AVX-512 registers (4 or 16 zmm). Load the next W keys, sort them with a register bitonic network, and merge them with the carry by one bitonic merge. Emit the lower W keys in place behind the read cursor and keep the upper W. An emission whose first key is below the last emitted key is a violation. It is repaired by a backward merge into the sorted prefix, or the window grows, or a vqsort fallback is used when the repairs exceed n/8 moved keys. The output is exactly sorted for any input.
+
+Closest work: adaptive sorting for presortedness measures (Estivill-Castro and Wood, ACM Computing Surveys 1992), where sorting by bounded displacement is classical and done with heaps, insertion or block merges. Also SIMD bitonic sorting and merging networks (Chhugani et al. 2008; Inoue and Taura; Origami, VLDB 2022; FLiMS). No SIMD sort that exploits a displacement bound was found, and the measured libraries do not adapt to one. What is new here is the mechanism: a register-resident streaming carry merge with exact emission checks, which runs at a few cycles per key and needs no knowledge of d. [Protocol](../runs/2026-12-27-carry-window-sort/protocol.md)
+
+**Result.** The gate passed on all eight primary holdout cells:
+- 2.892–4.689× over the fastest of seven references on `jitter16` and `jitter256`, at 16M and 128M, on two seeds, with every output verified.
+- Ablation: a textbook carry merge with library block sorts and a scalar merge reached only 1.08–1.44×. The register network adds 2.23–2.47×.
+- It loses when the input is not locally ordered: 0.38–0.95× on the controls, and 0.92–0.95× with a 0.1% heavy tail of far-displaced keys, which exhausts the repair budget.
+
+Owner notified (≥1.5×). The next step is the owner's decision. Suggested follow-ups:
+- exception lists for far-displaced keys;
+- a second host;
+- real event-time data.
+
+[Run](../runs/2026-12-27-carry-window-sort/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

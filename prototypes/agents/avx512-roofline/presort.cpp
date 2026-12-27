@@ -25,6 +25,10 @@ static void make(const std::string &d, uint32_t *a, size_t n, uint64_t seed) {
   if (d.rfind("jitter", 0) == 0) {  // a[i] = 4i + U[0, 4d): each element ends within about d ranks of its position
     size_t dd = strtoull(d.c_str() + 6, 0, 10);
     for (size_t i = 0; i < n; i++) a[i] = (uint32_t)(4 * i + sm(s) % (4 * dd)); return; }
+  if (d == "tail01") {  // jitter16 plus 0.1% of positions displaced by up to 65,536 ranks
+    for (size_t i = 0; i < n; i++) a[i] = (uint32_t)(4 * i + sm(s) % 64);
+    for (size_t j = 0; j < n / 1000; j++) { size_t i = sm(s) % n; int64_t off = (int64_t)(sm(s) % 131073) - 65536; int64_t t = (int64_t)i + off; if (t < 0) t = 0; if (t >= (int64_t)n) t = n - 1; a[i] = (uint32_t)(4 * t + sm(s) % 64); }
+    return; }
   if (d.rfind("runs", 0) == 0) {  // k sorted runs of uniform keys, concatenated
     size_t k = strtoull(d.c_str() + 4, 0, 10);
     for (size_t i = 0; i < n; i++) a[i] = (uint32_t)sm(s);
@@ -63,6 +67,7 @@ int main(int argc, char **argv) {
       else if (m == "stable_sort") std::stable_sort(w, w + n);
       else if (m == "timsort") gfx::timsort(w, w + n);
       else if (m == "insertion") insertion(w, n);
+      else if (m == "cws_scalar") { cws::Stats z; cws::general(w, n, 64, 4096, z); }
       else if (m == "cws") { auto stt = cws::sort(w, n); if (getenv("CWS_STATS") && r == 0) fprintf(stderr, "cws %s: repairs %zu moved %zu W %zu fallback %d\n", d.c_str(), stt.repairs, stt.moved, stt.final_w, (int)stt.fallback); }
       double t1 = now();
       if (memcmp(w, ref, bytes)) { fprintf(stderr, "VERIFY FAIL %s %s\n", m.c_str(), d.c_str()); return 2; }

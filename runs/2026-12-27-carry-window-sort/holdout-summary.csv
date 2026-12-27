@@ -1,0 +1,23 @@
+n,seed,dist,best_ref,best_ref_ns,cws_ns,speedup,methods
+16777216,130363,append1pct,timsort,2.865,6.598,0.434,timsort=2.865 vqsort=5.581 xss=5.851 cws=6.598 stable_sort=13.461 pdqsort=22.332 std_sort=58.360
+16777216,524287,append1pct,timsort,2.858,7.364,0.388,timsort=2.858 vqsort=5.726 xss=5.918 cws=7.364 stable_sort=14.647 pdqsort=22.357 std_sort=78.597
+16777216,130363,jitter16,xss,5.941,1.506,3.946,cws=1.506 xss=5.941 vqsort=5.994 insertion=11.164 pdqsort=19.561 timsort=22.149 std_sort=22.306 stable_sort=24.161
+16777216,524287,jitter16,vqsort,5.515,1.291,4.272,cws=1.291 vqsort=5.515 xss=5.645 insertion=11.079 timsort=17.608 pdqsort=17.623 std_sort=18.873 stable_sort=20.257
+16777216,130363,jitter256,xss,5.157,1.779,2.898,cws=1.779 xss=5.157 vqsort=5.254 pdqsort=18.779 insertion=21.303 std_sort=28.191 stable_sort=34.264 timsort=35.227
+16777216,524287,jitter256,vqsort,5.130,1.774,2.892,cws=1.774 vqsort=5.130 xss=5.319 pdqsort=18.725 insertion=26.486 std_sort=28.025 timsort=35.238 stable_sort=35.773
+16777216,130363,jitter4096,xss,4.979,5.533,0.900,xss=4.979 vqsort=5.331 cws=5.533 pdqsort=20.463 std_sort=38.171 stable_sort=48.273 timsort=49.736
+16777216,524287,jitter4096,xss,5.245,5.492,0.955,xss=5.245 vqsort=5.332 cws=5.492 pdqsort=21.291 std_sort=41.797 timsort=53.468 stable_sort=53.693
+16777216,130363,reverse,pdqsort,2.029,5.403,0.376,pdqsort=2.029 vqsort=5.106 cws=5.403 xss=5.654 timsort=6.155 std_sort=7.661 stable_sort=16.649
+16777216,524287,reverse,pdqsort,1.795,4.655,0.386,pdqsort=1.795 xss=4.603 cws=4.655 vqsort=4.776 timsort=5.417 std_sort=6.676 stable_sort=14.502
+16777216,130363,runs16,vqsort,5.750,6.457,0.890,vqsort=5.750 cws=6.457 xss=8.361 timsort=18.172 stable_sort=27.424 pdqsort=30.557 std_sort=30.963
+16777216,524287,runs16,vqsort,5.156,6.001,0.859,vqsort=5.156 cws=6.001 xss=7.815 timsort=18.576 stable_sort=25.440 pdqsort=27.483 std_sort=30.698
+16777216,130363,sorted,timsort,0.957,1.267,0.755,timsort=0.957 cws=1.267 pdqsort=1.270 insertion=1.833 vqsort=4.584 xss=4.740 std_sort=8.489 stable_sort=12.122
+16777216,524287,sorted,timsort,0.985,1.281,0.769,timsort=0.985 cws=1.281 pdqsort=1.410 insertion=1.734 vqsort=4.850 xss=5.734 std_sort=8.481 stable_sort=12.035
+16777216,130363,swaps1pct,xss,5.525,5.886,0.939,xss=5.525 vqsort=5.577 cws=5.886 timsort=7.175 pdqsort=8.717 std_sort=11.762 stable_sort=16.511
+16777216,524287,swaps1pct,xss,5.427,5.902,0.919,xss=5.427 vqsort=5.695 cws=5.902 timsort=8.303 pdqsort=8.636 std_sort=11.440 stable_sort=17.191
+16777216,130363,uniform,vqsort,4.229,4.514,0.937,vqsort=4.229 xss=4.436 cws=4.514 pdqsort=27.569 std_sort=65.654 stable_sort=88.237 timsort=107.547
+16777216,524287,uniform,vqsort,4.772,5.002,0.954,vqsort=4.772 cws=5.002 xss=5.268 pdqsort=27.587 std_sort=77.368 stable_sort=105.279 timsort=115.411
+134217728,130363,jitter16,xss,6.517,1.390,4.689,cws=1.390 xss=6.517 vqsort=7.929 insertion=11.200 pdqsort=19.402 std_sort=21.824 timsort=22.462 stable_sort=31.606
+134217728,524287,jitter16,xss,6.578,1.462,4.500,cws=1.462 xss=6.578 vqsort=7.678 insertion=10.137 pdqsort=18.782 timsort=20.578 std_sort=21.778 stable_sort=31.021
+134217728,130363,jitter256,xss,7.133,2.108,3.384,cws=2.108 xss=7.133 vqsort=7.807 pdqsort=22.841 insertion=24.731 std_sort=32.329 timsort=40.505 stable_sort=46.143
+134217728,524287,jitter256,xss,6.704,2.228,3.009,cws=2.228 xss=6.704 vqsort=7.613 pdqsort=21.281 insertion=26.116 std_sort=36.020 timsort=43.278 stable_sort=47.477

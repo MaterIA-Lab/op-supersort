@@ -1,0 +1,6 @@
+cws jitter16: repairs 0 moved 0 W 64 fallback 0
+cws jitter256: repairs 0 moved 0 W 256 fallback 0
+cws tail01: repairs 58 moved 2062638 W 4096 fallback 1
+cws jitter16: repairs 0 moved 0 W 64 fallback 0
+cws jitter256: repairs 0 moved 0 W 256 fallback 0
+cws tail01: repairs 61 moved 2080778 W 4096 fallback 1

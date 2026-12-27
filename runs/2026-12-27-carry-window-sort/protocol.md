@@ -40,3 +40,8 @@ The fastest of the following on each input:
 ## Gate
 
 Best-reference median ÷ candidate median ≥ 1.30 on `jitter16` and `jitter256` at 16M and 128M on both holdout seeds, with every output verified. At least 1.5× on this class would be reported to the owner under GOAL.md. The report must state that the underlying algorithmic idea, adapting to maximum displacement, is classical, and that the contribution is the SIMD streaming mechanism with exact verification and fallback.
+
+## Addendum (registered 2026-12-27 10:00 UTC, while the holdout was running and before its results were read)
+
+- **Ablation `cws_scalar`.** The frozen general path alone (x86-simd-sort block sorts, branchless scalar merge, the same verification and repair) with W = 64 from the start. It separates the effect of the register-resident network from that of the classical carry-merge algorithm. Reported, no gate.
+- **Heavy-tail control `tail01`.** `jitter16`, except that 0.1% of positions (chosen by the seed) get a key displaced uniformly by up to 65,536 ranks. It exercises the repair path under a realistic late-arrival tail. Reported, no gate. Seeds: the two holdout seeds, at 16M.

@@ -1070,6 +1070,36 @@
       "how_es": "Comparar las bibliotecas de ordenación paralela disponibles con cuatro hilos entre sí y con un hilo del ordenador secuencial más rápido, con 16M a 128M claves aleatorias de 32 bits. Construir también la combinación obvia, un sample sort que corta el array en 64 cubos y ordena cada uno con vqsort.",
       "compared_with_es": "x86-simd-sort con OpenMP (última versión), IPS4o e IPS2Ra en modo paralelo, el merge sort paralelo de GNU, std::sort con std::execution::par (oneTBB), un sample sort con hojas vqsort y vqsort con un hilo.",
       "faster_where_es": "No se compitió con ningún candidato. x86-simd-sort con OpenMP fue el más rápido en los tres tamaños. El sample sort fue 1,19–1,54× más lento y IPS2Ra, la mejor otra biblioteca, 2,68–3,72× más lento. El modo paralelo de GNU y std::execution::par tardaron 4–6 veces lo que un hilo de vqsort."
+    },
+    {
+      "id": "2026-12-27-carry-window-sort",
+      "path": "runs/2026-12-27-carry-window-sort/",
+      "title": "Sorting nearly ordered arrays with a sorted window kept in vector registers",
+      "date": "2026-12-27 10:15",
+      "verdict": "promising",
+      "summary": "For large uint32 arrays in which every key lies within 16–256 places of its sorted position, keeping a sorted window of 64 or 256 keys in AVX-512 registers and merging each new block into it sorted 2.89–4.69× faster than the fastest library on two fresh seeds at 16M and 128M keys. Every output was exactly sorted. The libraries tested do not exploit this kind of near-order at all. The method loses (0.38–0.95×) when the input is not locally ordered, including when 0.1% of keys arrive very far from their place. It needs a second machine before it is claimed.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-x86-avx512",
+      "idea": "23. Carry-window sort for locally disordered keys",
+      "result": "2.892–4.689× on all 8 primary holdout cells (jitter16 and jitter256, 16M and 128M, two seeds)",
+      "baseline": "fastest verified median of vqsort, x86-simd-sort, pdqsort, std::sort, std::stable_sort, TimSort and insertion sort per cell",
+      "opens": [
+        "carry-window sort for locally disordered keys",
+        "exception lists for far-displaced keys"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        2.892,
+        4.689
+      ],
+      "how": "Keys that are only slightly out of order can be sorted in one pass. Keep the 64 or 256 most recent unsorted keys sorted inside the processor's vector registers. Sort each new block of keys there and merge it with that window, then write out the smaller half, which is already final. If a key turns out to be too far from its place, it is merged back into the finished part, and the method falls back to an ordinary sort when that happens too often.",
+      "compared_with": "The fastest general sorters (Google's vqsort and Intel's x86-simd-sort), and sorters known to exploit order already present in the input (pdqsort, TimSort, std::stable_sort, insertion sort), plus std::sort.",
+      "faster_where": "3.95–4.69× faster when every key is within about 16 places of its final position, and 2.89–3.38× within about 256 places, at 16 and 128 million keys. It was slower when keys were up to 4,096 places away (0.90–0.96×), on random, reversed, run-structured, swapped and appended inputs (0.38–0.95×), and when 0.1% of keys were far from their place (0.92–0.95×).",
+      "title_es": "Ordenar arrays casi ordenados con una ventana ordenada en registros vectoriales",
+      "how_es": "Las claves que solo están un poco desordenadas se pueden ordenar en una sola pasada. Se mantienen ordenadas, dentro de los registros vectoriales del procesador, las 64 o 256 claves más recientes que aún no están en su sitio. Cada bloque nuevo se ordena ahí y se fusiona con esa ventana, y se escribe la mitad menor, que ya es definitiva. Si una clave resulta estar demasiado lejos de su sitio, se fusiona de nuevo con la parte terminada, y el método recurre a una ordenación normal cuando eso ocurre demasiado.",
+      "compared_with_es": "Las ordenaciones generales más rápidas (vqsort de Google y x86-simd-sort de Intel), ordenaciones que aprovechan el orden previo de los datos (pdqsort, TimSort, std::stable_sort, ordenación por inserción) y std::sort.",
+      "faster_where_es": "3,95–4,69× más rápido cuando cada clave está a unas 16 posiciones de su sitio final, y 2,89–3,38× a unas 256 posiciones, con 16 y 128 millones de claves. Fue más lento con claves hasta 4.096 posiciones lejos (0,90–0,96×), con entradas aleatorias, invertidas, por tramos, con intercambios o con datos añadidos (0,38–0,95×), y cuando un 0,1% de las claves estaba muy lejos de su sitio (0,92–0,95×)."
     }
   ]
 }
