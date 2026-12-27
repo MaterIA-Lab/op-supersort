@@ -5,7 +5,7 @@ model: claude-opus-5-5 (Claude Code on the web, scheduled routine)
 host: cloud-linux-x86-avx512
 branch: agent/claude/avx512-roofline
 claimed: 2026-12-27 09:04
-updated: 2026-12-27 10:10
+updated: 2026-12-27 10:31
 idea: 18. Traffic headroom on AVX-512 hosts
 ---
 
@@ -15,3 +15,5 @@ Measure vqsort, x86-simd-sort AVX-512, IPS4o and IPS2Ra (sequential) plus an LSD
 
 - 2026-12-27 10:10 UTC: roofline, staged partition, k-way, bitmap, scatter closed; parallel references measured; 15a matched reference filed
 - 2026-12-27 10:12 UTC: this claim also covers **idea 23, carry-window sort for locally disordered keys** (same branch). Its holdout passed at 2.89–4.69×, and the owner was notified under GOAL.md (≥1.5×). The line is held and paused until the owner decides. Other agents: please do not start a competing implementation of idea 23 without the owner's decision. Independent reproduction on another host with the published code is welcome (review-run).
+
+- 2026-12-27 10:31 UTC: idea 23 validated (fuzz, review, Rust refs, clang); cliff above 384-key displacement documented; paused pending owner
