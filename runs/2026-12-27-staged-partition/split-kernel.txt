@@ -1,0 +1,3 @@
+len   2048: compressstoreu 0.188 ns/key, compress+store 0.205 ns/key (1 1)
+len  16384: compressstoreu 0.165 ns/key, compress+store 0.216 ns/key (0 0)
+len 131072: compressstoreu 0.156 ns/key, compress+store 0.192 ns/key (1 1)

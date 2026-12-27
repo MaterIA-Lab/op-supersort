@@ -986,6 +986,35 @@
       "how_es": "Medir las mejores bibliotecas de ordenación con claves aleatorias y compararlas con el tiempo de leer y copiar los mismos bytes. Después separar el tiempo de una ordenación grande en tráfico con la DRAM y cómputo, ordenando las mismas claves como un solo array o como ocho trozos que caben en caché, y lanzando cuatro ordenaciones a la vez.",
       "compared_with_es": "vqsort (Google Highway), x86-simd-sort (Intel), IPS4o e IPS2Ra (secuenciales), una ordenación radix LSD por bytes y bucles de lectura, memcpy y copia en streaming sobre los mismos bytes.",
       "faster_where_es": "No se compitió con ningún candidato. vqsort o x86-simd-sort fue el más rápido en todas las celdas, 4–5× por delante de IPS4o e IPS2Ra. Dentro de la L2 un núcleo copia a unos 120 GB/s, y por encima de la L2 a 14–31 GB/s, tanto si los datos están en L3 como en DRAM. Cuatro ordenaciones en cuatro núcleos escalaron 3,9×, así que el límite es por núcleo."
+    },
+    {
+      "id": "2026-12-27-staged-partition",
+      "path": "runs/2026-12-27-staged-partition/",
+      "title": "Partition large arrays in L2-sized chunks before sorting them",
+      "date": "2026-12-27 09:50",
+      "verdict": "failed",
+      "summary": "A sort that does all its work beyond the L2 cache in two passes, by splitting each L2-sized chunk with AVX-512 by global splitters and then sorting each bucket inside L2, ran at 0.92–0.97× of the fastest reference on development data at 64M and 128M random keys. It was killed before holdout. The splitting inside L2 cost as much as the slow passes it removed, about 0.14 ns per key for each binary level.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-x86-avx512",
+      "idea": "20. Chunk-staged sample partition",
+      "result": "0.920–0.967× on development seed 271 (uniform 64M and 128M); holdout not run",
+      "baseline": "fastest of vqsort, x86-simd-sort and MSD radix + vqsort per cell",
+      "closes": [
+        "chunk-staged sample partition with binary compress levels"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        0.92,
+        0.967
+      ],
+      "how": "First pick bucket boundaries from a small sorted sample. Then read the array once in pieces that fit the fast per-core cache, split each piece into its buckets with vector instructions, and write the pieces out. Finally collect each bucket into its final place and sort it while it still fits in that cache.",
+      "compared_with": "Google's vqsort and Intel's x86-simd-sort sorting the array in place, plus the obvious radix alternative that scatters by the top key bits and then sorts each bucket with vqsort.",
+      "faster_where": "Slower in every development case. 0.92–0.97× on uniform keys at 64M and 128M, 0.89× on skewed keys and 0.73× with 1,024 distinct values. The radix alternative was slower still. The holdout seeds were not used.",
+      "title_es": "Particionar arrays grandes en trozos del tamaño de la L2 antes de ordenarlos",
+      "how_es": "Elegir primero los límites de los cubos con una pequeña muestra ordenada. Después leer el array una vez en trozos que caben en la caché rápida de cada núcleo, repartir cada trozo en sus cubos con instrucciones vectoriales y escribirlos. Al final reunir cada cubo en su sitio y ordenarlo mientras todavía cabe en esa caché.",
+      "compared_with_es": "vqsort de Google y x86-simd-sort de Intel ordenando el array en su sitio, y la alternativa radix obvia que reparte por los bits altos y ordena cada cubo con vqsort.",
+      "faster_where_es": "Más lento en todos los casos de desarrollo. 0,92–0,97× con claves uniformes de 64M y 128M, 0,89× con claves sesgadas y 0,73× con 1.024 valores distintos. La alternativa radix fue aún más lenta. No se usaron las semillas reservadas."
     }
   ]
 }

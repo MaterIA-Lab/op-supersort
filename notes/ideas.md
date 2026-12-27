@@ -758,6 +758,14 @@ Give each of the 16 lanes its own sub-bucket (digit, lane) with offsets prefix-s
 
 **Result.** Closed. 1.44–1.75 ns/key per pass for 2–8 bits, against 0.88–1.24 ns/key for scalar scatter at 256K warm keys. Output buckets were verified. AVX-512 scatter throughput, about 3 cycles per element on this core, is the floor. [Run](../runs/2026-12-27-avx512-roofline/README.md)
 
+## 20. Chunk-staged sample partition
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Do all the work above L2 in two passes over memory. Pass 1 reads each L2-sized chunk once and splits it by globally sampled splitters with AVX-512 compress levels inside L2. Pass 2 gathers each bucket into its final range and sorts it with vqsort while it is in L2. The motivation is the 3–4× per-level cost gap between L2 and the mesh L3 measured in idea 18. Closest work: IPS4o block distribution with a branchless splitter tree, GPU tile-local digit sorting before coalesced scatter (Merrill and Grimshaw, CUB onesweep), and buffered radix partitioning (Polychroniou et al.). [Protocol](../runs/2026-12-27-staged-partition/protocol.md)
+
+**Result.** Killed on development data: 0.920–0.967× against the best reference at 64M and 128M uniform keys, even with non-temporal stores, and 0.73–0.89× on the skewed and duplicate controls. Holdout seeds not spent. Splitting inside L2 costs about 0.14 ns per key per level, and the two passes 1.0–1.5 ns/key. Together they matched the slow levels they replaced. Every partition step measured on this host costs about 0.14–0.16 ns per key per bit of split, which bounds any partition-based sort of 128M random keys at about 1.2–1.25× over vqsort. [Run](../runs/2026-12-27-staged-partition/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
