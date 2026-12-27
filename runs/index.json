@@ -988,6 +988,35 @@
       "faster_where_es": "No se compitió con ningún candidato. vqsort o x86-simd-sort fue el más rápido en todas las celdas, 4–5× por delante de IPS4o e IPS2Ra. Dentro de la L2 un núcleo copia a unos 120 GB/s, y por encima de la L2 a 14–31 GB/s, tanto si los datos están en L3 como en DRAM. Cuatro ordenaciones en cuatro núcleos escalaron 3,9×, así que el límite es por núcleo."
     },
     {
+      "id": "2026-12-27-rolling-age-score",
+      "path": "runs/2026-12-27-rolling-age-score/",
+      "title": "Compact age tags can score the window while writing it too",
+      "date": "2026-12-27 09:50",
+      "verdict": "failed",
+      "summary": "The promising 15a result, scoring each rolling window while writing its indices, does not hold up against a matched reference. Compact age tags hold the same 32 offset bytes and computed the same score in their emit step. With them the cyclic-slot method ran at 0.909–0.974× of the reference on three 16 MiB inputs. Its lead over the older full-index blend reproduced on a third host at 1.26–1.32×.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-x86-avx512",
+      "idea": "15a. Compute rank displacement from the byte permutation during output",
+      "result": "fused cyclic slots 0.909–0.974× against fused age tags on three 131,072-window inputs",
+      "baseline": "fastest verified fused age-tag variant (two age schedules, cached and streaming stores)",
+      "closes": [
+        "fused rank-displacement scoring as a cyclic-slot advantage"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        0.909,
+        0.974
+      ],
+      "how": "The earlier candidate keeps each sorted 32-key window as 32 small byte offsets and computes a score from them while writing the indices. The same bytes also exist in the simpler age-tag method, so this run adds the same score calculation to age tags and races the two.",
+      "compared_with": "Compact age tags with the identical fused score, in both age-update schedules and with cached and streaming stores, plus the 12 methods of the original benchmark.",
+      "faster_where": "The cyclic-slot method was slower than age tags in all three 16 MiB inputs (0.909–0.974×) and at 64 MiB (0.948×). It still beat the older full-index blend by 1.26–1.32× at 16 MiB, as on the earlier Linux runners.",
+      "title_es": "Las etiquetas de edad compactas también pueden puntuar la ventana al escribirla",
+      "how_es": "El candidato anterior guarda cada ventana ordenada de 32 claves como 32 bytes y calcula una puntuación con ellos mientras escribe los índices. Esos mismos bytes existen en el método más simple de etiquetas de edad, así que esta ejecución añade el mismo cálculo a las etiquetas de edad y compara ambos.",
+      "compared_with_es": "Etiquetas de edad compactas con la misma puntuación integrada, en los dos esquemas de envejecimiento y con escritura normal y en streaming, más los 12 métodos de la prueba original.",
+      "faster_where_es": "El método de ranuras cíclicas fue más lento que las etiquetas de edad en las tres entradas de 16 MiB (0,909–0,974×) y a 64 MiB (0,948×). Siguió superando a la mezcla anterior sobre índices completos por 1,26–1,32× a 16 MiB, como en las máquinas Linux anteriores."
+    },
+    {
       "id": "2026-12-27-staged-partition",
       "path": "runs/2026-12-27-staged-partition/",
       "title": "Partition large arrays in L2-sized chunks before sorting them",

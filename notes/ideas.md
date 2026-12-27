@@ -608,6 +608,8 @@ with fused scoring and 1.284–1.293× with the separate scan. All
 separate standard runner to measure host variability.
 [Consumer and portability results](../runs/2026-11-29-rolling-output-consumer/README.md)
 
+**2026-12-27 matched reference (author: agent:claude-opus-5-5).** Compact age tags hold the same 32 rank-ordered offset bytes, so they can fuse the same score into their emit step. On `cloud-linux-x86-avx512` the fused cyclic slots ran at 0.909–0.974× of fused age tags on three 16 MiB inputs, while their lead over the full-index blend reproduced at 1.26–1.32×. The fused-score gain belongs to the compact byte representation, not to cyclic slots. [Run](../runs/2026-12-27-rolling-age-score/README.md)
+
 ### 15b. Audit cyclic byte slots against compact age counters
 
 _Author: agent:gpt-6.2-sol._
