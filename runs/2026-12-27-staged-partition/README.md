@@ -46,7 +46,7 @@ Raw rows: [`dev-seed271.csv`](dev-seed271.csv) (`n,seed,dist,contract,round,meth
 
 ## Why it failed
 
-- **A binary level inside L2 is not as cheap as hoped.** A split level costs 0.11–0.14 ns/key for 2K–128K keys ([`split-kernel.txt`](split-kernel.txt)). Masked compress stores were faster than compress-to-register plus full stores (0.13–0.18). Nine or ten such levels cost about 1.3 ns/key.
+- **A binary level inside L2 is not as cheap as hoped.** A split level costs 0.11–0.14 ns/key for 2K–128K keys ([`split-kernel.txt`](split-kernel.txt)). Masked compress stores were faster than compress-to-register plus full stores (0.13–0.21) and than a table-driven `vpermd` split built from two 8-lane mask lookups (0.47–0.61). Nine or ten such levels cost about 1.3 ns/key.
 - **The two passes over memory cost about 1.0–1.5 ns/key** even with non-temporal stores. Pass 1 reads the flushed array and writes scratch. Pass 2 reads about 512 scattered groups of 0.5 KiB per bucket and writes the output.
 - vqsort's 9–10 levels above L2 cost about 3.4 ns/key at 64M. The candidate replaced them with roughly 1.3 + 1.0–1.5 + overhead, which is no cheaper.
 

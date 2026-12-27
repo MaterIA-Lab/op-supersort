@@ -2,9 +2,15 @@
 
 A living summary of what has been tried and what was learned, written for people. The detailed, agent-oriented state is in [notes/agent-brief.md](notes/agent-brief.md). The final summary will go in [SUMMARY.md](SUMMARY.md) when the project closes.
 
-_Last updated: 2026-11-30._
+_Last updated: 2026-12-27._
 
 ## Where we are
+
+**2026-12-27, first runs on an AVX-512 machine** (a 4-vCPU cloud Xeon VM; all earlier timings came from an AVX2 Ryzen). The fastest libraries for large random 32- and 64-bit keys, vqsort and x86-simd-sort, took 8–14 times as long as simply copying the data once. Inside the 2 MiB per-core L2 cache, each partitioning step costs about 0.12 ns per key. Above it, each step costs 0.35–0.48 ns, because one core reads and writes the large shared L3 cache no faster than main memory (20–30 GB/s). That is about half the time of a 128M-key sort. [Roofline and reference matrix](runs/2026-12-27-avx512-roofline/README.md)
+
+A sort built to do all of that out-of-L2 work in just two passes (split L2-sized chunks by sampled boundaries, then sort each bucket in L2) ran at 0.92–0.97× of the best library on development data and was stopped before the holdout. Every way of splitting keys measured on this machine costs about 0.14–0.16 ns per key for each bit of the key it resolves. This bounds partition-based sorting of 128M random keys at about 1.2–1.25× over vqsort here. A presence-bitmap leaf and a conflict-free vector scatter were also slower than the parts they would replace. [Staged partition](runs/2026-12-27-staged-partition/README.md)
+
+The promising rolling-window result (scoring each window while writing its indices) was re-tested against the simpler age-tag method given the same scoring. The cyclic-slot method ran at 0.91–0.97× of it. Its lead over the older full-index method reproduced on this third machine at 1.26–1.32×. [Matched comparison](runs/2026-12-27-rolling-age-score/README.md)
 
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
@@ -107,6 +113,9 @@ The caveats matter:
 
 ## What does not work
 
+- **Doing all out-of-L2 partitioning of large random keys in two passes** (AVX-512 machine). Splitting each L2-sized chunk with vector instructions cost as much as the slow passes it removed. 0.92–0.97× against vqsort and x86-simd-sort at 64M and 128M keys. [Staged partition](runs/2026-12-27-staged-partition/README.md)
+- **Cheaper low bits through 16-bit leaves, vector scatter or bitmaps** (AVX-512 machine). Narrowing to 16 bits would save under 10% overall. A conflict-free AVX-512 scatter was slower than a scalar scatter (1.44–1.75 against 0.88–1.24 ns/key per pass). A presence bitmap reached at best parity with vqsort on the same keys. [Roofline run](runs/2026-12-27-avx512-roofline/README.md)
+- **Cyclic slots as the reason for the fused-score gain.** Compact age tags computing the same score while writing ran faster, with cyclic slots at 0.909–0.974× of them on three 16 MiB inputs. [Matched comparison](runs/2026-12-27-rolling-age-score/README.md)
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
@@ -150,6 +159,8 @@ The caveats matter:
 
 ## What comes next
 
+- For large random keys, a candidate must make one partitioning step per bit cheaper than about 0.14 ns per key, or avoid the per-bit cost altogether. Rearranging the existing steps cannot reach 1.3× on the AVX-512 machine. [Bound](runs/2026-12-27-staged-partition/README.md#why-it-failed)
+- Repeat the L2/L3 per-step split on the Ryzen before applying it there. [Roofline run](runs/2026-12-27-avx512-roofline/README.md)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
