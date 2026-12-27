@@ -742,6 +742,14 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
+## 18. Traffic headroom on AVX-512 hosts
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Before building another mechanism that saves memory passes, measure how much of the strongest sorters' time on large random keys is DRAM traffic on an AVX-512 host. The project has only measured an AVX2 Ryzen. Compare vqsort and x86-simd-sort with read and copy loops over the same bytes. Split the time of one 128M-key sort into DRAM and in-cache work by sorting the same keys as eight 16M-key segments that fit in L3. Check bandwidth contention with four concurrent sorts. This is a diagnostic, not a candidate. Its use is to decide whether traffic-reduction mechanisms (ideas 1–3 and 6) can reach 1.3× at all on this class. Roofline analysis of sorting is standard. The question here is the specific split for the current strongest SIMD sorters.
+
+**Result.** The best reference took 8.0–14.0 times as long as a streaming copy. Only about 0.25–0.6 ns of the 5.8–6.1 ns/key at 128M is attributable to DRAM, and four concurrent sorts scaled 3.9–4.0×. Large random keys are compute-bound on this host, so removing DRAM traffic gives at most about 1.1×. The leaf sort is under a fifth of the time, and 16-bit leaves would save under 10%. The remaining lever is the instruction cost of one SIMD partition level, about 0.2 ns/key. [Run](../runs/2026-12-27-avx512-roofline/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

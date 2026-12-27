@@ -146,7 +146,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-37 runs: 5 promising, 23 failed, 6 diagnostic, 3 setup.
+38 runs: 5 promising, 23 failed, 7 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -187,6 +187,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-11-30-sparse-payload-stripes](../runs/2026-11-30-sparse-payload-stripes/) | 2026-11-30 15:30 | failed | 16. Leave common payload lines in place and move the exceptions | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Fastest verified stable in-place sort including sparse row-wise gather and inverse-rank scatter | binary rank search for sparse exception placement in the registered workload | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-11-30-write-watch-payload](../runs/2026-11-30-write-watch-payload/) | 2026-11-30 17:16 | failed | 17. Use a write epoch to bound exact payload classification | 0.410-0.456× on four sparse 32 and 128 MiB cases | Fastest raw-pointer writer and stable in-place sorter per case, including ordinary memory with full template checks and read-only page tracking | Windows write-watch allocation for the registered sparse record epoch | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-12-16-parallel-agents](../runs/2026-12-16-parallel-agents/) | 2026-12-16 15:00 | setup | — | — | — | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web) |
+| [2026-12-27-avx512-roofline](../runs/2026-12-27-avx512-roofline/) | 2026-12-27 09:20 | diagnostic | 18. Traffic headroom on AVX-512 hosts | best reference 8.0–14.0× a copy round trip; DRAM share about 0.5–1.0 of 5.8–6.1 ns/key at 128M | fastest of vqsort, x86-simd-sort, IPS4o, IPS2Ra and LSD radix per cell | memory-traffic reduction as the lever for large random keys on this host; 16-bit narrowing of leaf sorts | instruction cost of the SIMD partition level as the remaining lever | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 
 Summaries, oldest first:
 
@@ -227,4 +228,5 @@ Summaries, oldest first:
 - **2026-11-30-sparse-payload-stripes** (failed): Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling.
 - **2026-11-30-write-watch-payload** (failed): Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive.
 - **2026-12-16-parallel-agents** (setup): Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.
+- **2026-12-27-avx512-roofline** (diagnostic): On a 4-vCPU AVX-512 Xeon VM, the fastest sorters of large random uint32 and uint64 arrays (vqsort, x86-simd-sort) take 8–14 times as long as one streaming copy of the data. Moving data to and from DRAM explains only about a tenth of that, and four independent sorts on four cores scale linearly. The class is compute-bound here, so mechanisms that only save memory passes cannot reach 1.3×.
 <!-- RUNS:END -->

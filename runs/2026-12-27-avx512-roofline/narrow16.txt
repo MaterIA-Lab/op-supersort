@@ -1,0 +1,5 @@
+m=   64 vq32 0.998 vq16 1.092 xss32 0.782 xss16 0.563 ns/key
+m=  256 vq32 0.735 vq16 0.441 xss32 0.946 xss16 0.692 ns/key
+m= 1024 vq32 1.665 vq16 1.380 xss32 1.479 xss16 1.173 ns/key
+m= 4096 vq32 1.853 vq16 1.518 xss32 1.746 xss16 1.537 ns/key
+m=16384 vq32 2.042 vq16 1.634 xss32 1.985 xss16 1.767 ns/key
