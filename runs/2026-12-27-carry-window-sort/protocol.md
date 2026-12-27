@@ -45,3 +45,10 @@ Best-reference median ÷ candidate median ≥ 1.30 on `jitter16` and `jitter256`
 
 - **Ablation `cws_scalar`.** The frozen general path alone (x86-simd-sort block sorts, branchless scalar merge, the same verification and repair) with W = 64 from the start. It separates the effect of the register-resident network from that of the classical carry-merge algorithm. Reported, no gate.
 - **Heavy-tail control `tail01`.** `jitter16`, except that 0.1% of positions (chosen by the seed) get a key displaced uniformly by up to 65,536 ranks. It exercises the repair path under a realistic late-arrival tail. Reported, no gate. Seeds: the two holdout seeds, at 16M.
+
+## Addendum 2 (registered 2026-12-27 10:16 UTC, before the code for these inputs was written)
+
+- **Arrival-delay inputs `delayexp8` and `delayexp32`.** Records arrive in index order i, and each carries the event time `e_i = 64·i + 2^26 − floor(64·X_i)` with X_i ~ Exp(mean 8 or 32), so delays are in units of ranks with an exponential tail. The keys are the event times in arrival order. At mean 32, about 0.03% of keys are more than 256 ranks late. That tests the repair path rather than the fallback.
+- **Fixes after the holdout.** A correctness fuzz (1,512 cases, also under ASan and UBSan) found a bug: in the resumed general path, the small-array shortcut for n ≤ 8,192 did not restore the carry before calling vqsort. The bug path is unreachable at the 16M and 128M sizes, and every timed holdout output had been verified byte for byte. The fix was re-timed on the 16M primary cells (`postfix-*.csv`). The new inputs and the clang build below use the fixed code.
+- **Compiler check.** The 16M primary cells are rebuilt with Clang 18 (`-O3 -march=native`) and reported.
+- All of these are reported without a gate. The same seeds are used (130363 and 524287) at 16M, with all seven references.

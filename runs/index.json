@@ -1086,7 +1086,10 @@
       "baseline": "fastest verified median of vqsort, x86-simd-sort, pdqsort, std::sort, std::stable_sort, TimSort and insertion sort per cell",
       "opens": [
         "carry-window sort for locally disordered keys",
-        "exception lists for far-displaced keys"
+        "exception lists for far-displaced keys",
+        "SIMD merge for windows of 1",
+        "024–4",
+        "096 keys"
       ],
       "cost": "not captured",
       "speedup": [

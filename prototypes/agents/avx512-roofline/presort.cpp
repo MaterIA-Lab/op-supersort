@@ -1,6 +1,7 @@
 // Diagnostic: how much do the strongest uint32 sorters exploit presortedness on an AVX-512 VM?
 // author: agent:claude-opus-5-5
 #include <algorithm>
+#include <cmath>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -25,6 +26,11 @@ static void make(const std::string &d, uint32_t *a, size_t n, uint64_t seed) {
   if (d.rfind("jitter", 0) == 0) {  // a[i] = 4i + U[0, 4d): each element ends within about d ranks of its position
     size_t dd = strtoull(d.c_str() + 6, 0, 10);
     for (size_t i = 0; i < n; i++) a[i] = (uint32_t)(4 * i + sm(s) % (4 * dd)); return; }
+  if (d.rfind("delayexp", 0) == 0) {  // event times with exponential delays (mean in ranks) in arrival order
+    double mean = strtod(d.c_str() + 8, 0);
+    for (size_t i = 0; i < n; i++) { double u = ((sm(s) >> 11) + 0.5) * (1.0 / 9007199254740992.0); double x = -mean * std::log(u);
+      a[i] = (uint32_t)(64.0 * i + 67108864.0 - std::floor(64.0 * x)); }
+    return; }
   if (d == "tail01") {  // jitter16 plus 0.1% of positions displaced by up to 65,536 ranks
     for (size_t i = 0; i < n; i++) a[i] = (uint32_t)(4 * i + sm(s) % 64);
     for (size_t j = 0; j < n / 1000; j++) { size_t i = sm(s) % n; int64_t off = (int64_t)(sm(s) % 131073) - 65536; int64_t t = (int64_t)i + off; if (t < 0) t = 0; if (t >= (int64_t)n) t = n - 1; a[i] = (uint32_t)(4 * t + sm(s) % 64); }

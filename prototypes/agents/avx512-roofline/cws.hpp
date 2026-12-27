@@ -63,7 +63,10 @@ inline bool fast_path(uint32_t *a, size_t n, size_t &rd, size_t &wr, uint32_t *c
 
 inline Stats general(uint32_t *a, size_t n, size_t W0, size_t Wmax, Stats st,
                      size_t rd0 = 0, size_t wr0 = 0, const uint32_t *c0 = nullptr, size_t nc0 = 0) {
-  if (n <= 2 * Wmax) { hwy::VQSort(a, n, hwy::SortAscending()); st.fallback = true; return st; }
+  if (n <= 2 * Wmax) {
+    if (c0) memcpy(a + wr0, c0, nc0 * 4);  // resumed state: put the carry back before sorting everything
+    hwy::VQSort(a, n, hwy::SortAscending()); st.fallback = true; return st;
+  }
   std::vector<uint32_t> C(2 * Wmax), X(Wmax), M(3 * Wmax), T;
   size_t W = W0;
   size_t nc, rd, wr;  // carry size, next unread position, next output position (wr + nc == rd)

@@ -9,7 +9,7 @@ host: cloud-linux-x86-avx512
 idea: 23. Carry-window sort for locally disordered keys
 result: 2.892–4.689× on all 8 primary holdout cells (jitter16 and jitter256, 16M and 128M, two seeds)
 baseline: fastest verified median of vqsort, x86-simd-sort, pdqsort, std::sort, std::stable_sort, TimSort and insertion sort per cell
-opens: [carry-window sort for locally disordered keys, exception lists for far-displaced keys]
+opens: [carry-window sort for locally disordered keys, exception lists for far-displaced keys, SIMD merge for windows of 1,024–4,096 keys]
 cost: not captured
 speedup: 2.892-4.689
 how: Keys that are only slightly out of order can be sorted in one pass. Keep the 64 or 256 most recent unsorted keys sorted inside the processor's vector registers. Sort each new block of keys there and merge it with that window, then write out the smaller half, which is already final. If a key turns out to be too far from its place, it is merged back into the finished part, and the method falls back to an ordinary sort when that happens too often.
@@ -102,6 +102,21 @@ All 1,000+ timed calls matched `std::sort` output byte for byte. Raw rows: `hold
 
 - **Ablation.** The classical carry merge with library block sorts and a scalar merge (`cws_scalar`) beat the best reference by only 1.08–1.44×. The register network made it 2.23–2.47× faster again. The mechanism, not the classical algorithm, produces most of the gain.
 - **Heavy tail (negative).** With 0.1% of keys displaced by up to 65,536 ranks, the repairs exceeded the n/8 budget after 58–61 repairs. The fallback then made `cws` 0.919–0.946× of the best reference. Real late-arrival data often has such tails, so this is the main limitation of the current design.
+
+## Correctness fuzz, post-fix timing, arrival delays and compiler (addendum 2)
+
+- **Fuzz** ([`fuzz.txt`](fuzz.txt), [`cws_fuzz.cpp`](../../prototypes/agents/avx512-roofline/cws_fuzz.cpp)): 1,512 cases with 36 sizes from 0 to 1,000,003 and 14 shapes (duplicates, extreme values, late violations, appended tails, sawtooth and others) against `std::sort`. All pass, also under ASan and UBSan, and all four code paths are exercised. **The fuzz first found a bug.** When the state was handed to the general path, its shortcut for n ≤ 8,192 sorted the array with vqsort before putting the carry back, which lost keys. It was fixed after the holdout. That path cannot run at 16M or 128M, and every timed output above had already been verified byte for byte. Re-timed with the fix ([`postfix-*.csv`](.)): `jitter16` 3.910–3.987× and `jitter256` 2.545–2.696× at 16M.
+- **Arrival delays** ([`delay-*.csv`](.), [`delay-stats.txt`](delay-stats.txt)). Event times are `64i + 2^26 − floor(64·X)` with `X ~ Exp(mean)` ranks, in arrival order, at 16M:
+
+  | Input | Seed | Best reference | cws | Speedup | Window used |
+  |---|---|---|---|---|---|
+  | `delayexp8` | 130363 | 5.520 (vqsort) | 2.268 | 2.434× | 256 (registers) |
+  | `delayexp8` | 524287 | 4.982 (xss) | 1.836 | 2.713× | 256 (registers) |
+  | `delayexp32` | 130363 | 5.113 (vqsort) | 3.965 | 1.290× | 1,024 (scalar general path) |
+  | `delayexp32` | 524287 | 5.280 (xss) | 4.142 | 1.275× | 1,024 (scalar general path) |
+
+  No repairs were needed. At mean 32 the exponential tail exceeds 256 ranks often enough that the method leaves the register window, and the scalar merge path is then only 1.28–1.29×. A SIMD merge for windows of 1,024–4,096 keys is the clearest engineering step.
+- **Clang 18** (`-O3 -march=native`, Highway library built with GCC; [`clang-*.csv`](.)): `jitter16` 3.656–3.747× and `jitter256` 2.326–2.859× at 16M. The result does not depend on the compiler.
 
 ## Limitations and next steps
 
