@@ -2,7 +2,7 @@
 title: Sorting nearly ordered arrays with a sorted window kept in vector registers
 date: 2026-12-27 10:15
 verdict: promising
-summary: For large uint32 arrays in which every key lies within 16–256 places of its sorted position, keeping a sorted window of 64 or 256 keys in AVX-512 registers and merging each new block into it sorted 2.89–4.69× faster than the fastest library on two fresh seeds at 16M and 128M keys. Every output was exactly sorted. The libraries tested do not exploit this kind of near-order at all. The method loses (0.38–0.95×) when the input is not locally ordered, including when 0.1% of keys arrive very far from their place. It needs a second machine before it is claimed.
+summary: For large uint32 arrays in which every key lies within 16–256 places of its sorted position, keeping a sorted window of 64 or 256 keys in AVX-512 registers and merging each new block into it sorted 2.89–4.69× faster than the fastest library on two fresh seeds at 16M and 128M keys. Every output was exactly sorted. The libraries tested do not exploit this kind of near-order at all. The method loses (0.38–0.95×) when the input is not locally ordered, including when 0.1% of keys arrive very far from their place. It loses beyond about 400 places of displacement, where it leaves its register window. It needs a second machine before it is claimed.
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-linux-x86-avx512
@@ -14,7 +14,7 @@ cost: not captured
 speedup: 2.892-4.689
 how: Keys that are only slightly out of order can be sorted in one pass. Keep the 64 or 256 most recent unsorted keys sorted inside the processor's vector registers. Sort each new block of keys there and merge it with that window, then write out the smaller half, which is already final. If a key turns out to be too far from its place, it is merged back into the finished part, and the method falls back to an ordinary sort when that happens too often.
 compared_with: The fastest general sorters (Google's vqsort and Intel's x86-simd-sort), and sorters known to exploit order already present in the input (pdqsort, TimSort, std::stable_sort, insertion sort, and in a follow-up Rust's driftsort, ipnsort and glidesort), plus std::sort.
-faster_where: 3.95–4.69× faster when every key is within about 16 places of its final position, and 2.89–3.38× within about 256 places, at 16 and 128 million keys. It was slower when keys were up to 4,096 places away (0.90–0.96×), on random, reversed, run-structured, swapped and appended inputs (0.38–0.95×), and when 0.1% of keys were far from their place (0.92–0.95×).
+faster_where: 3.95–4.69× faster when every key is within about 16 places of its final position, and 2.89–3.38× within about 256 places, at 16 and 128 million keys. Around 512 places the gain falls to 1.10×, and it was slower at 1,024–4,096 places (0.90–0.97×), on random, reversed, run-structured, swapped and appended inputs (0.38–0.95×), and when 0.1% of keys were far from their place (0.92–0.95×).
 title_es: Ordenar arrays casi ordenados con una ventana ordenada en registros vectoriales
 how_es: Las claves que solo están un poco desordenadas se pueden ordenar en una sola pasada. Se mantienen ordenadas, dentro de los registros vectoriales del procesador, las 64 o 256 claves más recientes que aún no están en su sitio. Cada bloque nuevo se ordena ahí y se fusiona con esa ventana, y se escribe la mitad menor, que ya es definitiva. Si una clave resulta estar demasiado lejos de su sitio, se fusiona de nuevo con la parte terminada, y el método recurre a una ordenación normal cuando eso ocurre demasiado.
 compared_with_es: Las ordenaciones generales más rápidas (vqsort de Google y x86-simd-sort de Intel), ordenaciones que aprovechan el orden previo de los datos (pdqsort, TimSort, std::stable_sort, ordenación por inserción) y std::sort.
@@ -132,6 +132,30 @@ All 1,000+ timed calls matched `std::sort` output byte for byte. Raw rows: `hold
   The 16M and 128M rows are holdout values, the others come from the sweep.
 
 - **Rust references** (addendum 3, same process through a static library, rustc 1.100.1, [`rust-16m-*.csv`](.), [`rustsorts/`](../../prototypes/agents/avx512-roofline/rustsorts/)). `slice::sort` (driftsort), `slice::sort_unstable` (ipnsort) and `glidesort` 0.1.2 took 20.9–37.2 ns/key on `jitter16`, `jitter256` and `delayexp8` at 16M. The best reference stayed vqsort or xss, and cws reached 3.830–4.095× (`jitter16`), 2.534–2.794× (`jitter256`) and 2.641–2.848× (`delayexp8`).
+
+## Internal adversarial review (independent subagent, 2026-12-27)
+
+A separate reviewer got the code and protocol but not these conclusions. Its report is in [`internal-review.md`](internal-review.md).
+
+**Confirmed:**
+- No input produced a wrong result, a crash or out-of-bounds access: about 44,000 targeted fuzz cases with canaries (7,000 more under ASan and UBSan) and a 197,612-case position sweep across the hand-off and restart thresholds.
+- gcov shows every reachable branch was run.
+- `sort16`, `sort_regs` and `merge_carry` were proven to be correct networks by exhaustive 0-1 tests.
+- The harness times every method the same way and does not favor cws.
+
+**Problems found and corrected here:**
+- **There is a cliff above the 256-key register window.** It was not reported before the review. At 16M, seed 130363 ([`cliff-16m-130363.csv`](cliff-16m-130363.csv)):
+  - `jitter128` 2.521×;
+  - `jitter300` 2.515×;
+  - `jitter384` 2.656×;
+  - `jitter512` 1.101×;
+  - `jitter1024` 0.966×.
+
+  At 1M the reviewer measured 0.61–0.69× for d = 512–1024. The gain holds only while displacement stays inside the hard-coded 64- or 256-key register windows. The 256-key restart window and the n/16 hand-off threshold are design choices of the frozen code and are not written in the protocol's step list. The gate inputs (D = 16 and 256) fall inside those windows.
+- **The protocol's "O(W) scratch" is wrong.** Repairs allocate scratch proportional to the keys they move: up to n/8 under the budget, and without a cap for the final tail repair. An example is ascending keys with a 0 in the last slot, which moved about n keys and allocated 4.19 MB at n = 1M. The output was still correct and 1.47× faster than vqsort.
+- **A cheap adversarial input costs 0.42×.** Ascending keys with a 0 at position n/16 − 300 and a small key near the end force both fast passes, the general pass and the fallback. The loss is a constant factor.
+- **Pre-registration cannot be verified from git.** `protocol.md` was written before the code, but it was first committed together with the frozen code and the development CSV, because this session could not push and committed only at checkpoints. The holdout seeds were fixed in it, and holdout results were read only after the code was frozen. Readers have only this statement for that.
+- `delayexp` keys wrap past 2^32 for n above about 67M. They were only used at 16M. `analyze.py` now includes the Rust references (they are 4× or more slower, so no ratio changes).
 
 ## Limitations and next steps
 

@@ -795,7 +795,7 @@ Closest work: adaptive sorting for presortedness measures (Estivill-Castro and W
 **Result.** The gate passed on all eight primary holdout cells:
 - 2.892–4.689× over the fastest of seven references on `jitter16` and `jitter256`, at 16M and 128M, on two seeds, with every output verified.
 - Ablation: a textbook carry merge with library block sorts and a scalar merge reached only 1.08–1.44×. The register network adds 2.23–2.47×.
-- It loses when the input is not locally ordered: 0.38–0.95× on the controls, and 0.92–0.95× with a 0.1% heavy tail of far-displaced keys, which exhausts the repair budget.
+- It loses when the input is not locally ordered: 0.38–0.95× on the controls, and 0.92–0.95× with a 0.1% heavy tail of far-displaced keys, which exhausts the repair budget. An internal review found a cliff above the register window: 1.10× at D = 512 and 0.97× at 1024 (16M).
 
 Owner notified (≥1.5×). The next step is the owner's decision. Suggested follow-ups:
 - exception lists for far-displaced keys;

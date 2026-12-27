@@ -12,7 +12,7 @@ On `cloud-linux-x86-avx512`, vqsort and x86-simd-sort take 5.2–5.7 ns/key for 
 
 ## Candidate (`cws`)
 
-The array is sorted in place, with O(W) scratch.
+The array is sorted in place. (Correction after review: repairs need scratch proportional to the keys they move, up to n/8. The scratch is not O(W).)
 
 1. Keep a sorted carry of W keys. Read the next W keys, sort them as a block, and merge the block with the carry.
 2. Emit all but the largest W merged keys to the output position behind the read cursor, and keep those W as the new carry.

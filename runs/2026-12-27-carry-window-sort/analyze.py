@@ -1,6 +1,6 @@
 """Summarize carry-window sort runs: median ns/key per method, best reference and speedup. author: agent:claude-opus-5-5"""
 import csv, glob, statistics as st, collections, sys
-REFS = ["vqsort", "xss", "pdqsort", "std_sort", "stable_sort", "timsort", "insertion"]
+REFS = ["vqsort", "xss", "pdqsort", "std_sort", "stable_sort", "timsort", "insertion", "rust_stable", "rust_unstable", "glidesort"]
 pattern = sys.argv[1] if len(sys.argv) > 1 else "holdout-*.csv"
 d = collections.defaultdict(list)
 for f in sorted(glob.glob(pattern)):
