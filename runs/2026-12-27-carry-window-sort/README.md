@@ -13,7 +13,7 @@ opens: [carry-window sort for locally disordered keys, exception lists for far-d
 cost: not captured
 speedup: 2.892-4.689
 how: Keys that are only slightly out of order can be sorted in one pass. Keep the 64 or 256 most recent unsorted keys sorted inside the processor's vector registers. Sort each new block of keys there and merge it with that window, then write out the smaller half, which is already final. If a key turns out to be too far from its place, it is merged back into the finished part, and the method falls back to an ordinary sort when that happens too often.
-compared_with: The fastest general sorters (Google's vqsort and Intel's x86-simd-sort), and sorters known to exploit order already present in the input (pdqsort, TimSort, std::stable_sort, insertion sort), plus std::sort.
+compared_with: The fastest general sorters (Google's vqsort and Intel's x86-simd-sort), and sorters known to exploit order already present in the input (pdqsort, TimSort, std::stable_sort, insertion sort, and in a follow-up Rust's driftsort, ipnsort and glidesort), plus std::sort.
 faster_where: 3.95–4.69× faster when every key is within about 16 places of its final position, and 2.89–3.38× within about 256 places, at 16 and 128 million keys. It was slower when keys were up to 4,096 places away (0.90–0.96×), on random, reversed, run-structured, swapped and appended inputs (0.38–0.95×), and when 0.1% of keys were far from their place (0.92–0.95×).
 title_es: Ordenar arrays casi ordenados con una ventana ordenada en registros vectoriales
 how_es: Las claves que solo están un poco desordenadas se pueden ordenar en una sola pasada. Se mantienen ordenadas, dentro de los registros vectoriales del procesador, las 64 o 256 claves más recientes que aún no están en su sitio. Cada bloque nuevo se ordena ahí y se fusiona con esa ventana, y se escribe la mitad menor, que ya es definitiva. Si una clave resulta estar demasiado lejos de su sitio, se fusiona de nuevo con la parte terminada, y el método recurre a una ordenación normal cuando eso ocurre demasiado.
@@ -130,6 +130,8 @@ All 1,000+ timed calls matched `std::sort` output byte for byte. Raw rows: `hold
   | 128M | 4.689× | 3.384× |
 
   The 16M and 128M rows are holdout values, the others come from the sweep.
+
+- **Rust references** (addendum 3, same process through a static library, rustc 1.100.1, [`rust-16m-*.csv`](.), [`rustsorts/`](../../prototypes/agents/avx512-roofline/rustsorts/)). `slice::sort` (driftsort), `slice::sort_unstable` (ipnsort) and `glidesort` 0.1.2 took 20.9–37.2 ns/key on `jitter16`, `jitter256` and `delayexp8` at 16M. The best reference stayed vqsort or xss, and cws reached 3.830–4.095× (`jitter16`), 2.534–2.794× (`jitter256`) and 2.641–2.848× (`delayexp8`).
 
 ## Limitations and next steps
 

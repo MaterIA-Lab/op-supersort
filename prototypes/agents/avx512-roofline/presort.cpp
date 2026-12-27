@@ -16,6 +16,9 @@
 #include "pdqsort.h"
 #include "timsort.hpp"
 #include "cws.hpp"
+#ifdef WITH_RUST
+extern "C" { void rust_sort_stable_u32(uint32_t *, size_t); void rust_sort_unstable_u32(uint32_t *, size_t); void rust_glidesort_u32(uint32_t *, size_t); }
+#endif
 static uint64_t sm(uint64_t &s) { uint64_t z = (s += 0x9e3779b97f4a7c15ULL); z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL; z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL; return z ^ (z >> 31); }
 static double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 static void flush(const void *p, size_t b) { const char *c = (const char *)p; for (size_t i = 0; i < b; i += 64) _mm_clflushopt((void *)(c + i)); _mm_mfence(); }
@@ -73,6 +76,11 @@ int main(int argc, char **argv) {
       else if (m == "stable_sort") std::stable_sort(w, w + n);
       else if (m == "timsort") gfx::timsort(w, w + n);
       else if (m == "insertion") insertion(w, n);
+#ifdef WITH_RUST
+      else if (m == "rust_stable") rust_sort_stable_u32(w, n);
+      else if (m == "rust_unstable") rust_sort_unstable_u32(w, n);
+      else if (m == "glidesort") rust_glidesort_u32(w, n);
+#endif
       else if (m == "cws_scalar") { cws::Stats z; cws::general(w, n, 64, 4096, z); }
       else if (m == "cws") { auto stt = cws::sort(w, n); if (getenv("CWS_STATS") && r == 0) fprintf(stderr, "cws %s: repairs %zu moved %zu W %zu fallback %d\n", d.c_str(), stt.repairs, stt.moved, stt.final_w, (int)stt.fallback); }
       double t1 = now();

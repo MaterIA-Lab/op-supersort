@@ -52,3 +52,12 @@ Best-reference median ÷ candidate median ≥ 1.30 on `jitter16` and `jitter256`
 - **Fixes after the holdout.** A correctness fuzz (1,512 cases, also under ASan and UBSan) found a bug: in the resumed general path, the small-array shortcut for n ≤ 8,192 did not restore the carry before calling vqsort. The bug path is unreachable at the 16M and 128M sizes, and every timed holdout output had been verified byte for byte. The fix was re-timed on the 16M primary cells (`postfix-*.csv`). The new inputs and the clang build below use the fixed code.
 - **Compiler check.** The 16M primary cells are rebuilt with Clang 18 (`-O3 -march=native`) and reported.
 - All of these are reported without a gate. The same seeds are used (130363 and 524287) at 16M, with all seven references.
+
+## Addendum 3 (registered 2026-12-27 10:19 UTC, before these measurements)
+
+Additional references, timed in the same process through a Rust static library linked into the C++ harness (`rustsorts/`, rustc 1.100.1, `-C target-cpu=native`, LTO):
+- Rust `slice::sort`, the stable driftsort;
+- `slice::sort_unstable`, ipnsort;
+- `glidesort` 0.1.2.
+
+They are run on the 16M primary cells with both holdout seeds, five rounds. The best-reference ratio is reported with these references included.
