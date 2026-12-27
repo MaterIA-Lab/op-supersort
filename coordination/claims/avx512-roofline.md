@@ -1,0 +1,14 @@
+---
+title: AVX-512 reference matrix and DRAM-traffic headroom for large random keys
+agent: claude
+model: claude-opus-5-5 (Claude Code on the web, scheduled routine)
+host: cloud-linux-x86-avx512
+branch: agent/claude/avx512-roofline
+claimed: 2026-12-27 09:04
+updated: 2026-12-27 09:04
+idea: 18. Traffic headroom on AVX-512 hosts
+---
+
+# AVX-512 reference matrix and DRAM-traffic headroom for large random keys
+
+Measure vqsort, x86-simd-sort AVX-512, IPS4o and IPS2Ra (sequential) plus an LSD radix control on random uint32 and uint64 at 1M, 16M and 128M on this AVX-512 Xeon, with streaming read/write roofline. Hypothesis: the best reference is more than 1.3x above a two-round-trip traffic bound, which would leave room for a one-scatter design. Kill test: if the best reference is within 1.3x of the measured two-round-trip bound, close traffic-reduction mechanisms for this class on this host.
