@@ -1,0 +1,10 @@
+date_utc: 2026-12-27T09:45:37Z
+host: cloud-linux-x86-avx512, 4 vCPU; methods run on CPUs 0-3 (taskset 0-3), vqsort_1t pinned to CPU 3, psvq threads pinned 0..3, library pools unpinned within the 0-3 mask
+compiler: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0; flags -O3 -DNDEBUG -march=native -std=c++17 -fopenmp; OMP_NUM_THREADS=4
+x86-simd-sort (xss_omp): f752fdfccf9d70e31db7d17ba9d6beee8e0910bd with XSS_USE_OPENMP
+highway: a3f6f68fcc368e5e3025ca25805eabda9d8a456f
+ips4o: 1ceaeda624fb098b0be499a26412af1654cdc8e6 parallel::sort(T=4), std::thread pool
+ips2ra: dc3ddd51b9abaeb5bf97e8f41a4340c9d83929d6 parallel::sort(T=4)
+gnu_par: libstdc++ __gnu_parallel::sort multiway_mergesort_tag(4)
+std_par: std::sort(std::execution::par), libstdc++ PSTL with oneTBB 2021.11
+dc25679ee67504c637082f2baf964b942be448a85dfff80a53cf2e2e0ec64460  prototypes/agents/avx512-roofline/par.cpp

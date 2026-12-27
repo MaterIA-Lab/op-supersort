@@ -85,6 +85,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 ## Controls and references to beat
 
+- **Four threads, large random u32 (`cloud-linux-x86-avx512`).** x86-simd-sort `f752fdf` built with `XSS_USE_OPENMP` and `-fopenmp` reached 1.59–1.92 ns/key, 2.7–3.1× one thread of vqsort. A sample sort with vqsort leaves came second (2.23–2.45). IPS4o, IPS2Ra, GNU parallel mode and `std::execution::par` were slower and should not be used as the bar. [Run](../runs/2026-12-27-parallel-references/README.md)
+
 - **Large random keys on AVX-512 (`cloud-linux-x86-avx512`).** vqsort and `x86simdsortStatic::qsort` in place (Highway `a3f6f68`, x86-simd-sort `6e059b1`). Sequential IPS4o and IPS2Ra were 4–5× slower there, even with `-DNDEBUG` and reused sorter objects. Stable u32 argsort: packed `(key << 32 | index)` u64 with vqsort or xss. The xss key–value sort was 0.97–1.04× on uniform keys and 2.3–2.6× slower with heavy duplicates. [Matrix](../runs/2026-12-27-avx512-roofline/README.md)
 
 - **Rolling argsort with byte statistics.** Compact age tags with the statistic fused into the emit step (`maddubs`/`madd` on the offset bytes). [Prototype](../prototypes/agents/rolling-age-score/bench.cpp)
@@ -161,7 +163,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-40 runs: 5 promising, 25 failed, 7 diagnostic, 3 setup.
+41 runs: 5 promising, 25 failed, 8 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -205,6 +207,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-12-27-avx512-roofline](../runs/2026-12-27-avx512-roofline/) | 2026-12-27 09:20 | diagnostic | 18. Traffic headroom on AVX-512 hosts | best reference 8.0–14.0× a copy round trip; partition levels about 0.12 ns/key inside L2 and 0.35–0.48 ns/key above it | fastest of vqsort, x86-simd-sort, IPS4o, IPS2Ra and LSD radix per cell | 16-bit narrowing of leaf sorts; lane-private AVX-512 scatter for radix passes; presence-bitmap leaves | fewer partition passes outside L2 for large random keys | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 | [2026-12-27-rolling-age-score](../runs/2026-12-27-rolling-age-score/) | 2026-12-27 09:50 | failed | 15a. Compute rank displacement from the byte permutation during output | fused cyclic slots 0.909–0.974× against fused age tags on three 131,072-window inputs | fastest verified fused age-tag variant (two age schedules, cached and streaming stores) | fused rank-displacement scoring as a cyclic-slot advantage | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 | [2026-12-27-staged-partition](../runs/2026-12-27-staged-partition/) | 2026-12-27 09:50 | failed | 20. Chunk-staged sample partition | 0.920–0.967× on development seed 271 (uniform 64M and 128M); holdout not run | fastest of vqsort, x86-simd-sort and MSD radix + vqsort per cell | chunk-staged sample partition with binary compress levels | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
+| [2026-12-27-parallel-references](../runs/2026-12-27-parallel-references/) | 2026-12-27 10:05 | diagnostic | 18. Traffic headroom on AVX-512 hosts | x86-simd-sort OpenMP 1.59–1.92 ns/key; next best 2.23–2.45 (sample sort + vqsort); best other library 5.05–5.91 | single-threaded vqsort on the same host (4.97–5.63 ns/key) | — | x86-simd-sort OpenMP as the four-thread reference for large random keys | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 
 Summaries, oldest first:
 
@@ -248,4 +251,5 @@ Summaries, oldest first:
 - **2026-12-27-avx512-roofline** (diagnostic): On a 4-vCPU AVX-512 Xeon VM, the fastest sorters of large random uint32 and uint64 arrays (vqsort, x86-simd-sort) take 8–14 times as long as one streaming copy. Partition levels that run inside the 2 MiB L2 cost about 0.12 ns per key. Each level above it costs 0.35–0.48 ns, because one core reads and writes L3 at only 20–30 GB/s, no faster than DRAM. About half the time of a 128M-key sort is spent there.
 - **2026-12-27-rolling-age-score** (failed): The promising 15a result, scoring each rolling window while writing its indices, does not hold up against a matched reference. Compact age tags hold the same 32 offset bytes and computed the same score in their emit step. With them the cyclic-slot method ran at 0.909–0.974× of the reference on three 16 MiB inputs. Its lead over the older full-index blend reproduced on a third host at 1.26–1.32×.
 - **2026-12-27-staged-partition** (failed): A sort that does all its work beyond the L2 cache in two passes, by splitting each L2-sized chunk with AVX-512 by global splitters and then sorting each bucket inside L2, ran at 0.92–0.97× of the fastest reference on development data at 64M and 128M random keys. It was killed before holdout. The splitting inside L2 cost as much as the slow passes it removed, about 0.14 ns per key for each binary level.
+- **2026-12-27-parallel-references** (diagnostic): With four threads on large random uint32 arrays, Intel's x86-simd-sort with its OpenMP option was fastest, at 1.59–1.92 ns per key, about three times single-threaded vqsort. A sample sort with vqsort leaves, the obvious combination, came second. The widely used parallel sorts IPS4o, IPS2Ra, GNU parallel mode and std::execution::par were all slower than one thread of vqsort.
 <!-- RUNS:END -->

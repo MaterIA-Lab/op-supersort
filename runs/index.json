@@ -1045,6 +1045,31 @@
       "how_es": "Elegir primero los límites de los cubos con una pequeña muestra ordenada. Después leer el array una vez en trozos que caben en la caché rápida de cada núcleo, repartir cada trozo en sus cubos con instrucciones vectoriales y escribirlos. Al final reunir cada cubo en su sitio y ordenarlo mientras todavía cabe en esa caché.",
       "compared_with_es": "vqsort de Google y x86-simd-sort de Intel ordenando el array en su sitio, y la alternativa radix obvia que reparte por los bits altos y ordena cada cubo con vqsort.",
       "faster_where_es": "Más lento en todos los casos de desarrollo. 0,92–0,97× con claves uniformes de 64M y 128M, 0,89× con claves sesgadas y 0,73× con 1.024 valores distintos. La alternativa radix fue aún más lenta. No se usaron las semillas reservadas."
+    },
+    {
+      "id": "2026-12-27-parallel-references",
+      "path": "runs/2026-12-27-parallel-references/",
+      "title": "Which four-thread sort to beat on an AVX-512 machine",
+      "date": "2026-12-27 10:05",
+      "verdict": "diagnostic",
+      "summary": "With four threads on large random uint32 arrays, Intel's x86-simd-sort with its OpenMP option was fastest, at 1.59–1.92 ns per key, about three times single-threaded vqsort. A sample sort with vqsort leaves, the obvious combination, came second. The widely used parallel sorts IPS4o, IPS2Ra, GNU parallel mode and std::execution::par were all slower than one thread of vqsort.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-x86-avx512",
+      "idea": "18. Traffic headroom on AVX-512 hosts",
+      "result": "x86-simd-sort OpenMP 1.59–1.92 ns/key; next best 2.23–2.45 (sample sort + vqsort); best other library 5.05–5.91",
+      "baseline": "single-threaded vqsort on the same host (4.97–5.63 ns/key)",
+      "opens": [
+        "x86-simd-sort OpenMP as the four-thread reference for large random keys"
+      ],
+      "cost": "not captured",
+      "how": "Race the available parallel sorting libraries on four threads against each other and against one thread of the fastest single-threaded sorter, on 16M to 128M random 32-bit keys. Also build the obvious combination, a sample sort that cuts the array into 64 buckets and sorts each with vqsort.",
+      "compared_with": "x86-simd-sort with OpenMP (latest upstream), IPS4o and IPS2Ra in parallel mode, GNU parallel mode merge sort, std::sort with std::execution::par (oneTBB), a sample sort with vqsort leaves, and single-threaded vqsort.",
+      "faster_where": "Nothing was raced as a candidate. x86-simd-sort with OpenMP led all three sizes. The sample sort was 1.19–1.54× slower than it, and IPS2Ra, the best other library, 2.68–3.72× slower. GNU parallel mode and std::execution::par took 4–6× as long as one thread of vqsort.",
+      "title_es": "Qué ordenación con cuatro hilos hay que batir en una máquina AVX-512",
+      "how_es": "Comparar las bibliotecas de ordenación paralela disponibles con cuatro hilos entre sí y con un hilo del ordenador secuencial más rápido, con 16M a 128M claves aleatorias de 32 bits. Construir también la combinación obvia, un sample sort que corta el array en 64 cubos y ordena cada uno con vqsort.",
+      "compared_with_es": "x86-simd-sort con OpenMP (última versión), IPS4o e IPS2Ra en modo paralelo, el merge sort paralelo de GNU, std::sort con std::execution::par (oneTBB), un sample sort con hojas vqsort y vqsort con un hilo.",
+      "faster_where_es": "No se compitió con ningún candidato. x86-simd-sort con OpenMP fue el más rápido en los tres tamaños. El sample sort fue 1,19–1,54× más lento y IPS2Ra, la mejor otra biblioteca, 2,68–3,72× más lento. El modo paralelo de GNU y std::execution::par tardaron 4–6 veces lo que un hilo de vqsort."
     }
   ]
 }

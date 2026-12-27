@@ -10,6 +10,8 @@ _Last updated: 2026-12-27._
 
 A sort built to do all of that out-of-L2 work in just two passes (split L2-sized chunks by sampled boundaries, then sort each bucket in L2) ran at 0.92–0.97× of the best library on development data and was stopped before the holdout. Every way of splitting keys measured on this machine costs about 0.14–0.16 ns per key for each bit of the key it resolves. This bounds partition-based sorting of 128M random keys at about 1.2–1.25× over vqsort here. A presence-bitmap leaf and a conflict-free vector scatter were also slower than the parts they would replace. [Staged partition](runs/2026-12-27-staged-partition/README.md)
 
+With four threads, the fastest sort on this machine was Intel's x86-simd-sort with its OpenMP option, at about three times single-threaded vqsort. The widely used parallel sorts IPS4o, IPS2Ra, GNU parallel mode and std::execution::par did not beat one thread of vqsort. [Four-thread references](runs/2026-12-27-parallel-references/README.md)
+
 The promising rolling-window result (scoring each window while writing its indices) was re-tested against the simpler age-tag method given the same scoring. The cyclic-slot method ran at 0.91–0.97× of it. Its lead over the older full-index method reproduced on this third machine at 1.26–1.32×. [Matched comparison](runs/2026-12-27-rolling-age-score/README.md)
 
 Windows tracking found exactly which pages a writer changed and let
@@ -170,10 +172,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-40 runs: 5 promising, 25 failed, 7 diagnostic, 3 setup.
+41 runs: 5 promising, 25 failed, 8 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-27 10:05 | [Which four-thread sort to beat on an AVX-512 machine](runs/2026-12-27-parallel-references/) | 🔎 diagnostic | x86-simd-sort OpenMP 1.59–1.92 ns/key; next best 2.23–2.45 (sample sort + vqsort); best other library 5.05–5.91 | With four threads on large random uint32 arrays, Intel's x86-simd-sort with its OpenMP option was fastest, at 1.59–1.92 ns per key, about three times single-threaded vqsort. A sample sort with vqsort leaves, the obvious combination, came second. The widely used parallel sorts IPS4o, IPS2Ra, GNU parallel mode and std::execution::par were all slower than one thread of vqsort. |
 | 2026-12-27 09:50 | [Partition large arrays in L2-sized chunks before sorting them](runs/2026-12-27-staged-partition/) | ❌ failed | 0.920–0.967× on development seed 271 (uniform 64M and 128M); holdout not run | A sort that does all its work beyond the L2 cache in two passes, by splitting each L2-sized chunk with AVX-512 by global splitters and then sorting each bucket inside L2, ran at 0.92–0.97× of the fastest reference on development data at 64M and 128M random keys. It was killed before holdout. The splitting inside L2 cost as much as the slow passes it removed, about 0.14 ns per key for each binary level. |
 | 2026-12-27 09:50 | [Compact age tags can score the window while writing it too](runs/2026-12-27-rolling-age-score/) | ❌ failed | fused cyclic slots 0.909–0.974× against fused age tags on three 131,072-window inputs | The promising 15a result, scoring each rolling window while writing its indices, does not hold up against a matched reference. Compact age tags hold the same 32 offset bytes and computed the same score in their emit step. With them the cyclic-slot method ran at 0.909–0.974× of the reference on three 16 MiB inputs. Its lead over the older full-index blend reproduced on a third host at 1.26–1.32×. |
 | 2026-12-27 09:20 | [Where the time goes when an AVX-512 machine sorts large random arrays](runs/2026-12-27-avx512-roofline/) | 🔎 diagnostic | best reference 8.0–14.0× a copy round trip; partition levels about 0.12 ns/key inside L2 and 0.35–0.48 ns/key above it | On a 4-vCPU AVX-512 Xeon VM, the fastest sorters of large random uint32 and uint64 arrays (vqsort, x86-simd-sort) take 8–14 times as long as one streaming copy. Partition levels that run inside the 2 MiB L2 cost about 0.12 ns per key. Each level above it costs 0.35–0.48 ns, because one core reads and writes L3 at only 20–30 GB/s, no faster than DRAM. About half the time of a 128M-key sort is spent there. |
