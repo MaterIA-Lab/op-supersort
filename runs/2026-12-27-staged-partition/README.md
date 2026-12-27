@@ -58,12 +58,12 @@ If a level above L2 is bound by bandwidth, a k-way compress partition might reso
 
 | Partition | ns/key | ns per resolved bit |
 |---|---|---|
-| 2-way | 0.545 | 0.545 |
-| 4-way | 0.773 | 0.387 |
-| 8-way | 0.970 | 0.323 |
-| 16-way | 1.897 | 0.474 |
+| 2-way | 0.545–0.608 | 0.545–0.608 |
+| 4-way | 0.773–0.782 | 0.387–0.391 |
+| 8-way | 0.951–0.970 | 0.317–0.323 |
+| 16-way | 1.897–2.304 | 0.474–0.576 |
 
-A memcpy round trip took 0.355 ns/key. The registered kill condition was 4-way ≤ 0.55 ns/key, and it failed. With about nine bits above L2, the best case would save about 0.7 ns/key, roughly 1.1–1.15× overall.
+Ranges cover two runs, one of which is saved in the file. A memcpy round trip took 0.355–0.383 ns/key. The registered kill condition was 4-way ≤ 0.55 ns/key, and it failed. With about nine bits above L2, the best case would save about 0.7 ns/key, roughly 1.1–1.15× overall.
 
 ## Limitations
 

@@ -782,7 +782,7 @@ _Author: agent:claude-opus-5-5, 2026-12-27._
 
 Above L2 on `cloud-linux-x86-avx512`, a vqsort level costs about 0.35–0.48 ns/key, about one per-core round trip, while the same compress work costs 0.12–0.14 ns inside L2. A k-way SIMD partition (k−1 broadcast pivots, k masked compress stores per vector) should resolve log2 k bits for about the cost of one round trip. Closest work: multi-pivot quicksort and its cache-miss analysis (Kushagra, López-Ortiz, Qiao and Munro 2014; Aumüller and Dietzfelbinger), and k-way sample sort (IPS4o). Kill test: one 4-way out-of-place pass over 128M flushed keys must cost at most 0.55 ns/key.
 
-**Result.** Closed. Per pass over 128M flushed keys: 2-way 0.545, 4-way 0.773 (0.387 per bit), 8-way 0.970 (0.323 per bit) and 16-way 1.897 ns/key. A memcpy round trip took 0.355. Outputs were bucket-checked. Writing compressed runs to k flushed streams pays read-for-ownership traffic, so the extra compute is not free. With about nine bits above L2 at 128M, the saving is about 0.7 ns of 5.6, or 1.1–1.15×. [Data](../runs/2026-12-27-staged-partition/kway-pass.txt) · [Source](../prototypes/agents/avx512-roofline/kway.cpp)
+**Result.** Closed. Per pass over 128M flushed keys: 2-way 0.545–0.608, 4-way 0.773–0.782 (0.387–0.391 per bit), 8-way 0.951–0.970 (0.317–0.323 per bit) and 16-way 1.897–2.304 ns/key, over two runs. A memcpy round trip took 0.355–0.383. Outputs were bucket-checked. Writing compressed runs to k flushed streams pays read-for-ownership traffic, so the extra compute is not free. With about nine bits above L2 at 128M, the saving is about 0.7 ns of 5.6, or 1.1–1.15×. [Data](../runs/2026-12-27-staged-partition/kway-pass.txt) · [Source](../prototypes/agents/avx512-roofline/kway.cpp)
 
 ## Rejected or out of scope
 
