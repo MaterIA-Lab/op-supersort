@@ -118,6 +118,19 @@ All 1,000+ timed calls matched `std::sort` output byte for byte. Raw rows: `hold
   No repairs were needed. At mean 32 the exponential tail exceeds 256 ranks often enough that the method leaves the register window, and the scalar merge path is then only 1.28–1.29×. A SIMD merge for windows of 1,024–4,096 keys is the clearest engineering step.
 - **Clang 18** (`-O3 -march=native`, Highway library built with GCC; [`clang-*.csv`](.)): `jitter16` 3.656–3.747× and `jitter256` 2.326–2.859× at 16M. The result does not depend on the compiler.
 
+- **Size sweep** (seed 130363, five rounds, [`size-*.csv`](.)). cws costs a nearly constant 1.5–2.3 ns/key, while the references grow with log n:
+
+  | n | `jitter16` | `jitter256` |
+  |---|---|---|
+  | 64K | 2.079× | 1.270× |
+  | 1M | 2.758× | 1.862× |
+  | 4M | 3.232× | 2.174× |
+  | 16M | 3.946× | 2.898× |
+  | 64M | 4.187× | 3.112× |
+  | 128M | 4.689× | 3.384× |
+
+  The 16M and 128M rows are holdout values, the others come from the sweep.
+
 ## Limitations and next steps
 
 - One host, synthetic inputs, one key type (`uint32`) and one thread. A reproduction on another machine (for example the Ryzen, AVX2 only, would need a 256-bit network) and on real nearly-ordered data, such as event logs sorted by event time, is needed before claiming the result.
