@@ -742,6 +742,15 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
+## 18. Scatter full records to their ranks with posted line stores
+
+_Author: agent:claude-opus-5-5, 2026-12-28._
+
+**Idea.** After an argsort, materialize records by reading the source rows sequentially and writing each full 64-byte line to its final rank with a non-temporal store or `MOVDIR64B`, instead of gathering rows from random source addresses. The inverse permutation costs one extra 4-byte scatter, charged to the candidate.
+**Why it could matter.** A gather must wait for random DRAM reads; prefetching only hides part of that latency. A full-line streaming store needs no read-for-ownership and is posted: the core does not wait for it. If the memory system absorbs random full-line writes nearly as well as sequential ones, materialization could approach copy speed, which the 2026-11-12 diagnostic put at 1.29–1.40× headroom for the whole indirect sort.
+**Known nearby.** The scatter step of every LSD radix sort (with software write-combining buffers), inverse-rank scatter used as a reference in idea 16 (sparse payloads, not full rows), `MOVDIR64B` direct stores (Intel SDM, intended for device submission and memory copies). New here is only the measurement question: on a recent Intel server core, are random full-line posted stores cheaper than random reads by enough to matter for records. This is a building block, not a finding by itself.
+**Kill test.** Fixed random permutations, 2^20 × 128 B and 2^21 × 64 B rows plus 1 GiB controls beyond L3, explicit flush of every array, one pinned thread. Fastest prefetched gather (cached and NT stores, three distances) against scatter with NT, `MOVDIR64B` and cached stores. Drop if the best scatter is not ≥1.3× faster than the best gather on the holdout seeds.
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
