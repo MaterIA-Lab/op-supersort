@@ -63,6 +63,17 @@ A further reference, `msd_rows_l2` in `rowsort.cpp`: count the top 11 key bits, 
 
 A development pass with timers put the 64-byte cost at roughly 10 ms for counting, 19–20 ms for the scatter (1.7× a copy) and 22–23 ms for the bucket phase. B = 10, 11, 12 and 4 or 8 buffered rows all landed within noise on the development seed. Streaming every pass ties the random gather at 64 B and loses at 128 B, where the gather is relatively cheaper. Future record candidates should include both references.
 
+## Addendum: dropping the counting pass
+
+`blk_rows_l2` makes the same split without counting first: each bucket fills chained 64-row blocks bump-allocated from a reused scratch pool of about n × R bytes (also flushed before each call). Each bucket is then copied into an L2 buffer, its tags sorted, and rows streamed to the output. This uses an extra n × R of scratch that the tag method does not need. [blk.csv](blk.csv):
+
+| Cell | xss tags + gather | Counted split | Block split | Copy |
+|---|---|---|---|---|
+| 64 B, seed 4049 | 53.88 | 52.58 | 49.26 (1.094×) | 12.65 |
+| 128 B, seed 4049 | 53.95 | 74.90 | 61.91 (0.871×) | 17.37 |
+
+The seed-2027 pass in the same file was disturbed by another tenant (the copy control rose from about 11.5 to 18.3 ms) and is not interpreted. Dropping the count saved about 3 ms rather than the roughly 10 ms the count took. The likely reason is that on this host the count pass pulled the input into the 504 MiB L3, so the scatter read it from cache afterwards. Without the count the DRAM read simply moves into the scatter. Removing a pass only helps if it removes a DRAM read, not one that a later pass needs anyway.
+
 ## Limitations
 
 Single host, single thread, uniform keys only. IPS4o/IPS2Ra rows are unstable while the tag methods are stable, which favours the IPS variants. vqsort (Highway) was not built this time.

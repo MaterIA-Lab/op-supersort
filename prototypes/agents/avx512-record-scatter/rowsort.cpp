@@ -120,12 +120,56 @@ static void msd_rows(const Row<R>* src, Row<R>* out, size_t n, uint64_t* tags, R
   }
 }
 
+// Same split without the counting pass: each bucket fills chained blocks of K rows taken
+// from a bump-allocated scratch pool (n*R + NB*K*R bytes, reused), then each bucket is copied
+// into an L2 buffer, its tags sorted, and rows written to the output with streaming stores.
+template <int R>
+static void blk_rows(const Row<R>* src, Row<R>* out, size_t n, uint64_t* tags, Row<R>* tmp, Row<R>* pool) {
+  constexpr int B = 11; constexpr size_t NB = 1u << B; constexpr int W = 4; constexpr size_t K = 64;
+  static std::vector<uint32_t> chain[NB];
+  static size_t cur[NB], used[NB];
+  static Row<R> wc[NB][W];
+  static uint8_t fill[NB];
+  size_t next = 0;
+  for (size_t b = 0; b < NB; ++b) { chain[b].clear(); chain[b].push_back((uint32_t)next); cur[b] = next * K; used[b] = 0; fill[b] = 0; ++next; }
+  for (size_t i = 0; i < n; ++i) {
+    size_t b = src[i].key >> (32 - B);
+    if (i + 8 < n) _mm_prefetch((const char*)&src[i + 8], _MM_HINT_T0);
+    wc[b][fill[b]] = src[i];
+    if (++fill[b] == W) {
+      for (int r = 0; r < W; ++r) {
+        const __m512i* s = (const __m512i*)&wc[b][r]; __m512i* o = (__m512i*)&pool[cur[b] + used[b] + r];
+        for (int l = 0; l < R / 64; ++l) _mm512_stream_si512(o + l, _mm512_load_si512(s + l));
+      }
+      used[b] += W; fill[b] = 0;
+      if (used[b] == K) { chain[b].push_back((uint32_t)next); cur[b] = next * K; used[b] = 0; ++next; }
+    }
+  }
+  _mm_sfence();
+  size_t o = 0;
+  for (size_t b = 0; b < NB; ++b) {
+    size_t m = 0;
+    for (size_t c = 0; c + 1 < chain[b].size(); ++c) { memcpy(tmp + m, pool + (size_t)chain[b][c] * K, K * R); m += K; }
+    memcpy(tmp + m, pool + cur[b], used[b] * R); m += used[b];
+    memcpy(tmp + m, wc[b], fill[b] * R); m += fill[b];
+    for (size_t i = 0; i < m; ++i) tags[i] = ((uint64_t)tmp[i].key << 32) | i;
+    x86simdsortStatic::qsort(tags, m);
+    for (size_t i = 0; i < m; ++i) {
+      const __m512i* s = (const __m512i*)&tmp[(uint32_t)tags[i]]; __m512i* d = (__m512i*)&out[o + i];
+      for (int l = 0; l < R / 64; ++l) _mm512_stream_si512(d + l, _mm512_load_si512(s + l));
+    }
+    o += m;
+  }
+  _mm_sfence();
+}
+
 template <int R>
 static int run(size_t n, uint64_t seed, int reps, const char* tag) {
   Row<R>* src = (Row<R>*)big(n * R);
   Row<R>* out = (Row<R>*)big(n * R);
   uint64_t* tags = (uint64_t*)big(n * 8);
   uint64_t* tmp = (uint64_t*)big(std::max(n * 8, (size_t)(1 << 22)));
+  Row<R>* pool = (Row<R>*)big(n * R + (2048 + 64) * 64 * R);
   uint64_t s = seed;
   for (size_t i = 0; i < n; ++i) {
     src[i].key = (uint32_t)splitmix(s); src[i].pad = 0; src[i].id = i;
@@ -135,14 +179,14 @@ static int run(size_t n, uint64_t seed, int reps, const char* tag) {
   std::vector<uint64_t> ref(n);
   for (size_t i = 0; i < n; ++i) ref[i] = ((uint64_t)src[i].key << 32) | i;
   std::sort(ref.begin(), ref.end());
-  const char* names[] = {"xss_tags_gather", "lsd_tags_gather", "ips2ra_tags_gather", "ips4o_rows", "ips2ra_rows", "copy_nt", "xss_tags_only", "msd_rows_l2"};
-  const int M = 8;
+  const char* names[] = {"xss_tags_gather", "lsd_tags_gather", "ips2ra_tags_gather", "ips4o_rows", "ips2ra_rows", "copy_nt", "xss_tags_only", "msd_rows_l2", "blk_rows_l2"};
+  const int M = 9;
   std::vector<std::vector<double>> t(M);
   auto keycmp = [](const Row<R>& a, const Row<R>& b) { return a.key < b.key; };
   for (int rep = 0; rep <= reps; ++rep) {
     for (int j0 = 0; j0 < M; ++j0) {
       int j = (j0 + rep) % M;
-      flush(src, n * R); flush(out, n * R); flush(tags, n * 8); flush(tmp, n * 8);
+      flush(src, n * R); flush(out, n * R); flush(tags, n * 8); flush(tmp, n * 8); flush(pool, n * R + (2048 + 64) * 64 * R);
       double t0 = now_ms();
       switch (j) {
         case 0: make_tags(src, tags, n); x86simdsortStatic::qsort(tags, n); gather_nt(src, tags, out, n); break;
@@ -151,12 +195,13 @@ static int run(size_t n, uint64_t seed, int reps, const char* tag) {
         case 3: copy_nt(src, out, n); ips4o::sort(out, out + n, keycmp); break;
         case 4: copy_nt(src, out, n); ips2ra::sort(out, out + n, [](const Row<R>& r) { return r.key; }); break;
         case 5: copy_nt(src, out, n); break;
+        case 8: blk_rows(src, out, n, tags, (Row<R>*)tmp, pool); break;
         case 7: msd_rows(src, out, n, tags, (Row<R>*)tmp); break;
         case 6: make_tags(src, tags, n); x86simdsortStatic::qsort(tags, n); break;
       }
       double t1 = now_ms();
       bool ok = true;
-      bool stable = (j <= 2 || j == 7);
+      bool stable = (j <= 2 || j >= 7);
       for (size_t k = 0; k < n && ok; ++k) {
         if (j == 5) { ok = out[k].id == k; continue; }
         if (j == 6) { ok = tags[k] == ref[k]; continue; }
