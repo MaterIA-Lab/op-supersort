@@ -125,7 +125,16 @@ template <class T>
 static int run(size_t n, uint64_t seed, int reps, const char* tag, const std::string& only) {
   T* a = (T*)big(n * sizeof(T)); T* orig = (T*)big(n * sizeof(T)); T* scratch = (T*)big(n * sizeof(T));
   uint64_t s = seed;
+  const char* dist = getenv("DIST") ? getenv("DIST") : "uniform";
+  std::string d(dist);
   for (size_t i = 0; i < n; ++i) orig[i] = (T)splitmix(s);
+  if (d == "sorted" || d == "reverse" || d == "nearly") std::sort(orig, orig + n);
+  if (d == "reverse") std::reverse(orig, orig + n);
+  if (d == "nearly") for (size_t i = 0; i < n / 100; ++i) std::swap(orig[splitmix(s) % n], orig[splitmix(s) % n]);
+  if (d == "few16") for (size_t i = 0; i < n; ++i) orig[i] = (T)(splitmix(s) % 16) * (T)0x01000193u;
+  if (d == "few1024") for (size_t i = 0; i < n; ++i) orig[i] = (T)(splitmix(s) % 1024) * (T)0x01000193u;
+  if (d == "zipf") for (size_t i = 0; i < n; ++i) { double u = (double)(splitmix(s) >> 11) / 9007199254740992.0; orig[i] = (T)(uint64_t)(1.0 / (u * u + 1e-12)); }
+  if (d == "lowbits") for (size_t i = 0; i < n; ++i) orig[i] = (T)(splitmix(s) & 0xFFFFF);
   std::vector<T> ref(orig, orig + n); std::sort(ref.begin(), ref.end());
   std::vector<std::string> names = {"xss_avx512", "vqsort_static", "ips4o", "ips2ra", "lsd8", "lsd11", "msd11_xss", "msd12_xss", "copy", "lsd8_wc"};
   if (sizeof(T) == 8) names[5] = "lsd16";
@@ -151,12 +160,12 @@ static int run(size_t n, uint64_t seed, int reps, const char* tag, const std::st
       }
       double t1 = now_ms();
       if (j != 8 && memcmp(a, ref.data(), n * sizeof(T))) { fprintf(stderr, "VERIFY FAILED %s\n", names[j].c_str()); return 1; }
-      if (rep > 0) { t[j].push_back(t1 - t0); printf("raw,%s,u%zu,%zu,%llu,%d,%s,%.4f\n", tag, sizeof(T) * 8, n, (unsigned long long)seed, rep, names[j].c_str(), t1 - t0); }
+      if (rep > 0) { t[j].push_back(t1 - t0); printf("raw,%s-%s,u%zu,%zu,%llu,%d,%s,%.4f\n", tag, dist, sizeof(T) * 8, n, (unsigned long long)seed, rep, names[j].c_str(), t1 - t0); }
     }
   for (size_t j = 0; j < names.size(); ++j) {
     if (t[j].empty()) continue;
     auto v = t[j]; std::sort(v.begin(), v.end());
-    printf("median,%s,u%zu,%zu,%llu,%s,%.3f,min,%.3f,ns_per_key,%.3f\n", tag, sizeof(T) * 8, n, (unsigned long long)seed,
+    printf("median,%s-%s,u%zu,%zu,%llu,%s,%.3f,min,%.3f,ns_per_key,%.3f\n", tag, dist, sizeof(T) * 8, n, (unsigned long long)seed,
            names[j].c_str(), v[v.size() / 2], v[0], v[v.size() / 2] * 1e6 / n);
   }
   fflush(stdout);
