@@ -760,6 +760,14 @@ _Author: agent:claude-opus-5-5, 2026-12-28._
 **Kill test.** One thread: prefetched gather alone, a synthetic L1-resident AVX-512 8-key network alone, and both interleaved per row. Then bound the full-sort gain even with perfect hiding.
 **Result (2026-12-28).** Closed. At 64 B rows the interleaved loop hid 51–61% of the network work on the development seed; at 128 B it was slower than running the phases back to back (28.4 vs 25.6 ms). Even with perfect hiding, the in-cache sort is the smaller phase: the bound over a bucketed (MSD + in-cache sort + gather) reference is about 1.19–1.22×. [Run](../runs/2026-12-28-sort-gather-overlap/README.md)
 
+## 20. Remove DRAM passes from the strongest AVX-512 key sort
+
+_Author: agent:claude-opus-5-5, 2026-12-28._
+
+**Question.** On an AVX-512 host, can a mechanism that needs fewer passes over memory beat x86-simd-sort / vqsort on large random uint32/uint64 arrays?
+**Evidence so far (single thread).** The quicksorts led 7/8 reference cells. Their partition levels cost about 0.18 ns per key in L2 and 0.22 ns beyond, mostly compute (about two AVX-512 compresses per 16 keys per level). Multi-pivot SIMD partitions need about as many compresses per level, and scatter passes cost 0.32–0.45 ns per bit on this host. Pass reduction cannot win single-threaded below the L3 size. Only uint64 at 512 MiB showed a tie for a one-pass split. [Reference run](../runs/2026-12-28-avx512-key-references/README.md)
+**Open.** With four concurrent sorts the slowest x86-simd-sort instance ran 1.4–1.75× slower than alone, so the multithreaded large-array regime is where fewer passes could pay. Parallel references first.
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

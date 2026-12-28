@@ -28,3 +28,4 @@ ii  libtbb-dev:amd64 2021.11.0-2ubuntu2 amd64        parallelism library for C++
 build: g++ -O3 -march=native -std=c++20 keysort.cpp highway/hwy/os_rng.cc -ltbb -latomic
 8004603b6c7262f7d334f19b5a4cf8388a397105a88a8df0bfd47eb03032dc2e  prototypes/agents/avx512-key-references/fanout.cpp
 3535c9b770b52fffe5c60875a4dea9939b0e40fdedce201566a559f2a2915059  prototypes/agents/avx512-key-references/keysort.cpp
+5167458f3da62e54cbda7f060cbaac9a003bd1c0c27027bdf078eb9051092b45  prototypes/agents/avx512-key-references/parsort.cpp

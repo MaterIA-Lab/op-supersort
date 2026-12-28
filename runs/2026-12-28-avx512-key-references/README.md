@@ -65,6 +65,19 @@ Consequences, by arithmetic (not built):
 
 [`alias.cpp`](../../prototypes/agents/avx512-key-references/alias.cpp), 2^24 uint32, 256 buckets. In the saved repeat ([alias.txt](alias.txt)) the plain scatter took 3.55–4.19 ns per key with 8- or 4-byte counters. Counter increments with sequential stores instead of scattered ones took 1.65–1.67 ns per key. A first unsaved pass suggested that placing each counter on its own cache line cut the scatter to 3.16–3.35 ns. The saved repeat did not reproduce that (3.50–3.99 ns), so no address-aliasing effect is claimed. What holds in both passes is that the counter loop alone is slow (about 4 cycles per key) and the scattered stores add about 2–2.5 ns per key. Even simple scalar loops run slowly on this vCPU. A busy hyperthread sibling on the physical core would explain it but cannot be verified from the guest. Radix-heavy references may therefore be relatively weaker here than on bare-metal hosts. Do not generalize the radix ratios beyond this host.
 
+### Four threads
+
+[`parsort.cpp`](../../prototypes/agents/avx512-key-references/parsort.cpp), 2^26 keys, four threads pinned to vCPUs 0–3, same restore-and-flush protocol, 3 measured rounds ([parallel.csv](parallel.csv)). Medians in ms:
+
+| Cell | x86-simd-sort, 1 thread | IPS4o, 4 | IPS2Ra, 4 | Parallel MSD 8 bits + xss, 4 | Parallel MSD 11 bits + xss, 4 |
+|---|---|---|---|---|---|
+| u32, 2027 | 357.5 | 510.2 | 393.5 | 206.7 | 231.8 |
+| u32, 4049 | 372.2 | 581.2 | 361.1 | 204.4 | 226.4 |
+| u64, 2027 | 955.3 | 618.3 | 440.6 | 371.8 | 350.5 |
+| u64, 4049 | 776.6 | 640.5 | 453.0 | 357.9 | 388.1 |
+
+The parallel MSD hybrid is a known design written for this run: a per-thread histogram, a stable per-thread scatter into scratch, then buckets handed out dynamically and sorted with x86-simd-sort. It was the fastest four-thread method in every cell, by 1.18–1.77× over IPS2Ra. Four threads gave it only 1.6–2.7× over one thread. Four concurrent single-thread x86-simd-sort instances also slowed down by 1.4–1.75× (dev check, not saved), so the four vCPUs share some resource (memory bandwidth, L3, or physical cores). The guest cannot tell which. Minima were often 10–25% below medians, so treat these as rough.
+
 ## What it means
 
 - On this host the reference for random-key sorting is x86-simd-sort or vqsort at about 5.1–5.7 ns per key for uint32 at 2^24 and 10.3–11.5 ns per key for uint64. A candidate must beat the faster of the two in each cell.
