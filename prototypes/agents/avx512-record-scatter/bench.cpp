@@ -78,6 +78,28 @@ static void gather_nt(const Row<R>* src, const uint32_t* p, Row<R>* out, size_t 
   _mm_sfence();
 }
 
+
+// Gather with prefetch into L2 at distance D2 and into L1 at distance D1 (two-stage).
+template <int R, int D1, int D2, int H>
+static void gather_nt2(const Row<R>* src, const uint32_t* p, Row<R>* out, size_t n) {
+  for (size_t k = 0; k < n; ++k) {
+    if (k + D2 < n) {
+      const char* a = (const char*)&src[p[k + D2]];
+      _mm_prefetch(a, (_mm_hint)H);
+      if (R > 64) _mm_prefetch(a + 64, (_mm_hint)H);
+    }
+    if (D1 > 0 && k + D1 < n) {
+      const char* a = (const char*)&src[p[k + D1]];
+      _mm_prefetch(a, _MM_HINT_T0);
+      if (R > 64) _mm_prefetch(a + 64, _MM_HINT_T0);
+    }
+    const __m512i* s = (const __m512i*)&src[p[k]];
+    __m512i* d = (__m512i*)&out[k];
+    for (int l = 0; l < R / 64; ++l) _mm512_stream_si512(d + l, _mm512_load_si512(s + l));
+  }
+  _mm_sfence();
+}
+
 static void invert(const uint32_t* p, uint32_t* q, size_t n) {
   for (size_t k = 0; k < n; ++k) q[p[k]] = (uint32_t)k;
 }
@@ -143,7 +165,8 @@ static int run(size_t n, uint64_t seed, int reps, const char* tag) {
   struct M { const char* name; int kind; };
   std::vector<M> ms = {{"gather_cached_d16", 0}, {"gather_cached_d32", 1}, {"gather_nt_d16", 2},
                        {"gather_nt_d32", 3},     {"gather_nt_d64", 4},     {"scatter_nt", 5},
-                       {"scatter_movdir64b", 6}, {"scatter_cached", 7},    {"copy_nt", 8}};
+                       {"scatter_movdir64b", 6}, {"scatter_cached", 7},    {"copy_nt", 8},
+                       {"gather_t1_d64", 9}, {"gather_t1_d128", 10}, {"gather_t2_d128_t0_d16", 11}, {"gather_t1_d256_t0_d32", 12}};
   std::vector<std::vector<double>> t(ms.size());
   // checksum of a row for verification
   auto rowsum = [&](const Row<R>& r) { uint64_t h = 0; for (int w = 0; w < R / 8; ++w) h = h * 31 + r.w[w]; return h; };
@@ -166,6 +189,10 @@ static int run(size_t n, uint64_t seed, int reps, const char* tag) {
         case 6: scatter_movdir<R>(src, p, q, out, n); break;
         case 7: scatter_cached<R>(src, p, q, out, n); break;
         case 8: copy_nt<R>(src, p, out, n); break;
+        case 9: gather_nt2<R, 0, 64, _MM_HINT_T1>(src, p, out, n); break;
+        case 10: gather_nt2<R, 0, 128, _MM_HINT_T1>(src, p, out, n); break;
+        case 11: gather_nt2<R, 16, 128, _MM_HINT_T2>(src, p, out, n); break;
+        case 12: gather_nt2<R, 32, 256, _MM_HINT_T1>(src, p, out, n); break;
       }
       double t1 = now_ms();
       // verify every row

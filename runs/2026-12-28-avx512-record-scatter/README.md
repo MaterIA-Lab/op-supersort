@@ -59,6 +59,19 @@ All 336 measured calls (and the warm-ups) were verified. Cached-store scatter wa
 - `MOVDIR64B` and AVX-512 streaming stores performed the same within noise.
 - The extra inverse-permutation pass is small but not free; even ignoring it would not reach 1.3×, since the 64-byte cells are at 0.98× with it.
 
+## Addendum: a stronger gather (L2 prefetch)
+
+A later pass on the same binary added gathers that prefetch into L2 (`_MM_HINT_T1` at distance 64, 128 or 256, optionally plus an L1 prefetch at distance 16 or 32), with the same flush, rotation and verification ([l2pf.csv](l2pf.csv), 5 rounds):
+
+| Rows | Seed | Best L1-prefetch gather | Best L2-prefetch gather | Gain | Best scatter | Copy |
+|---|---|---|---|---|---|---|
+| 64 B × 2^21 | 2027 | 27.55 (d64) | 20.50 (T1 d64) | 1.34× | 29.04 | 12.04 |
+| 64 B × 2^21 | 4049 | 31.76 (d16) | 22.07 (T2 d128 + T0 d16) | 1.44× | 35.34 | 15.11 |
+| 128 B × 2^20 | 2027 | 17.23 (d32) | 15.70 (T1 d128) | 1.10× | 30.63 | 12.06 |
+| 128 B × 2^20 | 4049 | 22.18 (d32) | 20.13 (T1 d256 + T0 d32) | 1.10× | 24.25 | 16.95 |
+
+Prefetching into L2 lets more misses be in flight than the L1 fill buffers allow. With 64-byte rows the gather moves to 1.7× a copy instead of 2.4×. Against this reference the scatter ratio drops to 0.51–0.83×. The seed-4049 pass shows tenant interference (copy 15–17 ms instead of about 12 ms). Use the L2-prefetch gather as the record materialization reference on this host; it is a known prefetching technique, not a finding.
+
 ## Limitations
 
 - The host is a shared cloud VM. Spread was large in some cells (seed 4049 at 128 MiB had minimums near 17 ms and medians near 29 ms for every method), so the medians of the two seeds differ. Ratios inside a cell were measured under the same conditions with rotated order, and both minima and medians show gather ahead in the 128-byte cells.

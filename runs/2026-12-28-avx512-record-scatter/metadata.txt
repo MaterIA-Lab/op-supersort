@@ -45,3 +45,4 @@ Linux vm 6.18.44-fc-v5796 #1 SMP PREEMPT_DYNAMIC @0 x86_64 x86_64 x86_64 GNU/Lin
 g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
 build: g++ -O3 -march=native -std=c++20 bench.cpp
 b392ca0c945493a63305c23f441bf8a231def2521fce1ccde52108f003847836  prototypes/agents/avx512-record-scatter/bench.cpp
+l2 prefetch pass: c1fd45fa6854f6dfc69bcb971d1f03a7d92f179fbeb2dc46dfaaab706adf92f1  prototypes/agents/avx512-record-scatter/bench.cpp
