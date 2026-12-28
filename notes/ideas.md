@@ -774,7 +774,7 @@ _Author: agent:claude-opus-5-5, 2026-12-28._
 
 **Idea.** Building `(key, index)` tags streams through every row and waits on memory bandwidth, not on the core. Scatter the tags into cache-sized radix buckets during that same pass, so the partition is hidden and only L1-sized tag sorts remain.
 **Known nearby.** Radix partitioning during key extraction in database sort operators; MSD radix with in-cache base sorts (IPS2Ra, DuckDB). New is only the claim that the partition is free inside extraction.
-**Result (2026-12-28).** Closed. The fused pass cost 6–7 ms more than extraction alone, and the 2,048 cold bucket sorts took 9.7–10.0 ms (64 B rows) and 5.0–5.5 ms (128 B rows). Extraction plus the fused partition matched or exceeded extraction plus one full x86-simd-sort of all tags. [Run](../runs/2026-12-28-fused-tag-partition/README.md)
+**Result (2026-12-28).** Closed. The fused pass cost 6–7 ms more than extraction alone, and the 2,048 cold bucket sorts took 9.7–10.0 ms (64 B rows) and 5.0–5.5 ms (128 B rows). Totals were 0.89–1.04× of extraction plus one full x86-simd-sort of all tags. [Run](../runs/2026-12-28-fused-tag-partition/README.md)
 
 ## Rejected or out of scope
 

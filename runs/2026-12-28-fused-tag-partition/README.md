@@ -1,23 +1,23 @@
 ---
 title: Tag partition fused into the key-extraction pass
-date: 2026-12-28 09:53
+date: 2026-12-28 09:51
 verdict: failed
-summary: Splitting the sort tags of 64- and 128-byte records into small buckets while reading the keys did not come for free. The fused read cost 6–7 ms more than a plain read, and sorting the small buckets afterwards cost as much as the time saved, so the total was 1–6% slower than reading the keys and sorting all tags at once.
+summary: Splitting the sort tags of 64- and 128-byte records into small buckets while reading the keys did not come for free. The fused read cost 6–7 ms more than a plain read, and sorting the small buckets afterwards cost as much as the time saved, so the total ranged from 11% slower to 4% faster than reading the keys and sorting all tags at once, far from the 1.3× goal.
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-xeon-spr-4vcpu
 idea: 21. Partition record tags inside the bandwidth-bound key-extraction pass
-result: 0.94–0.99× on the dev pass (extract + full sort vs fused extract/partition + bucket sorts)
+result: 0.89–1.04× on the dev pass (extract + full sort vs fused extract/partition + bucket sorts)
 baseline: tag extraction followed by one x86-simd-sort AVX-512 sort of all tags
 closes: [radix partition of tags fused into key extraction as a free step]
 cost: not captured
 how: Sorting records starts by reading every record to collect small (key, position) tags. That read waits on memory, so the idea was to also split the tags into about 2,000 small groups by their top key bits during the same read, leaving only tiny groups to sort, which fit in the fastest cache.
 compared_with: Reading the keys into tags and then sorting all tags at once with x86-simd-sort on AVX-512, on the same machine and data, with caches flushed before each step.
-faster_where: Slower in all six repetitions. With 64-byte records the two steps took 28.7–35.4 ms against 28.2–35.7 ms for the plain way, but the median favored the plain way. With 128-byte records they took 19.8–22.9 ms against 19.5–20.7 ms. The split added 6–7 ms to the read, and the small sorts, starting from memory, cost about three times their in-cache speed.
+faster_where: Roughly even and far from the goal. With 64-byte records the fused way took 29.7–35.4 ms against 28.2–35.7 ms (0.95–1.04×, faster in two of three repetitions). With 128-byte records it took 19.8–22.9 ms against 19.4–20.7 ms (0.89–0.99×). The split added 6–7 ms to the read, and the small sorts, starting from memory, cost about three times their in-cache speed.
 title_es: Reparto de etiquetas fusionado con la lectura de claves
 how_es: Ordenar registros empieza leyendo cada registro para obtener pequeñas etiquetas (clave, posición). Esa lectura espera a la memoria, así que la idea era repartir además las etiquetas en unos 2.000 grupos pequeños por sus bits altos durante la misma lectura, dejando solo grupos diminutos que caben en la caché más rápida.
 compared_with_es: Leer las claves en etiquetas y luego ordenar todas a la vez con x86-simd-sort en AVX-512, en la misma máquina y con los mismos datos, vaciando las cachés antes de cada paso.
-faster_where_es: Más lento en las seis repeticiones. Con registros de 64 bytes los dos pasos tardaron 28,7–35,4 ms frente a 28,2–35,7 ms del método simple, con la mediana a favor de este. Con registros de 128 bytes tardaron 19,8–22,9 ms frente a 19,5–20,7 ms. El reparto añadió 6–7 ms a la lectura y las ordenaciones pequeñas, partiendo de memoria, costaron unas tres veces su velocidad en caché.
+faster_where_es: Más o menos igual y lejos del objetivo. Con registros de 64 bytes el método fusionado tardó 29,7–35,4 ms frente a 28,2–35,7 ms (0,95–1,04×, más rápido en dos de tres repeticiones). Con registros de 128 bytes tardó 19,8–22,9 ms frente a 19,4–20,7 ms (0,89–0,99×). El reparto añadió 6–7 ms a la lectura y las ordenaciones pequeñas, partiendo de memoria, costaron unas tres veces su velocidad en caché.
 ---
 
 # Tag partition fused into the key-extraction pass
@@ -41,6 +41,8 @@ Idea 21 in [notes/ideas.md](../../notes/ideas.md). It follows the [record refere
 | 128 B | 10.71 / 11.00 / 12.29 | 8.80 / 8.40 / 8.43 | 19.5 / 19.4 / 20.7 | 14.83 / 16.63 / 17.38 | 4.97 / 5.25 / 5.54 | 19.8 / 21.9 / 22.9 |
 
 An earlier unsaved pass of the same binary gave the same picture: 27.6 ms baseline against 28.7 ms candidate at 64 B, and 20.4 against 21.6 ms at 128 B.
+
+Ratios (baseline ÷ candidate): 0.949, 1.011, 1.041 at 64 B and 0.985, 0.887, 0.904 at 128 B.
 
 ## Why it fails
 
