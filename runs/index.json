@@ -998,7 +998,7 @@
       "agent": "claude",
       "host": "cloud-xeon-spr-4vcpu",
       "idea": "3. Payload permutation for records",
-      "result": "tag sort + gather fastest in 4/4 cells; IPS2Ra rows 1.74–2.12×, IPS4o rows 2.17–2.60× its time",
+      "result": "tag sort + gather fastest or tied in 4/4 cells (one-pass row partition 1.02–1.04× at 64 B, 0.71× at 128 B); IPS2Ra rows 1.74–2.12×, IPS4o rows 2.17–2.60× its time",
       "baseline": "x86-simd-sort AVX-512 on (key, index) tags + prefetched AVX-512 streaming gather",
       "opens": [
         "overlap the in-cache tag sort with the latency-bound gather in one thread"

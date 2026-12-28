@@ -7,7 +7,7 @@ model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routi
 agent: claude
 host: cloud-xeon-spr-4vcpu
 idea: 3. Payload permutation for records
-result: tag sort + gather fastest in 4/4 cells; IPS2Ra rows 1.74–2.12×, IPS4o rows 2.17–2.60× its time
+result: tag sort + gather fastest or tied in 4/4 cells (one-pass row partition 1.02–1.04× at 64 B, 0.71× at 128 B); IPS2Ra rows 1.74–2.12×, IPS4o rows 2.17–2.60× its time
 baseline: x86-simd-sort AVX-512 on (key, index) tags + prefetched AVX-512 streaming gather
 opens: [overlap the in-cache tag sort with the latency-bound gather in one thread]
 cost: not captured
@@ -49,6 +49,19 @@ Phase split from a separate pass with 3 rounds ([phase.csv](phase.csv)): making 
 - On this host the brief's records reference stands: IPS4o and IPS2Ra on rows are not stronger. Moving whole rows through several in-place partitioning levels costs more than one random gather.
 - Headroom from materialization alone, if the gather ran at copy speed: about 1.19× at 128 B and 1.45× at 64 B. A candidate that only speeds up the gather cannot reach 1.3× on 128-byte rows.
 - Both phases are comparable in size. The tag sort is compute-bound in cache-sized pieces; the gather is bound by outstanding random misses. That suggests trying to run them at the same time in one thread (idea 19).
+
+## Addendum: one radix pass on whole rows
+
+A further reference, `msd_rows_l2` in `rowsort.cpp`: count the top 11 key bits, scatter the rows stably into 2,048 buckets through 4-row write-combining buffers flushed with streaming stores, then for each L2-sized bucket build tags, sort them with x86-simd-sort and gather inside L2 before copying back. Every byte moves through DRAM only in streaming passes. Same protocol, 5 rounds per seed ([msd.csv](msd.csv)):
+
+| Cell | xss tags + gather | One-pass rows | Ratio |
+|---|---|---|---|
+| 64 B, seed 2027 | 52.00 | 50.16 | 1.037× |
+| 64 B, seed 4049 | 52.53 | 51.59 | 1.018× |
+| 128 B, seed 2027 | 34.59 | 48.88 | 0.708× |
+| 128 B, seed 4049 | 34.59 | 48.63 | 0.711× |
+
+A development pass with timers put the 64-byte cost at roughly 10 ms for counting, 19–20 ms for the scatter (1.7× a copy) and 22–23 ms for the bucket phase. B = 10, 11, 12 and 4 or 8 buffered rows all landed within noise on the development seed. Streaming every pass ties the random gather at 64 B and loses at 128 B, where the gather is relatively cheaper. Future record candidates should include both references.
 
 ## Limitations
 

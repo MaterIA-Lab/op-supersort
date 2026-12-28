@@ -78,12 +78,54 @@ static void lsd_tags(uint64_t* a, uint64_t* b, size_t n) {
   }
 }
 
+
+// One stable MSD pass on full rows into 2^B buckets with software write-combining buffers
+// (W rows per bucket, flushed with streaming stores), then per bucket: tags, AVX-512 sort,
+// gather inside L2 into a small buffer and copy back into the output.
+template <int R>
+static void msd_rows(const Row<R>* src, Row<R>* out, size_t n, uint64_t* tags, Row<R>* tmp) {
+  constexpr int B = 11; constexpr size_t NB = 1u << B; constexpr int W = 4;
+  static size_t cnt[NB + 1], pos[NB];
+  static Row<R> wc[NB][W];
+  static uint8_t fill[NB];
+  memset(cnt, 0, sizeof(cnt));
+  for (size_t i = 0; i < n; ++i) cnt[(src[i].key >> (32 - B)) + 1]++;
+  for (size_t b = 0; b < NB; ++b) cnt[b + 1] += cnt[b];
+  for (size_t b = 0; b < NB; ++b) { pos[b] = cnt[b]; fill[b] = 0; }
+  for (size_t i = 0; i < n; ++i) {
+    size_t b = src[i].key >> (32 - B);
+    if (i + 8 < n) _mm_prefetch((const char*)&src[i + 8], _MM_HINT_T0);
+    wc[b][fill[b]] = src[i];
+    if (++fill[b] == W) {
+      size_t d = pos[b];
+      if ((d & 0) == 0) {
+        for (int r = 0; r < W; ++r) {
+          const __m512i* s = (const __m512i*)&wc[b][r]; __m512i* o = (__m512i*)&out[d + r];
+          for (int l = 0; l < R / 64; ++l) _mm512_stream_si512(o + l, _mm512_load_si512(s + l));
+        }
+      }
+      pos[b] += W; fill[b] = 0;
+    }
+  }
+  for (size_t b = 0; b < NB; ++b) for (int r = 0; r < fill[b]; ++r) out[pos[b] + r] = wc[b][r];
+  _mm_sfence();
+  for (size_t b = 0; b < NB; ++b) {
+    size_t lo = cnt[b], m = cnt[b + 1] - lo;
+    if (m < 2) continue;
+    Row<R>* blk = out + lo;
+    for (size_t i = 0; i < m; ++i) tags[i] = ((uint64_t)blk[i].key << 32) | i;
+    x86simdsortStatic::qsort(tags, m);
+    for (size_t i = 0; i < m; ++i) tmp[i] = blk[(uint32_t)tags[i]];
+    memcpy(blk, tmp, m * R);
+  }
+}
+
 template <int R>
 static int run(size_t n, uint64_t seed, int reps, const char* tag) {
   Row<R>* src = (Row<R>*)big(n * R);
   Row<R>* out = (Row<R>*)big(n * R);
   uint64_t* tags = (uint64_t*)big(n * 8);
-  uint64_t* tmp = (uint64_t*)big(n * 8);
+  uint64_t* tmp = (uint64_t*)big(std::max(n * 8, (size_t)(1 << 22)));
   uint64_t s = seed;
   for (size_t i = 0; i < n; ++i) {
     src[i].key = (uint32_t)splitmix(s); src[i].pad = 0; src[i].id = i;
@@ -93,8 +135,8 @@ static int run(size_t n, uint64_t seed, int reps, const char* tag) {
   std::vector<uint64_t> ref(n);
   for (size_t i = 0; i < n; ++i) ref[i] = ((uint64_t)src[i].key << 32) | i;
   std::sort(ref.begin(), ref.end());
-  const char* names[] = {"xss_tags_gather", "lsd_tags_gather", "ips2ra_tags_gather", "ips4o_rows", "ips2ra_rows", "copy_nt", "xss_tags_only"};
-  const int M = 7;
+  const char* names[] = {"xss_tags_gather", "lsd_tags_gather", "ips2ra_tags_gather", "ips4o_rows", "ips2ra_rows", "copy_nt", "xss_tags_only", "msd_rows_l2"};
+  const int M = 8;
   std::vector<std::vector<double>> t(M);
   auto keycmp = [](const Row<R>& a, const Row<R>& b) { return a.key < b.key; };
   for (int rep = 0; rep <= reps; ++rep) {
@@ -109,11 +151,12 @@ static int run(size_t n, uint64_t seed, int reps, const char* tag) {
         case 3: copy_nt(src, out, n); ips4o::sort(out, out + n, keycmp); break;
         case 4: copy_nt(src, out, n); ips2ra::sort(out, out + n, [](const Row<R>& r) { return r.key; }); break;
         case 5: copy_nt(src, out, n); break;
+        case 7: msd_rows(src, out, n, tags, (Row<R>*)tmp); break;
         case 6: make_tags(src, tags, n); x86simdsortStatic::qsort(tags, n); break;
       }
       double t1 = now_ms();
       bool ok = true;
-      bool stable = (j <= 2);
+      bool stable = (j <= 2 || j == 7);
       for (size_t k = 0; k < n && ok; ++k) {
         if (j == 5) { ok = out[k].id == k; continue; }
         if (j == 6) { ok = tags[k] == ref[k]; continue; }

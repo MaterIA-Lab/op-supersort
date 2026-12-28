@@ -27,3 +27,4 @@ ii  libtbb-dev:amd64 2021.11.0-2ubuntu2 amd64        parallelism library for C++
 build: g++ -O3 -march=native -std=c++20 ... -ltbb -latomic
 4a8fee4bd364322699bd6da7dd63c3b98606dc628804fadc350cd19962177830  prototypes/agents/avx512-record-scatter/rowsort.cpp
 001b7753e3789d60ec89dbc11e3ff994bc91910294cdce10267931cdb2cacdfb  prototypes/agents/avx512-record-scatter/rowsort.cpp
+msd pass: ced7f0be3582dfe38e331ab2a3862ea976f01aacb0b56cfb75d231e2959c7c71  prototypes/agents/avx512-record-scatter/rowsort.cpp
