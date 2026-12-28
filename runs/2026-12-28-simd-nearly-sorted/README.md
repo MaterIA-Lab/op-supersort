@@ -166,6 +166,21 @@ Medians in ms on the primary cells with the fresh seeds ([ablation.csv](ablation
 
 The scalar version of the same algorithm beat the best library sort by 1.80–3.83×. The AVX-512 fast path added 0.949–1.402× on top of it, reaching 1.3× only for uint32 with 0.2% swaps at 2^24 (1.38×, 1.40×) and in one 2^26 cell (1.33×, with a slow scalar sample). Against the scalar algorithm as the reference, the candidate fails the gate in 13 of 16 cells.
 
+### Where the time goes
+
+One development pass per configuration, 2^24 keys, seed 6151, third repetition after flushing ([phases.txt](phases.txt), [`phases.cpp`](../../prototypes/agents/simd-nearly-sorted/phases.cpp)):
+
+| Input | Version | Extract | Side sort (removed keys) | Merge | Total |
+|---|---|---|---|---|---|
+| u32, 2% displaced | AVX-512 | 18.18 | 2.25 (3.93% of keys) | 17.49 | 37.92 |
+| u32, 2% displaced | scalar | 21.39 | 2.22 | 17.25 | 40.86 |
+| u32, 0.2% displaced | AVX-512 | 9.40 | 0.18 (0.40%) | 11.14 | 20.73 |
+| u32, 0.2% displaced | scalar | 19.36 | 0.20 | 12.94 | 32.50 |
+| u64, 2% displaced | AVX-512 | 25.72 | 4.50 | 28.69 | 58.92 |
+| u64, 2% displaced | scalar | 37.92 | 7.52 | 38.21 | 83.65 |
+
+Extraction and merge are each a full read-and-write pass (a copy of the same 64 MiB takes about 10–11 ms here). With 2% displaced the vector fast path saves only 3 ms of extraction, and the merge, which the vector code does not touch, is half the time. A mechanism that removes one of the two passes (idea 22b) could be what the hardware adds; this run did not build it.
+
 ## What it means
 
 - **No new mechanism here.** The large gain over the libraries is Cook and Kim's 1980 algorithm. The AVX-512 part contributes about 1.1× typically, plausibly because, with 2% of keys displaced, roughly a third of 16-key blocks (estimated from the displacement density, not counted) still take the scalar path, and the merge and side sort cost the same in both versions.

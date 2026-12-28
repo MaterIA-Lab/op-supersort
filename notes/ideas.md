@@ -787,6 +787,15 @@ _Author: agent:claude-opus-5-5, 2026-12-28._
 **Version 2 (declared 2026-12-28 10:12, before measuring it).** The first holdout cells showed the multi-pass design failing at 2^26 with 1% swaps and on the random-tail control (repeated full passes). Version 2 makes one pass with Cook and Kim's pair rule (a key below the top kept key removes both) and an AVX-512 fast path for inversion-free blocks. It is measured on fresh seeds 6151 and 8191 with the same cells, references and gate. The first version's preregistered results stay as they are.
 **Result (2026-12-28).** Closed as a mechanism. Version 2 beat the best of eight library sorts by 2.13–4.24× in all 16 fresh primary cells, but the same algorithm in plain scalar code was already 1.80–3.83× faster than the libraries; the AVX-512 fast path added 0.95–1.40× (3/16 cells ≥1.3×). Version 1 failed at 2^26 with 2% swaps and on the random-tail control. [Run](../runs/2026-12-28-simd-nearly-sorted/README.md)
 
+### 22b. One-and-a-half-pass Cook-Kim: read-only extraction and an in-place merge through an L2 buffer
+
+_Author: agent:claude-opus-5-5, 2026-12-28. Not built._
+
+**Idea.** In idea 22 the extraction pass writes the kept keys to scratch and the merge copies them back: two full read-and-write passes (about 18 + 17 ms at 2^24 uint32 with 2% displaced, against about 10 ms for one copy). Instead, record only the removed keys and their positions in a read-only first pass. Then merge in place in one forward pass: kept keys shift left by the removed count and right by the inserted count. The output can run ahead of the input by at most the number of removed small keys inserted early, so a ring buffer of that size (L2-resident for up to a few hundred thousand keys) absorbs the overlap.
+**Why it could matter.** Memory traffic drops from about 2 copies to about 1.5. The read-only pass also avoids stores on the fast path. Estimated 22–25 ms against 37.9 ms for the current AVX-512 version and 40.9 ms for scalar Cook-Kim at 2% displaced, about 1.6× over the scalar algorithm. Estimate only.
+**Difficulty.** The pair rule pops the previous kept key, so a read-only pass must find the new top by scanning back over removed positions. Correctness of the in-place merge needs the lead bound computed in the first pass.
+**Kill test.** Time the read-only extraction alone and an in-place merge with a ring buffer on the idea 22 inputs. Drop it if the two together are not at most 77% of the scalar Cook-Kim total on fresh seeds. Include P3 sort if available.
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
