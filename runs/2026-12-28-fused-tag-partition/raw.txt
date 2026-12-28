@@ -1,0 +1,6 @@
+R=64 extract 11.07 fullsort 17.09 | fused_extract_scatter 20.01 bucket_sorts 9.66 ok=1
+R=64 extract 14.94 fullsort 20.79 | fused_extract_scatter 25.39 bucket_sorts 9.96 ok=1
+R=64 extract 14.37 fullsort 18.31 | fused_extract_scatter 21.63 bucket_sorts 9.77 ok=1
+R=128 extract 10.71 fullsort 8.80 | fused_extract_scatter 14.83 bucket_sorts 4.97 ok=1
+R=128 extract 11.00 fullsort 8.40 | fused_extract_scatter 16.63 bucket_sorts 5.25 ok=1
+R=128 extract 12.29 fullsort 8.43 | fused_extract_scatter 17.38 bucket_sorts 5.54 ok=1
