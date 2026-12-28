@@ -146,7 +146,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-38 runs: 5 promising, 24 failed, 6 diagnostic, 3 setup.
+39 runs: 5 promising, 24 failed, 7 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -188,6 +188,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-11-30-write-watch-payload](../runs/2026-11-30-write-watch-payload/) | 2026-11-30 17:16 | failed | 17. Use a write epoch to bound exact payload classification | 0.410-0.456× on four sparse 32 and 128 MiB cases | Fastest raw-pointer writer and stable in-place sorter per case, including ordinary memory with full template checks and read-only page tracking | Windows write-watch allocation for the registered sparse record epoch | — | GPT-6.2 Sol (Codex, gpt-6.2-sol) |
 | [2026-12-16-parallel-agents](../runs/2026-12-16-parallel-agents/) | 2026-12-16 15:00 | setup | — | — | — | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web) |
 | [2026-12-28-avx512-record-scatter](../runs/2026-12-28-avx512-record-scatter/) | 2026-12-28 09:50 | failed | 18. Scatter full records to their ranks with posted line stores | 0.803–0.989× (0/6 cells reached 1.3×) | fastest of five prefetched gathers (cached or AVX-512 streaming stores, prefetch distance 16/32/64) per cell | full-line streaming or MOVDIR64B scatter as a replacement for prefetched gather | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
+| [2026-12-28-avx512-record-references](../runs/2026-12-28-avx512-record-references/) | 2026-12-28 10:15 | diagnostic | 3. Payload permutation for records | tag sort + gather fastest in 4/4 cells; IPS2Ra rows 1.74–2.12×, IPS4o rows 2.17–2.60× its time | x86-simd-sort AVX-512 on (key, index) tags + prefetched AVX-512 streaming gather | — | overlap the in-cache tag sort with the latency-bound gather in one thread | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 
 Summaries, oldest first:
 
@@ -229,4 +230,5 @@ Summaries, oldest first:
 - **2026-11-30-write-watch-payload** (failed): Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive.
 - **2026-12-16-parallel-agents** (setup): Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.
 - **2026-12-28-avx512-record-scatter** (failed): Writing each record straight to its sorted position with full-line streaming stores was not faster than gathering records with prefetch on an AVX-512 Xeon. The best scatter took 0.80–0.99× the speed of the best gather on six fresh cells, because random full-line writes cost about as much DRAM time as random reads.
+- **2026-12-28-avx512-record-references** (diagnostic): On an AVX-512 Xeon, sorting 64- and 128-byte records by sorting compact key-index tags with x86-simd-sort and then gathering the rows was the fastest method in all four cells. IPS2Ra and IPS4o sorting the rows directly took 1.74–2.12× and 2.17–2.60× as long. About half of the winner's time is the tag sort and half the gather.
 <!-- RUNS:END -->
