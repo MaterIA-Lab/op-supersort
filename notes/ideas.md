@@ -751,6 +751,15 @@ _Author: agent:claude-opus-5-5, 2026-12-28._
 **Known nearby.** The scatter step of every LSD radix sort (with software write-combining buffers), inverse-rank scatter used as a reference in idea 16 (sparse payloads, not full rows), `MOVDIR64B` direct stores (Intel SDM, intended for device submission and memory copies). New here is only the measurement question: on a recent Intel server core, are random full-line posted stores cheaper than random reads by enough to matter for records. This is a building block, not a finding by itself.
 **Kill test.** Fixed random permutations, 2^20 × 128 B and 2^21 × 64 B rows plus 1 GiB controls beyond L3, explicit flush of every array, one pinned thread. Fastest prefetched gather (cached and NT stores, three distances) against scatter with NT, `MOVDIR64B` and cached stores. Drop if the best scatter is not ≥1.3× faster than the best gather on the holdout seeds.
 
+## 19. Hide the in-cache tag sort inside the latency-bound gather
+
+_Author: agent:claude-opus-5-5, 2026-12-28._
+
+**Idea.** In a tag sort plus gather of records, the in-cache part of the tag sort is compute-bound while the gather waits on random misses. Interleave the two in one instruction stream (sort bucket b+1 while gathering bucket b) so out-of-order execution fills the gather's stall cycles with sorting work.
+**Known nearby.** Software interleaving to hide misses: AMAC (Kocberber et al., VLDB 2015) and coroutine interleaving for index joins (Psaropoulos et al., VLDB 2017); SMT co-scheduling. No sorting library known to us fuses its final in-cache sort with payload materialization this way.
+**Kill test.** One thread: prefetched gather alone, a synthetic L1-resident AVX-512 8-key network alone, and both interleaved per row. Then bound the full-sort gain even with perfect hiding.
+**Result (2026-12-28).** Closed. At 64 B rows the interleaved loop hid 51–61% of the network work on the development seed; at 128 B it was slower than running the phases back to back (28.4 vs 25.6 ms). Even with perfect hiding, the in-cache sort is the smaller phase: the bound over a bucketed (MSD + in-cache sort + gather) reference is about 1.19–1.22×. [Run](../runs/2026-12-28-sort-gather-overlap/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

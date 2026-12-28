@@ -146,7 +146,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-39 runs: 5 promising, 24 failed, 7 diagnostic, 3 setup.
+40 runs: 5 promising, 25 failed, 7 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -189,6 +189,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-12-16-parallel-agents](../runs/2026-12-16-parallel-agents/) | 2026-12-16 15:00 | setup | — | — | — | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web) |
 | [2026-12-28-avx512-record-scatter](../runs/2026-12-28-avx512-record-scatter/) | 2026-12-28 09:50 | failed | 18. Scatter full records to their ranks with posted line stores | 0.803–0.989× (0/6 cells reached 1.3×) | fastest of five prefetched gathers (cached or AVX-512 streaming stores, prefetch distance 16/32/64) per cell | full-line streaming or MOVDIR64B scatter as a replacement for prefetched gather | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 | [2026-12-28-avx512-record-references](../runs/2026-12-28-avx512-record-references/) | 2026-12-28 10:15 | diagnostic | 3. Payload permutation for records | tag sort + gather fastest in 4/4 cells; IPS2Ra rows 1.74–2.12×, IPS4o rows 2.17–2.60× its time | x86-simd-sort AVX-512 on (key, index) tags + prefetched AVX-512 streaming gather | — | overlap the in-cache tag sort with the latency-bound gather in one thread | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
+| [2026-12-28-sort-gather-overlap](../runs/2026-12-28-sort-gather-overlap/) | 2026-12-28 10:35 | failed | 19. Hide the in-cache tag sort inside the latency-bound gather | 51–61% of compute hidden at 64 B (dev seed), negative at 128 B; bound about 1.19–1.22× with perfect hiding | the same gather and compute loops run back to back | fusing the in-cache tag sort into the record gather loop | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 
 Summaries, oldest first:
 
@@ -231,4 +232,5 @@ Summaries, oldest first:
 - **2026-12-16-parallel-agents** (setup): Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files.
 - **2026-12-28-avx512-record-scatter** (failed): Writing each record straight to its sorted position with full-line streaming stores was not faster than gathering records with prefetch on an AVX-512 Xeon. The best scatter took 0.80–0.99× the speed of the best gather on six fresh cells, because random full-line writes cost about as much DRAM time as random reads.
 - **2026-12-28-avx512-record-references** (diagnostic): On an AVX-512 Xeon, sorting 64- and 128-byte records by sorting compact key-index tags with x86-simd-sort and then gathering the rows was the fastest method in all four cells. IPS2Ra and IPS4o sorting the rows directly took 1.74–2.12× and 2.17–2.60× as long. About half of the winner's time is the tag sort and half the gather.
+- **2026-12-28-sort-gather-overlap** (failed): Mixing sorting work into the loop that gathers records did not hide it well enough. With 64-byte rows about half of the sorting work was hidden; with 128-byte rows the mixed loop was slower than doing the two jobs one after the other. Even perfect hiding would give at most about 1.2× on the full record sort.
 <!-- RUNS:END -->

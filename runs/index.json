@@ -1011,6 +1011,31 @@
       "how_es": "Se midieron, en una máquina con AVX-512, las implementaciones de referencia que ejecuciones anteriores no pudieron compilar - IPS4o e IPS2Ra ordenando registros completos en su sitio - frente al método habitual del proyecto, que ordena pequeñas etiquetas (clave, posición) y luego copia cada registro a su lugar.",
       "compared_with_es": "x86-simd-sort sobre etiquetas con un gather con prefetch, un radix por bytes de las etiquetas con el mismo gather, IPS2Ra sobre etiquetas con el mismo gather y una copia simple de los bytes.",
       "faster_where_es": "El método de etiquetas ganó en todos los casos. Ordenar filas completas tardó 1,74–2,12× (IPS2Ra) y 2,17–2,60× (IPS4o) más. Ordenar las etiquetas con radix tardó 1,22–1,53× lo de x86-simd-sort. Ordenar las etiquetas es aproximadamente la mitad del total y el gather la otra mitad."
+    },
+    {
+      "id": "2026-12-28-sort-gather-overlap",
+      "path": "runs/2026-12-28-sort-gather-overlap/",
+      "title": "Overlapping the in-cache tag sort with the record gather",
+      "date": "2026-12-28 10:35",
+      "verdict": "failed",
+      "summary": "Mixing sorting work into the loop that gathers records did not hide it well enough. With 64-byte rows about half of the sorting work was hidden; with 128-byte rows the mixed loop was slower than doing the two jobs one after the other. Even perfect hiding would give at most about 1.2× on the full record sort.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "19. Hide the in-cache tag sort inside the latency-bound gather",
+      "result": "51–61% of compute hidden at 64 B (dev seed), negative at 128 B; bound about 1.19–1.22× with perfect hiding",
+      "baseline": "the same gather and compute loops run back to back",
+      "closes": [
+        "fusing the in-cache tag sort into the record gather loop"
+      ],
+      "cost": "not captured",
+      "how": "While a processor waits for records fetched from random memory locations, its arithmetic units sit idle. The idea was to interleave the sorting of the next group of small tags with the copying of records, so the waiting time is used for sorting.",
+      "compared_with": "Running the record gather and an equal amount of in-cache sorting-network work one after the other, on the same machine and thread.",
+      "faster_where": "With 64-byte records the mixed loop took 30.1–33.3 ms instead of 35.3–45.3 ms for the separate loops on the development input, hiding about half the sorting work. With 128-byte records it was slower (28.4 ms against 25.6 ms). Because sorting is the smaller of the two jobs, even perfect hiding could only reach about 1.2×, below the 1.3× goal.",
+      "title_es": "Solapar la ordenación en caché de las etiquetas con el gather de registros",
+      "how_es": "Mientras el procesador espera registros que vienen de posiciones aleatorias de memoria, sus unidades de cálculo están ociosas. La idea era intercalar la ordenación del siguiente grupo de etiquetas con la copia de registros para aprovechar esa espera.",
+      "compared_with_es": "Ejecutar el gather de registros y la misma cantidad de trabajo de red de ordenación en caché uno tras otro, en la misma máquina y el mismo hilo.",
+      "faster_where_es": "Con registros de 64 bytes el bucle mixto tardó 30,1–33,3 ms frente a 35,3–45,3 ms de los bucles separados en la entrada de desarrollo, ocultando cerca de la mitad del trabajo. Con registros de 128 bytes fue más lento (28,4 ms frente a 25,6 ms). Como ordenar es el trabajo más pequeño, ni ocultándolo por completo se superaría 1,2×."
     }
   ]
 }
