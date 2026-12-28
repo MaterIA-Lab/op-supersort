@@ -16,6 +16,8 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 | Line | Status | Evidence | Next step |
 |---|---|---|---|
+| AVX-512 Cook-Kim for nearly sorted arrays (idea 22) | Closed as a mechanism; practical gap open | v2 (single-pass pair rule + AVX-512 fast path): 2.13–4.24× over the best of 8 libraries in 16/16 fresh cells (uint32/uint64, 2^24/2^26, 0.2% and 2% displaced). Scalar Cook-Kim alone 1.80–3.83× over libraries; AVX-512 adds 0.949–1.402× (3/16 ≥1.3×). Random input 0.75–1.03×; random 1% tail 1.30–2.51× vs Rust sort. v1 (repeated local-inversion passes) failed at 2^26/2% and on tails. 2,808 calls verified. | Measure real P3 sort; owner decision on a practical library. [Run](../runs/2026-12-28-simd-nearly-sorted/README.md) |
+| AVX-512 key references (idea 20) | Diagnostic | xss/vqsort fastest in 7/8 single-thread cells (5.1–5.7 ns/key u32 at 2^24); radix/sample sorts 1.45–4.8× slower; scatter 2.9–4.3 ns/key at 64–4,096 buckets. Quicksort level ≈0.18–0.22 ns/key. 4 threads: parallel MSD + xss fastest, IPS2Ra 1.18–1.77× slower. | Pass reduction only possibly beyond L3 or multithreaded. [Run](../runs/2026-12-28-avx512-key-references/README.md) |
 | Full-line scatter for record materialization (idea 18) | Closed on cloud-xeon-spr-4vcpu | Best scatter (AVX-512 NT or MOVDIR64B, inverse charged) 0.803–0.989× of best L1-prefetched gather in six holdout cells, 0.51–0.83× against L2-prefetched gather (64 B × 2^21, 128 B × 2^20, 128 B × 2^23 = 1 GiB). Cached scatter 1.3–1.8× slower than gather. 336 calls verified. | None. [Run](../runs/2026-12-28-avx512-record-scatter/README.md) |
 | Fuse in-cache tag sort into the gather loop (idea 19) | Closed | Interleaving a synthetic L1 AVX-512 network per gathered row hid 45–61% of it at 64 B (dev seed) and was slower than serial at 128 B (28.4 vs 25.6 ms). Perfect-hiding bound ≈1.19–1.22× over a bucketed reference. | None. [Run](../runs/2026-12-28-sort-gather-overlap/README.md) |
 | Records references on AVX-512 (idea 3) | Diagnostic | xss tags + NT gather: 34.2–34.6 ms (128 B × 2^20), 50.1–52.5 ms (64 B × 2^21). IPS2Ra rows 1.74–2.12×, IPS4o rows 2.17–2.60×, LSD tags 1.22–1.42×, IPS2Ra tags 1.32–1.53× its time. One-pass row partition 1.018–1.037× at 64 B, 0.71× at 128 B. Tag sort ≈ half, gather ≈ half; copy 11–12 ms. | A candidate must remove whole memory passes. [Run](../runs/2026-12-28-avx512-record-references/README.md) |
@@ -41,6 +43,12 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 | Patching vqsort phases for uint32 random keys | Closed (prior research) | E055–E072 all failed; best saved about 4.4 of 9.4 ms needed. | Do not retry. |
 
 ## Do not retry
+
+- **Presenting a SIMD Cook-Kim (or other old adaptive algorithm) as a new mechanism against non-adaptive references only.** Include the scalar algorithm and P3 sort. The scalar version alone gave 1.80–3.83× over libraries; vector code added ≈1.1×. [Run](../runs/2026-12-28-simd-nearly-sorted/README.md)
+
+- **Multi-pass local-inversion removal for nearly sorted data.** 0.91–1.07× at 2^26 with 2% swaps and 0.10–0.37× on a random tail; use the single-pass pair rule. [Run](../runs/2026-12-28-simd-nearly-sorted/README.md)
+
+- **Multi-pivot SIMD partitions or radix scatter passes to replace AVX-512 quicksort levels on this host.** Both cost more per bit than the 0.2 ns/key binary level. [Cost model](../runs/2026-12-28-avx512-key-references/README.md#cost-model-of-the-reference)
 
 - **Replacing the prefetched gather with a full-line streaming or MOVDIR64B scatter** for argsort-based record materialization. 0.80–0.99× on six fresh cells of the AVX-512 Xeon, 64 and 128 B rows up to 1 GiB. [Run](../runs/2026-12-28-avx512-record-scatter/README.md)
 
@@ -81,6 +89,10 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 - **Single-phase replacements inside vqsort** for high-entropy uint32 keys, and **dispatching between known sorters**. See [prior research](prior-research.md) and [GOAL.md](../GOAL.md).
 
 ## Controls and references to beat
+
+- **Nearly sorted keys.** Scalar Cook-Kim pair-rule extraction + x86-simd-sort on the removed keys + run-copy merge beats x86-simd-sort, vqsort, IPS4o, pdqsort, std sorts and Rust sorts by 1.8–3.8× at 0.2–2% far displacement. pdqsort is the best library for uint64 with 0.2% swaps; Rust `sort` for a random tail. P3 sort (SIGMOD 2014) is the unmeasured strong reference. [Run](../runs/2026-12-28-simd-nearly-sorted/README.md)
+
+- **Random keys on an AVX-512 host.** x86-simd-sort and vqsort (both, best per cell); with four threads a parallel MSD split + per-bucket x86-simd-sort. [Run](../runs/2026-12-28-avx512-key-references/README.md)
 
 - **Records on an AVX-512 host.** x86-simd-sort AVX-512 `qsort` on `key<<32|index` tags, then gather with prefetch distance 16 and AVX-512 streaming stores. Prefetching into L2 instead (`_MM_HINT_T1`, distance 64–128) made the 64-byte gather 1.34–1.44× faster and the 128-byte gather about 1.10× faster; use it in new record comparisons. [L2 prefetch](../runs/2026-12-28-avx512-record-scatter/README.md#addendum-a-stronger-gather-l2-prefetch) Also race a stable one-pass MSD split of whole rows (2,048 buckets, 4-row write-combining buffers, streaming flush) with per-bucket tag sort in L2: it ties at 64 B. IPS4o and IPS2Ra on rows are much slower here. [Run](../runs/2026-12-28-avx512-record-references/README.md)
 
@@ -136,6 +148,7 @@ Find a genuinely new, architecture-aware mechanism that sorts a practically rele
 
 ## Environment and harness notes
 
+- **2026-12-28 tools:** Rust 1.100.1 is installed in the cloud container (`/root/.cargo/bin`); `prototypes/agents/simd-nearly-sorted/rustsort` exports `slice::sort`/`sort_unstable` as a static library for C++ harnesses. pdqsort `b1ef26a` from github.com/orlp/pdqsort. Scalar comparison sorts are very slow on this vCPU (`std::sort` 74 ns/key on 2^24 random uint32).
 - **2026-12-28, cloud-xeon-spr-4vcpu:** AVX-512 Xeon KVM guest, 4 vCPUs, 504 MiB reported L3, so flush all arrays with `CLFLUSHOPT` before timing and include >504 MiB controls. Other tenants cause bursts of noise (medians up to 2× minima in some cells): repeat and check minima. IPS2Ra headers need oneTBB (`apt-get install libtbb-dev`, then `-ltbb -latomic`) even for sequential calls. The session's git proxy refused pushes to this repository (HTTP 403, repository not in the session's authorized sources), so the 2026-12-28 runs were committed locally and handed over as a patch; check that they reached main.
 - **Strategy note (2026-12-28, claude).** Of 40 runs, the recent 20 concentrated on narrow contracts (rolling argsort, key corrections) where an early 1.5× against a weak reference shrank to about 1.0× once the obvious strong method was added (15 to 15b, 9 to the cache-buffered merge, 14a to the index-only blend). Proposal: before a candidate run, measure the strongest references for the contract in a short reference-only pass and register them; and return part of the effort to the important classes in GOAL.md (random keys, records, large arrays), where the records ceiling on this host is a copy at 11–12 ms against 34–52 ms for the best sort.
 
@@ -158,7 +171,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-43 runs: 5 promising, 26 failed, 9 diagnostic, 3 setup.
+44 runs: 5 promising, 27 failed, 9 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -205,6 +218,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-12-28-avx512-key-references](../runs/2026-12-28-avx512-key-references/) | 2026-12-28 09:38 | diagnostic | 20. Remove DRAM passes from the strongest AVX-512 key sort | x86-simd-sort or vqsort fastest in 7/8 cells; one-pass MSD + x86-simd-sort ties at 2^26 uint64 | none (reference-only pass) | — | beyond-L3 uint64 regime; where pass count starts to matter on this host | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 | [2026-12-28-fused-tag-partition](../runs/2026-12-28-fused-tag-partition/) | 2026-12-28 09:51 | failed | 21. Partition record tags inside the bandwidth-bound key-extraction pass | 0.89–1.04× on the dev pass (extract + full sort vs fused extract/partition + bucket sorts) | tag extraction followed by one x86-simd-sort AVX-512 sort of all tags | radix partition of tags fused into key extraction as a free step | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 | [2026-12-28-rolling-consumer-xeon](../runs/2026-12-28-rolling-consumer-xeon/) | 2026-12-28 09:55 | diagnostic | 15a. Compute rank displacement from the byte permutation during output | sort 1.271–1.301×, scan 1.144–1.151×, fused 1.176–1.372× (1/2, 0/2, 1/2 primary passes) | fastest original full-index reference per family (cached or streaming stores), as registered in 2026-11-29 | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
+| [2026-12-28-simd-nearly-sorted](../runs/2026-12-28-simd-nearly-sorted/) | 2026-12-28 11:12 | failed | 22. Vectorized out-of-order extraction for nearly sorted arrays | AVX-512 part 0.949–1.402× over scalar Cook-Kim (3/16 cells ≥1.3×); 2.13–4.24× over the best library sort (16/16) | scalar Cook-Kim with the same side sort and merge; also x86-simd-sort, vqsort, IPS4o, pdqsort, std::sort, std::stable_sort, Rust sort and sort_unstable | AVX-512 fast path for Cook-Kim extraction as a new mechanism; multi-pass local-inversion removal (version 1) | library-quality Cook-Kim style sort for nearly sorted arrays as a practical deliverable; comparison with the authors' P3 sort | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 
 Summaries, oldest first:
 
@@ -251,4 +265,5 @@ Summaries, oldest first:
 - **2026-12-28-avx512-key-references** (diagnostic): On a cloud Xeon with AVX-512, the vectorized quicksorts x86-simd-sort and vqsort were the fastest way to sort large arrays of random 32- and 64-bit numbers in seven of eight cells. Radix and sample sorts took 1.45–4.8× as long because every scattered store costs 3–4 ns per key on this machine. Only for 64-bit keys beyond the cache did a one-pass radix split followed by in-cache vectorized sorting catch up (1.00–1.19×).
 - **2026-12-28-fused-tag-partition** (failed): Splitting the sort tags of 64- and 128-byte records into small buckets while reading the keys did not come for free. The fused read cost 6–7 ms more than a plain read, and sorting the small buckets afterwards cost as much as the time saved, so the total ranged from 11% slower to 4% faster than reading the keys and sorting all tags at once, far from the 1.3× goal.
 - **2026-12-28-rolling-consumer-xeon** (diagnostic): The earlier rolling argsort benchmark, re-run unchanged on an Intel Xeon cloud machine, gave 1.27–1.30× for sorting alone and 1.18–1.37× when scoring while writing, against the original references. As on the earlier Linux machines, the 1.3× goal was met on only one of the two inputs, unlike the Ryzen.
+- **2026-12-28-simd-nearly-sorted** (failed): For arrays that are sorted except for a few keys moved to random places, pulling out the misplaced keys, sorting them and merging them back was 2.1–4.2× faster than the best of eight library sorts, including the AVX-512 quicksorts. Almost all of that gain comes from a 1980 algorithm by Cook and Kim. Its plain scalar version was already 1.8–3.8× faster than the libraries, and the new AVX-512 part added only 0.95–1.40×, below the 1.3× goal in 13 of 16 cells.
 <!-- RUNS:END -->

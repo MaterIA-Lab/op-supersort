@@ -6,7 +6,19 @@ _Last updated: 2026-12-28._
 
 ## Where we are
 
-No relevant finding yet. The first runs on a cloud Xeon with AVX-512
+No relevant finding yet. The AVX-512 quicksorts, and all other library
+sorts measured, do not take advantage of arrays that are sorted except
+for a few keys moved far away. A 1980 method by Cook and Kim (set the
+misplaced keys aside, sort them, merge them back) was 1.8–3.8× faster
+than the best library on such arrays, and 2.1–4.2× with AVX-512. The
+AVX-512 code itself added only about 1.1×, so this is not a new
+mechanism, but it is a practical gap in today's libraries.
+[Nearly sorted arrays](runs/2026-12-28-simd-nearly-sorted/README.md) ·
+[Key references](runs/2026-12-28-avx512-key-references/README.md)
+
+On the same machine the vectorized quicksorts beat radix and sample
+sorts by 1.45–4.8× on random keys. Their cost per partition level is
+already close to the hardware limit there. The first runs on a cloud Xeon with AVX-512
 looked at the usual way to sort records: sort small (key, position)
 tags, then fetch each record from its random source position. About
 half of that time is the tag sort and half the fetch, which takes
@@ -121,6 +133,10 @@ The caveats matter:
 
 ## What does not work
 
+- **Treating the AVX-512 version of Cook and Kim's method as new.** It was 2.1–4.2× faster than every library on arrays with 0.2–2% of keys displaced, but the plain scalar version was already 1.8–3.8× faster; vector code added 0.95–1.40×. [Nearly sorted arrays](runs/2026-12-28-simd-nearly-sorted/README.md)
+
+- **Replacing vectorized quicksort levels with radix passes on the AVX-512 Xeon.** One scatter pass cost 3–4 ns per key there, while a quicksort level cost about 0.2 ns. Only 64-bit keys larger than the cache tied. [Key references](runs/2026-12-28-avx512-key-references/README.md)
+
 - **Writing each record straight to its sorted place.** On the AVX-512 Xeon, reading records in order and writing every 64-byte line to its final position with cache-bypassing stores took as long as, or longer than, fetching records from random places with prefetch (0.80–0.99×). Random writes cost the memory about as much as random reads. [Scatter test](runs/2026-12-28-avx512-record-scatter/README.md)
 
 - **Hiding the tag sort inside the record fetch.** Interleaving sorting work with the fetch loop hid about half of it with 64-byte records and made 128-byte records slower. Because sorting is the smaller half, even perfect hiding would give only about 1.2×. [Overlap test](runs/2026-12-28-sort-gather-overlap/README.md)
@@ -168,6 +184,7 @@ The caveats matter:
 
 ## What comes next
 
+- Measure the authors' P3 sort (or a faithful port) on nearly sorted arrays before building anything on this gap, and decide with the owner whether a library-quality nearly-sorted sort is wanted as a practical deliverable even though its algorithm is old. [Nearly sorted arrays](runs/2026-12-28-simd-nearly-sorted/README.md)
 - For records, the known methods all pay three to four full passes over memory while a copy pays one. A useful new idea must remove passes (for example the key-reading pass before the move), not only make the random fetch cheaper. [Record references](runs/2026-12-28-avx512-record-references/README.md)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
@@ -178,10 +195,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-43 runs: 5 promising, 26 failed, 9 diagnostic, 3 setup.
+44 runs: 5 promising, 27 failed, 9 diagnostic, 3 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-28 11:12 | [AVX-512 extraction of out-of-order keys for nearly sorted arrays](runs/2026-12-28-simd-nearly-sorted/) | ❌ failed | AVX-512 part 0.949–1.402× over scalar Cook-Kim (3/16 cells ≥1.3×); 2.13–4.24× over the best library sort (16/16) | For arrays that are sorted except for a few keys moved to random places, pulling out the misplaced keys, sorting them and merging them back was 2.1–4.2× faster than the best of eight library sorts, including the AVX-512 quicksorts. Almost all of that gain comes from a 1980 algorithm by Cook and Kim. Its plain scalar version was already 1.8–3.8× faster than the libraries, and the new AVX-512 part added only 0.95–1.40×, below the 1.3× goal in 13 of 16 cells. |
 | 2026-12-28 09:55 | [Rolling argsort consumer benchmark reproduced on an AVX-512 Xeon](runs/2026-12-28-rolling-consumer-xeon/) | 🔎 diagnostic | sort 1.271–1.301×, scan 1.144–1.151×, fused 1.176–1.372× (1/2, 0/2, 1/2 primary passes) | The earlier rolling argsort benchmark, re-run unchanged on an Intel Xeon cloud machine, gave 1.27–1.30× for sorting alone and 1.18–1.37× when scoring while writing, against the original references. As on the earlier Linux machines, the 1.3× goal was met on only one of the two inputs, unlike the Ryzen. |
 | 2026-12-28 09:51 | [Tag partition fused into the key-extraction pass](runs/2026-12-28-fused-tag-partition/) | ❌ failed | 0.89–1.04× on the dev pass (extract + full sort vs fused extract/partition + bucket sorts) | Splitting the sort tags of 64- and 128-byte records into small buckets while reading the keys did not come for free. The fused read cost 6–7 ms more than a plain read, and sorting the small buckets afterwards cost as much as the time saved, so the total ranged from 11% slower to 4% faster than reading the keys and sorting all tags at once, far from the 1.3× goal. |
 | 2026-12-28 09:38 | [Key-only sorting references on an AVX-512 Xeon](runs/2026-12-28-avx512-key-references/) | 🔎 diagnostic | x86-simd-sort or vqsort fastest in 7/8 cells; one-pass MSD + x86-simd-sort ties at 2^26 uint64 | On a cloud Xeon with AVX-512, the vectorized quicksorts x86-simd-sort and vqsort were the fastest way to sort large arrays of random 32- and 64-bit numbers in seven of eight cells. Radix and sample sorts took 1.45–4.8× as long because every scattered store costs 3–4 ns per key on this machine. Only for 64-bit keys beyond the cache did a one-pass radix split followed by in-cache vectorized sorting catch up (1.00–1.19×). |
