@@ -51,6 +51,20 @@ All 240 measured calls (and warm-ups) verified. Copy-control variation between c
 
 A separate fanout probe ([`fanout.cpp`](../../prototypes/agents/avx512-key-references/fanout.cpp), [fanout.txt](fanout.txt), 2^24 uint32, best of 3) measured a single plain scatter pass at 1.28–1.61 ns per key for 2–16 buckets, 2.9–3.6 ns for 64–1,024 buckets and 4.3–6.0 ns for 4,096–65,536 buckets. A sequential copy costs about 0.66 ns per key. Huge pages (`MADV_HUGEPAGE`, confirmed in `smaps`) did not change an 8-bit scatter pass (62 vs 67 ms). Aligned write-combining buffers cut it to about 28 ms, but `lsd8_wc` still needs five passes. The vectorized quicksorts partition in registers with compress stores into a few sequential streams, and avoid the cost entirely.
 
+### Cost model of the reference
+
+[`scale.cpp`](../../prototypes/agents/avx512-key-references/scale.cpp) sorts many independent warm arrays of each size with x86-simd-sort (best of 3, [scale.txt](scale.txt)): 0.79 ns per key at 2^8, 1.88 at 2^12, 2.49 at 2^16, 2.93 at 2^18, 3.44 at 2^22, 4.26 at 2^24 and 4.94 at 2^26. Each doubling inside L2 adds about 0.18 ns per key (one partition level), and each doubling beyond L2 about 0.22 ns. The levels are therefore mostly compute-bound, not bandwidth-bound. At about 2.3–2.4 GHz that is roughly 0.45 cycles per key per level, close to the cost of two AVX-512 compress operations per 16 keys on one shuffle port.
+
+Consequences, by arithmetic (not built):
+
+- A k-way SIMD partition needs about k compresses per log2(k) levels: 2 per level for k = 2 and 4, 2.67 for k = 8. Multi-pivot vector partitions cannot lower the per-level compute below the binary one.
+- A radix or sample-sort scatter costs at least 0.32 ns per bit here (16 buckets, 1.28 ns per 4 bits) and 0.45 ns per bit at 256 buckets, against about 0.2 ns per bit for the quicksort level. Replacing quicksort levels with scatter passes loses on this host.
+- Narrowing lanes to 16 bits once a partition's key range drops below 2^16 halves the work only for the last levels. For uniform keys that happens when partitions hold n/65,536 keys: about 256 keys at n = 2^24, saving an estimated 8%.
+
+### Where the scatter time goes
+
+[`alias.cpp`](../../prototypes/agents/avx512-key-references/alias.cpp), 2^24 uint32, 256 buckets ([alias.txt](alias.txt)): the plain scatter took 4.0–4.2 ns per key with 8- or 4-byte counters. Counter increments with sequential stores alone took 1.46–1.52 ns per key. Putting each counter on its own cache line brought the scatter to 3.16–3.35 ns. Part of the penalty is load/store address conflicts between counter loads and scattered stores (consistent with 4K aliasing), and part is the slow increment loop itself. Even simple scalar loops run at about 2.4 cycles per key on this vCPU. A busy hyperthread sibling on the physical core would explain this but cannot be verified from the guest. Radix-heavy references may therefore be relatively weaker here than on bare-metal hosts. Do not generalize the radix ratios beyond this host.
+
 ## What it means
 
 - On this host the reference for random-key sorting is x86-simd-sort or vqsort at about 5.1–5.7 ns per key for uint32 at 2^24 and 10.3–11.5 ns per key for uint64. A candidate must beat the faster of the two in each cell.

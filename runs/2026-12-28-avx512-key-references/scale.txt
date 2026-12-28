@@ -1,0 +1,10 @@
+n=2^8 0.788 ns/key
+n=2^10 1.554 ns/key
+n=2^12 1.880 ns/key
+n=2^14 2.120 ns/key
+n=2^16 2.486 ns/key
+n=2^18 2.925 ns/key
+n=2^20 3.183 ns/key
+n=2^22 3.442 ns/key
+n=2^24 4.257 ns/key
+n=2^26 4.941 ns/key
