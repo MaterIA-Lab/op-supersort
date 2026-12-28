@@ -1,6 +1,6 @@
 ---
 title: Overlapping the in-cache tag sort with the record gather
-date: 2026-12-28 10:35
+date: 2026-12-28 09:17
 verdict: failed
 summary: Mixing sorting work into the loop that gathers records did not hide it well enough. With 64-byte rows about half of the sorting work was hidden; with 128-byte rows the mixed loop was slower than doing the two jobs one after the other. Even perfect hiding would give at most about 1.2× on the full record sort.
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)

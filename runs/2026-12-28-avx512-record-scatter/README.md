@@ -1,6 +1,6 @@
 ---
 title: Full-line streaming scatter for record materialization
-date: 2026-12-28 09:50
+date: 2026-12-28 09:11
 verdict: failed
 summary: Writing each record straight to its sorted position with full-line streaming stores was not faster than gathering records with prefetch on an AVX-512 Xeon. The best scatter took 0.80–0.99× the speed of the best gather on six fresh cells, because random full-line writes cost about as much DRAM time as random reads.
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)

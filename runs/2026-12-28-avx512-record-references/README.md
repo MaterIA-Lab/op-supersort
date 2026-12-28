@@ -1,6 +1,6 @@
 ---
 title: IPS4o and IPS2Ra against AVX-512 tag sort plus gather for records
-date: 2026-12-28 10:15
+date: 2026-12-28 09:16
 verdict: diagnostic
 summary: On an AVX-512 Xeon, sorting 64- and 128-byte records by sorting compact key-index tags with x86-simd-sort and then gathering the rows was the fastest method in all four cells of the main pass, and a later one-pass radix partition of the rows only tied it at 64 bytes (1.02–1.04×) and lost at 128 bytes (0.71×). IPS2Ra and IPS4o sorting the rows directly took 1.74–2.12× and 2.17–2.60× as long. About half of the winner's time is the tag sort and half the gather.
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
