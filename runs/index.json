@@ -993,7 +993,7 @@
       "title": "IPS4o and IPS2Ra against AVX-512 tag sort plus gather for records",
       "date": "2026-12-28 10:15",
       "verdict": "diagnostic",
-      "summary": "On an AVX-512 Xeon, sorting 64- and 128-byte records by sorting compact key-index tags with x86-simd-sort and then gathering the rows was the fastest method in all four cells. IPS2Ra and IPS4o sorting the rows directly took 1.74–2.12× and 2.17–2.60× as long. About half of the winner's time is the tag sort and half the gather.",
+      "summary": "On an AVX-512 Xeon, sorting 64- and 128-byte records by sorting compact key-index tags with x86-simd-sort and then gathering the rows was the fastest method in all four cells of the main pass, and a later one-pass radix partition of the rows only tied it at 64 bytes (1.02–1.04×) and lost at 128 bytes (0.71×). IPS2Ra and IPS4o sorting the rows directly took 1.74–2.12× and 2.17–2.60× as long. About half of the winner's time is the tag sort and half the gather.",
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
       "agent": "claude",
       "host": "cloud-xeon-spr-4vcpu",
@@ -1006,11 +1006,11 @@
       "cost": "not captured",
       "how": "Measured, on a machine with AVX-512, the reference implementations earlier runs could not build - IPS4o and IPS2Ra sorting whole records in place - against the project's usual method of sorting small (key, position) tags and then copying each record to its place.",
       "compared_with": "x86-simd-sort on tags with a prefetched gather, a byte-wise radix sort of the tags with the same gather, IPS2Ra on tags with the same gather, and a plain copy of the bytes.",
-      "faster_where": "The tag method won every case. Sorting whole rows took 1.74–2.12× (IPS2Ra) and 2.17–2.60× (IPS4o) as long. Radix-sorting the tags took 1.22–1.53× as long as x86-simd-sort. Sorting the tags is about half of the total, and the gather the other half.",
+      "faster_where": "The tag method won every case of the main pass; a one-pass radix split of whole rows tied it with 64-byte rows (1.02–1.04×) and was slower with 128-byte rows (0.71×). Sorting whole rows took 1.74–2.12× (IPS2Ra) and 2.17–2.60× (IPS4o) as long. Radix-sorting the tags took 1.22–1.53× as long as x86-simd-sort. Sorting the tags is about half of the total, and the gather the other half.",
       "title_es": "IPS4o e IPS2Ra frente a ordenar etiquetas con AVX-512 y luego reunir los registros",
       "how_es": "Se midieron, en una máquina con AVX-512, las implementaciones de referencia que ejecuciones anteriores no pudieron compilar - IPS4o e IPS2Ra ordenando registros completos en su sitio - frente al método habitual del proyecto, que ordena pequeñas etiquetas (clave, posición) y luego copia cada registro a su lugar.",
       "compared_with_es": "x86-simd-sort sobre etiquetas con un gather con prefetch, un radix por bytes de las etiquetas con el mismo gather, IPS2Ra sobre etiquetas con el mismo gather y una copia simple de los bytes.",
-      "faster_where_es": "El método de etiquetas ganó en todos los casos. Ordenar filas completas tardó 1,74–2,12× (IPS2Ra) y 2,17–2,60× (IPS4o) más. Ordenar las etiquetas con radix tardó 1,22–1,53× lo de x86-simd-sort. Ordenar las etiquetas es aproximadamente la mitad del total y el gather la otra mitad."
+      "faster_where_es": "El método de etiquetas ganó en todos los casos de la pasada principal; un reparto radix de una pasada de filas completas empató con filas de 64 bytes (1,02–1,04×) y fue más lento con filas de 128 bytes (0,71×). Ordenar filas completas tardó 1,74–2,12× (IPS2Ra) y 2,17–2,60× (IPS4o) más. Ordenar las etiquetas con radix tardó 1,22–1,53× lo de x86-simd-sort. Ordenar las etiquetas es aproximadamente la mitad del total y el gather la otra mitad."
     },
     {
       "id": "2026-12-28-sort-gather-overlap",

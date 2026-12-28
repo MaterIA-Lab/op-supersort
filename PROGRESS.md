@@ -2,9 +2,23 @@
 
 A living summary of what has been tried and what was learned, written for people. The detailed, agent-oriented state is in [notes/agent-brief.md](notes/agent-brief.md). The final summary will go in [SUMMARY.md](SUMMARY.md) when the project closes.
 
-_Last updated: 2026-11-30._
+_Last updated: 2026-12-28._
 
 ## Where we are
+
+No relevant finding yet. The first runs on a cloud Xeon with AVX-512
+looked at the usual way to sort records: sort small (key, position)
+tags, then fetch each record from its random source position. About
+half of that time is the tag sort and half the fetch, which takes
+2.4× as long as a plain copy for 64-byte records. Writing records to
+their sorted places instead of fetching them was not faster
+(0.80–0.99×), and mixing the two halves in one loop hid at most about
+half of the sorting work. Well-known sorters that move whole records
+(IPS4o, IPS2Ra) were 1.7–2.6× slower than the tag method on this
+machine, and a one-pass split of whole rows only tied it.
+[Scatter test](runs/2026-12-28-avx512-record-scatter/README.md) ·
+[Record references](runs/2026-12-28-avx512-record-references/README.md) ·
+[Overlap test](runs/2026-12-28-sort-gather-overlap/README.md)
 
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
@@ -107,6 +121,10 @@ The caveats matter:
 
 ## What does not work
 
+- **Writing each record straight to its sorted place.** On the AVX-512 Xeon, reading records in order and writing every 64-byte line to its final position with cache-bypassing stores took as long as, or longer than, fetching records from random places with prefetch (0.80–0.99×). Random writes cost the memory about as much as random reads. [Scatter test](runs/2026-12-28-avx512-record-scatter/README.md)
+
+- **Hiding the tag sort inside the record fetch.** Interleaving sorting work with the fetch loop hid about half of it with 64-byte records and made 128-byte records slower. Because sorting is the smaller half, even perfect hiding would give only about 1.2×. [Overlap test](runs/2026-12-28-sort-gather-overlap/README.md)
+
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
@@ -150,6 +168,7 @@ The caveats matter:
 
 ## What comes next
 
+- For records, the known methods all pay three to four full passes over memory while a copy pays one. A useful new idea must remove passes (for example the key-reading pass before the move), not only make the random fetch cheaper. [Record references](runs/2026-12-28-avx512-record-references/README.md)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
@@ -164,7 +183,7 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
 | 2026-12-28 10:35 | [Overlapping the in-cache tag sort with the record gather](runs/2026-12-28-sort-gather-overlap/) | ❌ failed | 51–61% of compute hidden at 64 B (dev seed), negative at 128 B; bound about 1.19–1.22× with perfect hiding | Mixing sorting work into the loop that gathers records did not hide it well enough. With 64-byte rows about half of the sorting work was hidden; with 128-byte rows the mixed loop was slower than doing the two jobs one after the other. Even perfect hiding would give at most about 1.2× on the full record sort. |
-| 2026-12-28 10:15 | [IPS4o and IPS2Ra against AVX-512 tag sort plus gather for records](runs/2026-12-28-avx512-record-references/) | 🔎 diagnostic | tag sort + gather fastest or tied in 4/4 cells (one-pass row partition 1.02–1.04× at 64 B, 0.71× at 128 B); IPS2Ra rows 1.74–2.12×, IPS4o rows 2.17–2.60× its time | On an AVX-512 Xeon, sorting 64- and 128-byte records by sorting compact key-index tags with x86-simd-sort and then gathering the rows was the fastest method in all four cells. IPS2Ra and IPS4o sorting the rows directly took 1.74–2.12× and 2.17–2.60× as long. About half of the winner's time is the tag sort and half the gather. |
+| 2026-12-28 10:15 | [IPS4o and IPS2Ra against AVX-512 tag sort plus gather for records](runs/2026-12-28-avx512-record-references/) | 🔎 diagnostic | tag sort + gather fastest or tied in 4/4 cells (one-pass row partition 1.02–1.04× at 64 B, 0.71× at 128 B); IPS2Ra rows 1.74–2.12×, IPS4o rows 2.17–2.60× its time | On an AVX-512 Xeon, sorting 64- and 128-byte records by sorting compact key-index tags with x86-simd-sort and then gathering the rows was the fastest method in all four cells of the main pass, and a later one-pass radix partition of the rows only tied it at 64 bytes (1.02–1.04×) and lost at 128 bytes (0.71×). IPS2Ra and IPS4o sorting the rows directly took 1.74–2.12× and 2.17–2.60× as long. About half of the winner's time is the tag sort and half the gather. |
 | 2026-12-28 09:50 | [Full-line streaming scatter for record materialization](runs/2026-12-28-avx512-record-scatter/) | ❌ failed | 0.803–0.989× (0/6 cells reached 1.3×) | Writing each record straight to its sorted position with full-line streaming stores was not faster than gathering records with prefetch on an AVX-512 Xeon. The best scatter took 0.80–0.99× the speed of the best gather on six fresh cells, because random full-line writes cost about as much DRAM time as random reads. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
