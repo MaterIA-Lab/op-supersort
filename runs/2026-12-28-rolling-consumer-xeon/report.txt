@@ -1,0 +1,30 @@
+/home/user/op-supersort/prototypes/agents/rolling-output-consumer/bench.cpp:66:6: warning: ‘void {anonymous}::replace_in_order(Index*, std::size_t, std::size_t, Index)’ defined but not used [-Wunused-function]
+   66 | void replace_in_order(Index* row, std::size_t expired, std::size_t incoming, Index value) {
+      |      ^~~~~~~~~~~~~~~~
+Verified 420 fixture calls, indices, scores and output boundaries.
+1024 uniform 2110247: 108 verified calls
+1024 uniform 2287219: 108 verified calls
+131072 uniform 2110247: 108 verified calls
+131072 uniform 2287219: 108 verified calls
+524288 uniform 2110247: 108 verified calls
+524288 uniform 2287219: 108 verified calls
+windows,shape,input,comparison,best_reference,reference_ms,best_slots,slots_ms,speedup
+1024,uniform,2110247,sort,sort_blend_stream,0.013,sort_slots_stream,0.009,1.428
+1024,uniform,2110247,scan,scan_blend_stream,0.039,scan_slots_cached,0.037,1.053
+1024,uniform,2110247,fused,fused_blend_stream,0.023,fused_slots_stream,0.012,1.849
+1024,uniform,2287219,sort,sort_blend_stream,0.018,sort_slots_stream,0.018,1.003
+1024,uniform,2287219,scan,scan_blend_cached,0.034,scan_slots_cached,0.023,1.464
+1024,uniform,2287219,fused,fused_blend_stream,0.028,fused_slots_stream,0.020,1.442
+131072,uniform,2110247,sort,sort_blend_stream,2.092,sort_slots_stream,1.608,1.301
+131072,uniform,2110247,scan,scan_blend_stream,3.656,scan_slots_stream,3.176,1.151
+131072,uniform,2110247,fused,fused_blend_stream,2.476,fused_slots_stream,1.805,1.372
+131072,uniform,2287219,sort,sort_blend_stream,2.032,sort_slots_stream,1.598,1.271
+131072,uniform,2287219,scan,scan_blend_stream,3.673,scan_slots_stream,3.212,1.144
+131072,uniform,2287219,fused,fused_blend_stream,2.282,fused_slots_stream,1.940,1.176
+524288,uniform,2110247,sort,sort_blend_stream,8.336,sort_slots_stream,6.415,1.300
+524288,uniform,2110247,scan,scan_blend_stream,15.212,scan_slots_stream,13.898,1.095
+524288,uniform,2110247,fused,fused_blend_stream,9.391,fused_slots_stream,7.291,1.288
+524288,uniform,2287219,sort,sort_blend_stream,8.234,sort_slots_stream,6.508,1.265
+524288,uniform,2287219,scan,scan_blend_stream,16.165,scan_slots_stream,14.290,1.131
+524288,uniform,2287219,fused,fused_blend_stream,9.271,fused_slots_stream,7.471,1.241
+Primary passes by candidate store: {'sort': {'cached': 0, 'stream': 1}, 'scan': {'cached': 0, 'stream': 0}, 'fused': {'cached': 0, 'stream': 1}}

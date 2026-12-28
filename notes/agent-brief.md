@@ -158,7 +158,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 ## Run ledger
 
 <!-- RUNS:START -->
-42 runs: 5 promising, 26 failed, 8 diagnostic, 3 setup.
+43 runs: 5 promising, 26 failed, 9 diagnostic, 3 setup.
 
 | Run | Date | Verdict | Idea | Result | Baseline | Closes | Opens | Model |
 |---|---|---|---|---|---|---|---|---|
@@ -204,6 +204,7 @@ The [run index and analysis commands](../runs/README.md#check-the-published-meas
 | [2026-12-28-sort-gather-overlap](../runs/2026-12-28-sort-gather-overlap/) | 2026-12-28 09:17 | failed | 19. Hide the in-cache tag sort inside the latency-bound gather | 51–61% of compute hidden at 64 B (dev seed), negative at 128 B; bound about 1.19–1.22× with perfect hiding | the same gather and compute loops run back to back | fusing the in-cache tag sort into the record gather loop | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 | [2026-12-28-avx512-key-references](../runs/2026-12-28-avx512-key-references/) | 2026-12-28 09:38 | diagnostic | 20. Remove DRAM passes from the strongest AVX-512 key sort | x86-simd-sort or vqsort fastest in 7/8 cells; one-pass MSD + x86-simd-sort ties at 2^26 uint64 | none (reference-only pass) | — | beyond-L3 uint64 regime; where pass count starts to matter on this host | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 | [2026-12-28-fused-tag-partition](../runs/2026-12-28-fused-tag-partition/) | 2026-12-28 09:51 | failed | 21. Partition record tags inside the bandwidth-bound key-extraction pass | 0.89–1.04× on the dev pass (extract + full sort vs fused extract/partition + bucket sorts) | tag extraction followed by one x86-simd-sort AVX-512 sort of all tags | radix partition of tags fused into key extraction as a free step | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
+| [2026-12-28-rolling-consumer-xeon](../runs/2026-12-28-rolling-consumer-xeon/) | 2026-12-28 09:55 | diagnostic | 15a. Compute rank displacement from the byte permutation during output | sort 1.271–1.301×, scan 1.144–1.151×, fused 1.176–1.372× (1/2, 0/2, 1/2 primary passes) | fastest original full-index reference per family (cached or streaming stores), as registered in 2026-11-29 | — | — | Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine) |
 
 Summaries, oldest first:
 
@@ -249,4 +250,5 @@ Summaries, oldest first:
 - **2026-12-28-sort-gather-overlap** (failed): Mixing sorting work into the loop that gathers records did not hide it well enough. With 64-byte rows about half of the sorting work was hidden; with 128-byte rows the mixed loop was slower than doing the two jobs one after the other. Even perfect hiding would give at most about 1.2× on the full record sort.
 - **2026-12-28-avx512-key-references** (diagnostic): On a cloud Xeon with AVX-512, the vectorized quicksorts x86-simd-sort and vqsort were the fastest way to sort large arrays of random 32- and 64-bit numbers in seven of eight cells. Radix and sample sorts took 1.45–4.8× as long because every scattered store costs 3–4 ns per key on this machine. Only for 64-bit keys beyond the cache did a one-pass radix split followed by in-cache vectorized sorting catch up (1.00–1.19×).
 - **2026-12-28-fused-tag-partition** (failed): Splitting the sort tags of 64- and 128-byte records into small buckets while reading the keys did not come for free. The fused read cost 6–7 ms more than a plain read, and sorting the small buckets afterwards cost as much as the time saved, so the total ranged from 11% slower to 4% faster than reading the keys and sorting all tags at once, far from the 1.3× goal.
+- **2026-12-28-rolling-consumer-xeon** (diagnostic): The earlier rolling argsort benchmark, re-run unchanged on an Intel Xeon cloud machine, gave 1.27–1.30× for sorting alone and 1.18–1.37× when scoring while writing, against the original references. As on the earlier Linux machines, the 1.3× goal was met on only one of the two inputs, unlike the Ryzen.
 <!-- RUNS:END -->
