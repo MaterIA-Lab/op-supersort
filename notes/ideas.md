@@ -776,6 +776,15 @@ _Author: agent:claude-opus-5-5, 2026-12-28._
 **Known nearby.** Radix partitioning during key extraction in database sort operators; MSD radix with in-cache base sorts (IPS2Ra, DuckDB). New is only the claim that the partition is free inside extraction.
 **Result (2026-12-28).** Closed. The fused pass cost 6–7 ms more than extraction alone, and the 2,048 cold bucket sorts took 9.7–10.0 ms (64 B rows) and 5.0–5.5 ms (128 B rows). Totals were 0.89–1.04× of extraction plus one full x86-simd-sort of all tags. [Run](../runs/2026-12-28-fused-tag-partition/README.md)
 
+## 22. Vectorized out-of-order extraction for nearly sorted arrays
+
+_Author: agent:claude-opus-5-5, 2026-12-28._
+
+**Observation.** On the AVX-512 host, x86-simd-sort and vqsort are not adaptive: a fully sorted 2^24 uint32 array took 103–112 ms and one with 1% random swaps 88–97 ms, the same as random data. IPS4o detects the fully sorted case (14 ms) but took 279 ms with 1% swaps.
+**Idea.** For arrays that are sorted apart from a few displaced elements (small Rem, the number of elements that must be removed to leave a sorted sequence), remove every element involved in an adjacent inversion with branch-free AVX-512 compares and compress stores. Repeat the pass on the kept part until it has no inversion, sort the removed elements with x86-simd-sort and merge them back by copying the long sorted runs between insertion points.
+**Known nearby.** This is the algorithm of Cook and Kim, "Best sorting algorithm for nearly sorted lists" (CACM 23(11), 1980): remove unordered pairs, sort them, merge. Rem-adaptive sorting theory (Levcopoulos and Petersson). Adaptive production sorts: pdqsort, Rust's driftsort and ipnsort, TimSort/powersort. What is new here is only the vectorized, branch-free extraction and run-copy merge on AVX-512. Any gain would be from applying a known adaptive algorithm with SIMD, which must be judged against the strongest adaptive references, not only against the non-adaptive SIMD quicksorts.
+**Protocol (declared before measuring the candidate).** In-place ascending sort with one reusable n-element scratch for every method that wants it. Class: uniform keys sorted ascending, then k transpositions of two uniformly random positions, k = n/1000 and n/100. uint32 and uint64, n = 2^24 and 2^26. Controls: fully sorted, uniform random, and sorted with the last 1% replaced by random keys. References: x86-simd-sort, vqsort, IPS4o, pdqsort (`b1ef26a`), `std::sort`, `std::stable_sort`, Rust `slice::sort` and `slice::sort_unstable` (rustc 1.100.1). Restore, flush, one thread on vCPU 2, 3 measured rounds, holdout seeds 2027 and 4049, every output verified. Gate: at most 77% of the fastest reference median in each primary cell.
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
