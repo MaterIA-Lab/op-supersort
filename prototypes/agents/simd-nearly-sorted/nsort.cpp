@@ -188,14 +188,72 @@ static bool extract_v2(const T* in, size_t m, T* kept, size_t& kc, T* side, size
   for (; i < m; ++i) one(in[i]);
   return sc <= cap;
 }
+// Ablation: the same single-pass pair rule without the vector fast path or vector sortedness check.
 template <class T>
+static bool extract_v2_scalar(const T* in, size_t m, T* kept, size_t& kc, T* side, size_t& sc, size_t cap) {
+  kc = 0;
+  for (size_t i = 0; i < m; ++i) {
+    T x = in[i];
+    if (kc > 0 && x < kept[kc - 1]) { side[sc++] = kept[--kc]; side[sc++] = x; if (sc > cap) return false; }
+    else kept[kc++] = x;
+  }
+  return true;
+}
+template <class T, bool SIMD = true>
 static void cookkim_v2(T* a, size_t n, T* scratch, T* side) {
   const size_t cap = n / 8;
   size_t sc = 0, kc = 0;
-  if (is_sorted_simd(a, n)) return;
-  if (!extract_v2(a, n, scratch, kc, side, sc, cap)) { x86simdsortStatic::qsort(a, n); return; }
+  if (SIMD ? is_sorted_simd(a, n) : is_sorted_scalar(a, n)) return;
+  if (!(SIMD ? extract_v2(a, n, scratch, kc, side, sc, cap) : extract_v2_scalar(a, n, scratch, kc, side, sc, cap))) {
+    x86simdsortStatic::qsort(a, n); return; }
   x86simdsortStatic::qsort(side, sc);
   merge_runs(scratch, kc, side, sc, a);
+}
+
+// Reference in the style of P3 sort (Chandramouli and Goldstein, SIGMOD 2014), written here from the
+// paper's description (no public code): patience run generation that first tries the run used for the
+// previous key and otherwise binary-searches the run tails (decreasing across runs), then size-balanced
+// merging of the runs, smallest two first, with a branchless two-way merge; the last merge writes into a.
+template <class T>
+static void merge2(const T* x, size_t nx, const T* y, size_t ny, T* out) {
+  size_t i = 0, j = 0, o = 0;
+  while (i < nx && j < ny) { bool t = y[j] < x[i]; out[o++] = t ? y[j] : x[i]; j += t; i += !t; }
+  memcpy(out + o, x + i, (nx - i) * sizeof(T)); o += nx - i;
+  memcpy(out + o, y + j, (ny - j) * sizeof(T));
+}
+template <class T>
+static void p3_style(T* a, size_t n, T* scratch) {
+  if (n < 2) return;
+  std::vector<std::vector<T>> runs;
+  std::vector<T> tails;            // tails[r] = last key of run r; non-increasing in r
+  runs.emplace_back(); runs[0].reserve(n);
+  size_t last = 0;
+  for (size_t i = 0; i < n; ++i) {
+    T x = a[i];
+    if (!runs[last].empty() && runs[last].back() <= x && (last == 0 || tails[last - 1] > x)) { runs[last].push_back(x); tails[last] = x; continue; }
+    // first run whose tail <= x
+    size_t r = std::upper_bound(tails.begin(), tails.end(), x, [](T v, T t) { return v >= t; }) - tails.begin();
+    if (runs[0].empty()) r = 0;
+    if (r == tails.size()) { if (r != 0 || !runs[0].empty()) { runs.emplace_back(); tails.push_back(x); } else tails.push_back(x); }
+    runs[r].push_back(x); tails[r] = x; last = r;
+  }
+  if (runs.size() == 1) { memcpy(a, runs[0].data(), n * sizeof(T)); return; }
+  // size-balanced merging: repeatedly merge the two smallest runs
+  using R = std::vector<T>;
+  auto cmp = [](const R* p, const R* q) { return p->size() > q->size(); };
+  std::vector<R*> heap; std::vector<R> pool; pool.reserve(2 * runs.size());
+  for (auto& r : runs) heap.push_back(&r);
+  std::make_heap(heap.begin(), heap.end(), cmp);
+  while (heap.size() > 2) {
+    std::pop_heap(heap.begin(), heap.end(), cmp); R* x = heap.back(); heap.pop_back();
+    std::pop_heap(heap.begin(), heap.end(), cmp); R* y = heap.back(); heap.pop_back();
+    pool.emplace_back(x->size() + y->size());
+    merge2(x->data(), x->size(), y->data(), y->size(), pool.back().data());
+    R().swap(*x); R().swap(*y);
+    heap.push_back(&pool.back()); std::push_heap(heap.begin(), heap.end(), cmp);
+  }
+  merge2(heap[0]->data(), heap[0]->size(), heap[1]->data(), heap[1]->size(), a);
+  (void)scratch;
 }
 
 // ---------------- harness ----------------
@@ -214,6 +272,7 @@ static int run(size_t n, uint64_t seed, int reps, const char* tag, const std::st
                                     "rust_sort", "rust_sort_unstable", "cookkim_simd", "copy"};
   if (getenv("ABLATION")) names = {"xss_avx512", "cookkim_simd", "cookkim_scalar"};
   if (getenv("V2")) names.push_back("cookkim_v2");
+  if (getenv("V2ABL")) names = {"xss_avx512", "pdqsort", "rust_sort", "cookkim_v2", "cookkim_v2_scalar", "p3_style"};
   std::vector<std::vector<double>> tm(names.size());
   for (int rep = 0; rep <= reps; ++rep)
     for (size_t j0 = 0; j0 < names.size(); ++j0) {
@@ -224,6 +283,9 @@ static int run(size_t n, uint64_t seed, int reps, const char* tag, const std::st
       int kind = j;
       if (names.size() == 3) kind = j == 0 ? 0 : j == 1 ? 8 : 10;
       if (names[j] == "cookkim_v2") kind = 11;
+      if (names[j] == "cookkim_v2_scalar") kind = 12;
+      if (names[j] == "p3_style") kind = 13;
+      if (getenv("V2ABL")) { if (names[j] == "xss_avx512") kind = 0; if (names[j] == "pdqsort") kind = 3; if (names[j] == "rust_sort") kind = 6; }
       switch (kind) {
         case 0: x86simdsortStatic::qsort(a, n); break;
         case 1: hwy::HWY_NAMESPACE::VQSortStatic(a, n, hwy::SortAscending()); break;
@@ -237,6 +299,8 @@ static int run(size_t n, uint64_t seed, int reps, const char* tag, const std::st
         case 9: memcpy(scratch, a, n * sizeof(T)); break;
         case 10: cookkim<T, false>(a, n, scratch, side); break;
         case 11: cookkim_v2<T>(a, n, scratch, side); break;
+        case 12: cookkim_v2<T, false>(a, n, scratch, side); break;
+        case 13: p3_style<T>(a, n, scratch); break;
       }
       double t1 = now_ms();
       if (kind != 9 && memcmp(a, ref.data(), n * sizeof(T))) { fprintf(stderr, "VERIFY FAILED %s\n", names[j].c_str()); return 1; }
