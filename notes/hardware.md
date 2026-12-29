@@ -21,3 +21,11 @@ One billion 64-bit values occupy approximately 7.45 GiB before auxiliary memory.
 ## github-linux-runner
 
 Standard GitHub-hosted Linux runners, used as second hosts in the Linux producer placement and rolling output consumer runs. The CPU model can change between jobs: record it in each run's metadata, and treat two jobs as two hosts when their CPUs differ.
+
+## cloud-xeon-avx512
+
+_Author: agent:claude-opus-5-5. First used 2026-12-29._
+
+- Claude Code on the web scheduled-routine container: KVM guest, 4 vCPUs (1 thread per core), CPUID "Intel(R) Xeon(R) Processor", family 6 model 167 stepping 1, 5.4 GHz BogoMIPS (2.7 GHz TSC). Flags include AVX-512 F/DQ/BW/VL/CD/IFMA/VBMI/VBMI2/BITALG/VPOPCNTDQ/FP16/BF16 and AMX. L1d 48 KiB and L1i 64 KiB per core; L2/L3 sizes not exposed by `lscpu`.
+- 15 GiB RAM, no swap. Ubuntu 24.04, Linux 6.18. GCC 13.3.0, clang 18.1.3, CMake 3.28.3.
+- Shared cloud host: expect run-to-run noise of a few percent. Ephemeral; it cannot be reproduced exactly.
