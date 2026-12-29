@@ -8,17 +8,17 @@ agent: claude
 host: cloud-xeon-avx512
 cost: not captured
 idea: 4. Batches of small sorts across SIMD lanes
-result: 1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 23/34 registered cells pass
+result: 1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 1.29-1.49x on key-value rows, 30/42 registered cells pass
 baseline: Fastest verified per-row reference per cell, including x86-simd-sort public qsort, its internal fixed-size networks with and without tuned software prefetch, VQSort, a scalar cmov network and std::sort
 speedup: 1.08-2.38
-opens: [second-host reproduction of batched lane sort, key-value and argsort rows, row lengths near 64]
+opens: [second-host reproduction of batched lane sort, row lengths near 64, float keys]
 how: Load 16 rows and transpose them so that each register holds the same position of all 16 rows. A fixed sorting network then compares whole registers with one minimum and one maximum instruction per step, sorting all 16 rows at once, and a second transpose writes them back. Prefetches for the next rows are spread through the network so memory reads overlap the work.
 compared_with: Sorting each row separately with x86-simd-sort (the library NumPy uses on AVX-512), including its internal sorting networks sized for the row with tuned prefetching, Google's VQSort, a branch-free scalar network and std::sort, all on the same core and data.
-faster_where: On 128 MiB from main memory with fresh seeds, 64-bit rows were 2.38x faster at 8 keys, 2.07-2.11x at 16 and 1.59x at 32. For 32-bit rows it was 1.70-1.83x at 32 keys, 1.27-1.40x at 16 and 1.24-1.31x at 64. Variable-length rows reached 1.44-1.48x for power-law lengths and 1.58-1.59x for 16-32 keys but only 1.08-1.10x for lengths uniform in 1-64.
+faster_where: On 128 MiB from main memory with fresh seeds, 64-bit rows were 2.38x faster at 8 keys, 2.07-2.11x at 16 and 1.59x at 32. For 32-bit rows it was 1.70-1.83x at 32 keys, 1.27-1.40x at 16 and 1.24-1.31x at 64. Variable-length rows reached 1.44-1.48x for power-law lengths and 1.58-1.59x for 16-32 keys but only 1.08-1.10x for lengths uniform in 1-64. Rows of 16 or 32 keys with a separate value array were 1.37-1.49x and 1.29-1.32x faster.
 title_es: Ordenar 16 filas cortas a la vez en los carriles AVX-512
 how_es: Cargar 16 filas y trasponerlas para que cada registro contenga la misma posición de las 16 filas. Una red de ordenación fija compara registros enteros con una instrucción de mínimo y otra de máximo por paso, ordenando las 16 filas a la vez, y otra trasposición las escribe de vuelta. Las precargas de las filas siguientes se reparten dentro de la red para solapar la lectura de memoria con el cálculo.
 compared_with_es: Ordenar cada fila por separado con x86-simd-sort (la biblioteca que usa NumPy con AVX-512), incluidas sus redes internas del tamaño de la fila con precarga ajustada, VQSort de Google, una red escalar sin saltos y std::sort, en el mismo núcleo y con los mismos datos.
-faster_where_es: Con 128 MiB desde memoria principal y semillas nuevas, las filas de 64 bits fueron 2,38 veces más rápidas con 8 claves, 2,07-2,11 con 16 y 1,59 con 32. Con filas de 32 bits, 1,70-1,83 con 32 claves, 1,27-1,40 con 16 y 1,24-1,31 con 64. Las filas de longitud variable llegaron a 1,44-1,48 con longitudes de ley de potencias y 1,58-1,59 con 16-32 claves, pero solo a 1,08-1,10 con longitudes uniformes entre 1 y 64.
+faster_where_es: Con 128 MiB desde memoria principal y semillas nuevas, las filas de 64 bits fueron 2,38 veces más rápidas con 8 claves, 2,07-2,11 con 16 y 1,59 con 32. Con filas de 32 bits, 1,70-1,83 con 32 claves, 1,27-1,40 con 16 y 1,24-1,31 con 64. Las filas de longitud variable llegaron a 1,44-1,48 con longitudes de ley de potencias y 1,58-1,59 con 16-32 claves, pero solo a 1,08-1,10 con longitudes uniformes entre 1 y 64. Las filas de 16 o 32 claves con un vector de valores aparte fueron 1,37-1,49 y 1,29-1,32 veces más rápidas.
 ---
 
 # Sorting 16 short rows at once across AVX-512 lanes
@@ -64,6 +64,17 @@ All numbers are medians of 7 measured calls after one warm-up, one thread on vCP
 
 4/8 pass, matching the development predictions recorded in the protocol. [Table](holdout_var_summary.csv) · [raw](holdout_var.raw.txt)
 
+## Key-value rows (separate key and value arrays)
+
+| n | Keys | Best reference | Ref ms | Candidate ms | Speedup | Pass |
+|---:|---|---|---:|---:|---:|---|
+| 16 | uniform32 | x86-simd-sort `kvsort_n_vec` + T0 prefetch | 15.91–15.94 | 10.91–11.59 | 1.37–1.46 | 2/2 |
+| 16 | 8-bit | same | 15.93–15.98 | 10.74–10.92 | 1.46–1.49 | 2/2 |
+| 32 | uniform32 | same | 15.72–15.80 | 11.94–12.23 | 1.29–1.32 | 1/2 |
+| 32 | 8-bit | same | 15.69–15.70 | 11.85–11.94 | 1.32 | 2/2 |
+
+7/8 pass. The candidate packs each pair into a 64-bit lane while loading and splits it while storing; the reference works on the two arrays directly, so the margin is smaller than for packed 64-bit rows. Packing into a scratch row for x86-simd-sort's 64-bit network was the slowest reference (25.7–33.8 ms on dev). [Table](holdout_kv_summary.csv) · [raw](holdout_kv.raw.txt)
+
 ## What explains the numbers
 
 - **Instruction count.** In cache (1 MiB, dev seed) the candidate took 0.072 ms against 0.147 ms for the best x86-simd-sort network at `n = 32` (2.0×), 1.47× at 16 and 1.39× at 64. A comparator costs two instructions for 16 rows; the transposes add 64 shuffles per 256 keys each way. Per-row horizontal networks spend most of their instructions on in-register permutes and blends.
@@ -80,7 +91,7 @@ All numbers are medians of 7 measured calls after one warm-up, one thread on vCP
 
 - Vertical in-register networks are known (Furtak et al. SPAA 2007; Chhugani et al. VLDB 2008, who sort columns and transpose inside merge sort; an Intel patent describes a network across vectors that leaves every lane sorted). GPU segmented sorts use the same principle across threads. What this run measures is that, on a CPU, using the vertical form as the row-batched sorter, with the transposes and DRAM traffic charged, beats the per-row horizontal networks of current libraries by 1.6–2.4× for 64-bit rows of 8–32 keys and 1.7–1.8× for 32-bit rows of 32 keys. The owner should judge whether this counts as a new mechanism under GOAL.md.
 - One host, one cloud VM, one day. No second-host reproduction yet. AVX-512 is required.
-- Unsigned keys only, no separate payload arrays, no `float` NaN semantics. Fixed-length results assume a contiguous row-major matrix.
+- Unsigned keys only, no `float` NaN semantics. Key-value rows only with 32-bit values and unstable tie order (ties come out ordered by value). Fixed-length results assume a contiguous row-major matrix.
 - Major-finding report: the 1.59–2.38× 64-bit cells and the 1.70–1.83× `n = 32` cells exceed 1.5×. The GitHub issue required by AGENTS.md could not be opened from this session (no GitHub credentials, see below); the owner was notified directly by the scheduled-task notification instead.
 
 ## Reproduction
@@ -92,6 +103,7 @@ python3 gen_networks.py
 ./run_holdout.sh ./bench out.txt && python3 analyze.py out.txt
 ./run_holdout_var.sh ./bench_var outv.txt && python3 analyze_var.py outv.txt
 ./run_holdout64.sh ./bench64 out64.txt && python3 analyze64.py out64.txt
+./run_holdout_kv.sh ./bench_kv outkv.txt && python3 analyze_kv.py outkv.txt
 ```
 
 Binary hashes: [binary_sha256.txt](binary_sha256.txt). Development on seed 271 also touched the machine with a short compile while the first holdout invocation of `holdout_gcc` was running; that invocation is part of the first seed's 128 MiB `n = 16` cells.

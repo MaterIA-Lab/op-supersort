@@ -10,7 +10,7 @@ Sorting many short rows at once, one row per SIMD lane, beat per-row
 calls of the AVX-512 library NumPy uses. On 128 MiB from main memory
 with fresh seeds and every output checked, 64-bit rows were 2.38×
 faster at 8 keys, 2.07–2.11× at 16 and 1.59× at 32; 32-bit rows of 32
-keys were 1.70–1.83×. Rows of 64 keys and mixed lengths of 1–64 gained
+keys were 1.70–1.83×, and rows with a separate value array 1.29–1.49×. Rows of 64 keys and mixed lengths of 1–64 gained
 only 1.08–1.31×. This is one cloud host (Claude, 2026-12-29) and the
 vertical network itself is a known building block, so a second-host
 reproduction and the owner's judgement on novelty are pending.
@@ -160,7 +160,7 @@ The caveats matter:
 
 ## What comes next
 
-- Reproduce the batched lane sort on a second AVX-512 host, then extend it to key-value rows (`torch.sort` returns indices) and to rows near 64 keys, where register spills limit it. [Run](runs/2026-12-29-batched-lane-sort/README.md)
+- Reproduce the batched lane sort on a second AVX-512 host, then extend it to float keys and to rows near 64 keys, where register spills limit it. [Run](runs/2026-12-29-batched-lane-sort/README.md)
 
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
@@ -175,7 +175,7 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
-| 2026-12-29 10:00 | [Sorting 16 short rows at once across AVX-512 lanes](runs/2026-12-29-batched-lane-sort/) | 🟡 promising | 1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 23/34 registered cells pass | Putting one row in each SIMD lane and running a sorting network between registers sorted 128 MiB of short rows 1.59-2.38x faster than per-row x86-simd-sort for 64-bit rows of 8-32 keys and 1.70-1.83x for 32-bit rows of 32 keys, on fresh seeds with every output verified. Rows of 64 keys and mixed lengths of 1-64 gain much less (1.08-1.31x). One cloud host only, and vertical sorting networks are known as a building block. |
+| 2026-12-29 10:00 | [Sorting 16 short rows at once across AVX-512 lanes](runs/2026-12-29-batched-lane-sort/) | 🟡 promising | 1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 1.29-1.49x on key-value rows, 30/42 registered cells pass | Putting one row in each SIMD lane and running a sorting network between registers sorted 128 MiB of short rows 1.59-2.38x faster than per-row x86-simd-sort for 64-bit rows of 8-32 keys and 1.70-1.83x for 32-bit rows of 32 keys, on fresh seeds with every output verified. Rows of 64 keys and mixed lengths of 1-64 gain much less (1.08-1.31x). One cloud host only, and vertical sorting networks are known as a building block. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
 | 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |

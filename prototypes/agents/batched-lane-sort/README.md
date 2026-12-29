@@ -13,6 +13,7 @@ Sort many short `uint32_t` rows at once by putting one row in each of the 16 lan
 | `lane_sort_var.h` | Variable-length CSR rows: `sort_rows_stream8` (candidate, eight width classes, memory order), plus `sort_rows_stream` and `sort_rows` (three classes). |
 | `bench.cpp`, `run_holdout.sh`, `analyze.py` | Fixed-length benchmark, registered holdout driver and summary. `THREADS=k` runs the multithread diagnostic. |
 | `bench_var.cpp`, `run_holdout_var.sh`, `analyze_var.py` | Variable-length benchmark, holdout driver and summary. |
+| `lane_sort64.h`, `bench64.cpp`, `bench_kv.cpp`, `run_holdout64.sh`, `run_holdout_kv.sh`, `analyze64.py`, `analyze_kv.py` | 64-bit rows (8 rows per zmm) and key-value rows packed into 64-bit lanes inside the transpose. |
 
 ## How it works
 
