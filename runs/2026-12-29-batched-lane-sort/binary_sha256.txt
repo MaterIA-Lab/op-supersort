@@ -1,0 +1,2 @@
+f231965fbf34426f024b1c817a93f8237ed5147fb484d55e5a4119272939dac7  /tmp/claude-0/bench_g++
+5a92a67798b982bce4caf26176158c086376be2999cb5e7c3cc16d572ad4e8cd  /tmp/claude-0/bench_clang++
