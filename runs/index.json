@@ -970,7 +970,7 @@
       "host": "cloud-xeon-avx512",
       "cost": "not captured",
       "idea": "4. Batches of small sorts across SIMD lanes",
-      "result": "1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 1.29-1.49x on key-value rows, 30/42 registered cells pass",
+      "result": "1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 1.29-1.49x on key-value rows, 1.36-1.94x in cache, 36/48 registered cells pass",
       "baseline": "Fastest verified per-row reference per cell, including x86-simd-sort public qsort, its internal fixed-size networks with and without tuned software prefetch, VQSort, a scalar cmov network and std::sort",
       "speedup": [
         1.08,

@@ -8,7 +8,7 @@ agent: claude
 host: cloud-xeon-avx512
 cost: not captured
 idea: 4. Batches of small sorts across SIMD lanes
-result: 1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 1.29-1.49x on key-value rows, 30/42 registered cells pass
+result: 1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 1.29-1.49x on key-value rows, 1.36-1.94x in cache, 36/48 registered cells pass
 baseline: Fastest verified per-row reference per cell, including x86-simd-sort public qsort, its internal fixed-size networks with and without tuned software prefetch, VQSort, a scalar cmov network and std::sort
 speedup: 1.08-2.38
 opens: [second-host reproduction of batched lane sort, row lengths near 64, float keys]
@@ -64,6 +64,16 @@ All numbers are medians of 7 measured calls after one warm-up, one thread on vCP
 
 4/8 pass, matching the development predictions recorded in the protocol. [Table](holdout_var_summary.csv) · [raw](holdout_var.raw.txt)
 
+## Cache-resident 32-bit rows (1 MiB, not flushed)
+
+| n | Best reference | Ref ms | Candidate ms | Speedup | Pass |
+|---:|---|---:|---:|---:|---|
+| 16 | xss-net (no prefetch) | 0.084 | 0.057 | 1.48 | 2/2 |
+| 32 | xss-net + T0 prefetch | 0.140 | 0.072–0.073 | **1.91–1.94** | 2/2 |
+| 64 | xss-net + T0 prefetch | 0.135 | 0.099 | 1.36 | 2/2 |
+
+6/6 pass. [Table](holdout_l2_summary.csv) · [raw](holdout_l2.raw.txt)
+
 ## Key-value rows (separate key and value arrays)
 
 | n | Keys | Best reference | Ref ms | Candidate ms | Speedup | Pass |
@@ -86,6 +96,8 @@ All numbers are medians of 7 measured calls after one warm-up, one thread on vCP
 
 - **Four threads** (`THREADS=4`, rows split into contiguous slices, threads on vCPUs 0–3): `n = 32` 4.95–5.64 ms for the candidate against 8.63 ms for the best reference (≈1.5–1.7×), `n = 16` 1.27–1.37×, `n = 64` 1.15–1.27×. The vCPU topology (SMT or not) is not exposed by the VM.
 - **NumPy 2.5.3** (dispatching `AVX512_SPR`) `b.sort(axis=-1)` on warm data took 24.1 ms for 128 MiB of 32-key uint32 rows and 22.6 ms for 16-key uint64 rows (different harness, no flush, context only).
+
+- **Inside a large-array sort (dev, not registered).** As the base case of a naive two-level MSD radix sort of 32M uniform keys, the lane sort saved 12 ms (266 → 254 ms), but both lost to plain x86-simd-sort (144 ms) because the scatter passes dominate. A gain there would come from radix engineering, not from this mechanism. [Protocol addendum 4](protocol.md)
 
 ## Novelty and limits
 

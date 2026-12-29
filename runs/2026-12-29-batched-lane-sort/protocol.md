@@ -51,3 +51,11 @@ author: agent:claude-opus-5-5
 **References.** Per row: x86-simd-sort public `keyvalue_qsort`; its internal `kvsort_n_vec` sized for `n` without and with prefetch; packing into a 64-bit scratch row and x86-simd-sort's 64-bit network, then unpacking (with prefetch). Prefetch variants {T0 2 KiB, T0 8 KiB, T1 8 KiB, T1 32 KiB}. Same gate.
 
 **Dev expectation (seed 271).** `n = 16` ≈ 1.49×, `n = 32` ≈ 1.32×.
+
+## Addendum 4: cache-resident rows (registered before measuring holdout seeds)
+
+Same fixed-length 32-bit task with a 1 MiB matrix that is *not* flushed: after the copy each trial touches one word per 64 bytes, so the data sits in L2 (the regime of a small `np.sort(axis=-1)` call or a sort inside a pipeline stage). `n ∈ {16, 32, 64}`, seeds 104729 and 130363, 7 rounds, same reference set and prefetch configurations, same gate. Dev (seed 271) in-cache ratios against the best x86-simd-sort network: 1.47× (16), 2.0× (32), 1.39× (64).
+
+## Diagnostic (not registered): lane base case inside MSD radix
+
+Dev seed 271, 32M uniform uint32 from DRAM, scratch buffer allocated inside the timer: x86-simd-sort 144 ms, VQSort 151 ms, naive LSD radix 269–301 ms, two-level MSD (11 + 10 bits, naive scatter) with per-bucket x86-simd-sort networks 266 ms, the same MSD with the lane base case 254 ms. The scatter passes dominate; not pursued.
