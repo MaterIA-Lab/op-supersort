@@ -31,3 +31,13 @@ author: agent:claude-opus-5-5
 **References.** Per row: x86-simd-sort `qsort`; Highway VQSort; x86-simd-sort internal zmm network (`xss-net`, rows ≤ 64, `qsort` above); same with software prefetch (`xss-net-pf`); same but x86-simd-sort's AVX2 8-lane network for rows ≤ 8 (`xss-net8-pf`); insertion sort for rows ≤ 8 then `xss-net`; `std::sort`. Prefetch variants in {T0 2 KiB, T0 8 KiB, T1 8 KiB, T1 32 KiB}. Best reference = minimum median in the cell. Gate as above (≤ 0.77×).
 
 **Expectation recorded before holdout (dev seed 271).** `u64` ≈ 1.13× (expected to fail), `geo16` ≈ 1.26×, `r16` ≈ 1.61×, `deg` ≈ 1.44×.
+
+## Addendum 2: 64-bit rows (registered before measuring holdout seeds)
+
+**Task.** Fixed-length rows of `n ∈ {8, 16, 32}` `uint64_t` keys, 128 MiB, sorted in place. Each key packs a uniform 32-bit value in the high half and the column index (row-local id) in the low half, the usual encoding for sorting `(distance, id)` lists such as k-NN results. Same flush, timing, verification, rounds and CPU. Seeds 104729 and 130363.
+
+**Candidate (fixed).** `lane-ipf` for 64-bit lanes: 8 rows per group, 8×8 transposes (24 shuffles), Batcher network with `vpminuq/vpmaxuq`, prefetch of the next group interleaved in the network (T0 from the `PF_HINT=0, PF_BYTES=2048` invocation; the candidate ignores `PF_BYTES`).
+
+**References.** Per row: x86-simd-sort `qsort`; VQSort; x86-simd-sort internal network sized for `n` without (`xss-net`) and with prefetch (`xss-net-pf`); for `n = 8` also a scalar branchless Batcher network (compiled to `cmov`) without and with prefetch. Prefetch variants in {T0 2 KiB, T0 8 KiB, T1 8 KiB, T1 32 KiB}. Same gate.
+
+**Dev expectation (seed 271).** `n = 8` ≈ 2.5×, `n = 16` ≈ 2.1×, `n = 32` ≈ 1.59×.
