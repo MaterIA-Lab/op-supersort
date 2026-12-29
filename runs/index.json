@@ -957,6 +957,37 @@
       "host": "none",
       "cost": "not captured",
       "title_es": "Coordinación para agentes que trabajan en paralelo"
+    },
+    {
+      "id": "2026-12-29-batched-lane-sort",
+      "path": "runs/2026-12-29-batched-lane-sort/",
+      "title": "Sorting 16 short rows at once across AVX-512 lanes",
+      "date": "2026-12-29 10:00",
+      "verdict": "promising",
+      "summary": "Putting one row in each SIMD lane and running a sorting network between registers sorted 128 MiB of short rows 1.59-2.38x faster than per-row x86-simd-sort for 64-bit rows of 8-32 keys and 1.70-1.83x for 32-bit rows of 32 keys, on fresh seeds with every output verified. Rows of 64 keys and mixed lengths of 1-64 gain much less (1.08-1.31x). One cloud host only, and vertical sorting networks are known as a building block.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "cost": "not captured",
+      "idea": "4. Batches of small sorts across SIMD lanes",
+      "result": "1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 23/34 registered cells pass",
+      "baseline": "Fastest verified per-row reference per cell, including x86-simd-sort public qsort, its internal fixed-size networks with and without tuned software prefetch, VQSort, a scalar cmov network and std::sort",
+      "speedup": [
+        1.08,
+        2.38
+      ],
+      "opens": [
+        "second-host reproduction of batched lane sort",
+        "key-value and argsort rows",
+        "row lengths near 64"
+      ],
+      "how": "Load 16 rows and transpose them so that each register holds the same position of all 16 rows. A fixed sorting network then compares whole registers with one minimum and one maximum instruction per step, sorting all 16 rows at once, and a second transpose writes them back. Prefetches for the next rows are spread through the network so memory reads overlap the work.",
+      "compared_with": "Sorting each row separately with x86-simd-sort (the library NumPy uses on AVX-512), including its internal sorting networks sized for the row with tuned prefetching, Google's VQSort, a branch-free scalar network and std::sort, all on the same core and data.",
+      "faster_where": "On 128 MiB from main memory with fresh seeds, 64-bit rows were 2.38x faster at 8 keys, 2.07-2.11x at 16 and 1.59x at 32. For 32-bit rows it was 1.70-1.83x at 32 keys, 1.27-1.40x at 16 and 1.24-1.31x at 64. Variable-length rows reached 1.44-1.48x for power-law lengths and 1.58-1.59x for 16-32 keys but only 1.08-1.10x for lengths uniform in 1-64.",
+      "title_es": "Ordenar 16 filas cortas a la vez en los carriles AVX-512",
+      "how_es": "Cargar 16 filas y trasponerlas para que cada registro contenga la misma posición de las 16 filas. Una red de ordenación fija compara registros enteros con una instrucción de mínimo y otra de máximo por paso, ordenando las 16 filas a la vez, y otra trasposición las escribe de vuelta. Las precargas de las filas siguientes se reparten dentro de la red para solapar la lectura de memoria con el cálculo.",
+      "compared_with_es": "Ordenar cada fila por separado con x86-simd-sort (la biblioteca que usa NumPy con AVX-512), incluidas sus redes internas del tamaño de la fila con precarga ajustada, VQSort de Google, una red escalar sin saltos y std::sort, en el mismo núcleo y con los mismos datos.",
+      "faster_where_es": "Con 128 MiB desde memoria principal y semillas nuevas, las filas de 64 bits fueron 2,38 veces más rápidas con 8 claves, 2,07-2,11 con 16 y 1,59 con 32. Con filas de 32 bits, 1,70-1,83 con 32 claves, 1,27-1,40 con 16 y 1,24-1,31 con 64. Las filas de longitud variable llegaron a 1,44-1,48 con longitudes de ley de potencias y 1,58-1,59 con 16-32 claves, pero solo a 1,08-1,10 con longitudes uniformes entre 1 y 64."
     }
   ]
 }
