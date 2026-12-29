@@ -41,3 +41,13 @@ author: agent:claude-opus-5-5
 **References.** Per row: x86-simd-sort `qsort`; VQSort; x86-simd-sort internal network sized for `n` without (`xss-net`) and with prefetch (`xss-net-pf`); for `n = 8` also a scalar branchless Batcher network (compiled to `cmov`) without and with prefetch. Prefetch variants in {T0 2 KiB, T0 8 KiB, T1 8 KiB, T1 32 KiB}. Same gate.
 
 **Dev expectation (seed 271).** `n = 8` ≈ 2.5×, `n = 16` ≈ 2.1×, `n = 32` ≈ 1.59×.
+
+## Addendum 3: key-value rows (registered before measuring holdout seeds)
+
+**Task.** Two contiguous row-major arrays, `uint32_t` keys and `uint32_t` values, `n ∈ {16, 32}` per row, 128 MiB in total (64 MiB each). Sort each row by key, moving values with their keys, in place. Ties may be in any order (the x86-simd-sort contract); verification checks the key array exactly and the multiset of (key, value) pairs of every row. Keys uniform 32-bit and 8-bit (ties) controls; values uniform 32-bit. Seeds 104729 and 130363. Same flush (both arrays), timing, rounds and CPU.
+
+**Candidate (fixed).** `lane-kv`: per 8 rows, pack (key, value) into 64-bit lanes with `unpacklo/hi_epi32` while loading, 8×8 transposes, 64-bit vertical Batcher network with interleaved prefetch of the next group's key and value lines, transposes back, and split with two `permutex2var` per 16 keys. Taken from the `PF_HINT=0, PF_BYTES=2048` invocation.
+
+**References.** Per row: x86-simd-sort public `keyvalue_qsort`; its internal `kvsort_n_vec` sized for `n` without and with prefetch; packing into a 64-bit scratch row and x86-simd-sort's 64-bit network, then unpacking (with prefetch). Prefetch variants {T0 2 KiB, T0 8 KiB, T1 8 KiB, T1 32 KiB}. Same gate.
+
+**Dev expectation (seed 271).** `n = 16` ≈ 1.49×, `n = 32` ≈ 1.32×.
