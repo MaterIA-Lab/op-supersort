@@ -54,4 +54,29 @@ for n in (16, 32, 64):
         items.append(f"  PF({nxt})"); nxt += 1
     out.append(" \\\n".join(items))
     out.append("")
+# Truncated networks: rows of length <= k padded with +inf on wires >= k.
+# A comparator touching a padded wire never exchanges anything, so dropping
+# every comparator with j >= k leaves a valid k-input network.
+def check_trunc(net, k):
+    for _ in range(20000):
+        a = [random.randrange(4) for _ in range(k)]
+        for i, j in net:
+            if a[i] > a[j]: a[i], a[j] = a[j], a[i]
+        assert a == sorted(a)
+for k in (8, 16, 24, 32, 40, 48, 56, 64):
+    base = 16 if k <= 16 else 32 if k <= 32 else 64
+    net = [(i, j) for i, j in batcher(base) if j < k]
+    check_trunc(net, k)
+    slots = 16 * ((k + 15) // 16)
+    out.append(f"// truncated k={k} from Batcher {base}: {len(net)} comparators, {slots} prefetch slots")
+    out.append(f"#define NETT_{k}_PF(CE, PF) \\")
+    items = []; nxt = 0
+    for t, (i, j) in enumerate(net):
+        items.append(f"  CE({i},{j})")
+        while nxt < slots and nxt * len(net) <= t * slots:
+            items.append(f"  PF({nxt})"); nxt += 1
+    while nxt < slots:
+        items.append(f"  PF({nxt})"); nxt += 1
+    out.append(" \\\n".join(items)); out.append("")
+    print("trunc", k, len(net), file=sys.stderr)
 open("networks.h", "w").write("\n".join(out) + "\n")

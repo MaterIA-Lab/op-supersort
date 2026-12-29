@@ -19,3 +19,15 @@ author: agent:claude-opus-5-5
 **Gate.** Relevant if candidate median ≤ 0.77 × best reference median in a cell. Report all cells, both seeds.
 
 **Host.** `cloud-xeon-avx512`: 4 vCPU KVM guest, Intel Xeon (family 6 model 167 as reported), AVX-512 incl. VBMI2/BITALG, 15 GiB RAM, Ubuntu 24.04. Noisy shared cloud host; no SMT siblings exposed.
+
+## Addendum 1: variable-length rows (registered before measuring holdout seeds)
+
+**Task.** CSR layout: one contiguous `uint32_t` value array (128 MiB budget, last row that does not fit is dropped) and `uint64_t` row offsets. Sort every row ascending in place. Same flush, timing, verification, rounds and CPU as above. Offsets are read-only inputs and stay cached; values start flushed.
+
+**Row-length distributions** (lengths from the same SplitMix64 stream as the keys): `u64` uniform 1–64; `geo16` geometric with mean 16, capped at 256; `r16` uniform 16–32; `deg` Pareto α = 1.5 with minimum 4, capped at 4096 (power-law adjacency-list shape). Holdout seeds 104729 and 130363. Dev seed 271 results are not evidence.
+
+**Candidate (fixed).** `lane-stream8`: rows visited in address order; each row of 2–64 keys goes to one of eight width classes (8, 16, …, 64); when a class has 16 rows, they are loaded with masked loads (pad `UINT32_MAX`), transposed, sorted with a Batcher network truncated to the class width (comparators touching only pad wires dropped), transposed back and stored with masked stores. Prefetches of the next 16 rows by address (PREFETCHT0, `PF_ROWS=16`) and of the rows interleaved in the network. Rows longer than 64 and class leftovers use the x86-simd-sort network reference. Taken from the `PF_HINT=0` invocation.
+
+**References.** Per row: x86-simd-sort `qsort`; Highway VQSort; x86-simd-sort internal zmm network (`xss-net`, rows ≤ 64, `qsort` above); same with software prefetch (`xss-net-pf`); same but x86-simd-sort's AVX2 8-lane network for rows ≤ 8 (`xss-net8-pf`); insertion sort for rows ≤ 8 then `xss-net`; `std::sort`. Prefetch variants in {T0 2 KiB, T0 8 KiB, T1 8 KiB, T1 32 KiB}. Best reference = minimum median in the cell. Gate as above (≤ 0.77×).
+
+**Expectation recorded before holdout (dev seed 271).** `u64` ≈ 1.13× (expected to fail), `geo16` ≈ 1.26×, `r16` ≈ 1.61×, `deg` ≈ 1.44×.

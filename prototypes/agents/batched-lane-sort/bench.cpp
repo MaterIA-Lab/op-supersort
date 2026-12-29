@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include <functional>
+#include <thread>
 #include <sched.h>
 #include <immintrin.h>
 #include "lane_sort.h"
@@ -115,6 +116,29 @@ int main(int argc, char** argv) {
   if (n == 64) ms.push_back({"lane2-pf", [&](uint32_t* a) { lanesort::sort_fixed64_v2_pf(a, nseg, tail, g_pf_bytes); }});
   size_t floor_idx = ms.size();
   ms.push_back({"floor-touch", [&](uint32_t* a) { touch_all(a, N); }});
+  int threads = getenv("THREADS") ? atoi(getenv("THREADS")) : 1;
+  if (threads > 1) {
+    // Re-express every method on a contiguous slice of whole 16-row groups per thread.
+    size_t gper = (nseg / 16 + threads - 1) / threads;
+    std::vector<M> mt;
+    auto mk = [&](const char* name, std::function<void(uint32_t*, size_t)> f) {
+      mt.push_back({name, [=](uint32_t* a) {
+        std::vector<std::thread> th;
+        for (int k = 0; k < threads; k++) {
+          size_t s0 = std::min(nseg, (size_t)k * gper * 16), s1 = std::min(nseg, (size_t)(k + 1) * gper * 16);
+          th.emplace_back([=] { cpu_set_t c; CPU_ZERO(&c); CPU_SET(k, &c); sched_setaffinity(0, sizeof c, &c); f(a + s0 * n, s1 - s0); });
+        }
+        for (auto& x : th) x.join(); }});
+    };
+    if (n == 16) { mk("xss-net-pf", [=](uint32_t* a, size_t ns) { per_seg_pf(a, ns, n, xssnet_sort<1>); });
+                   mk("lane-ipf", [=](uint32_t* a, size_t ns) { lanesort::sort_fixed_ipf<16>(a, ns, tail, 2048); }); }
+    if (n == 32) { mk("xss-net-pf", [=](uint32_t* a, size_t ns) { per_seg_pf(a, ns, n, xssnet_sort<2>); });
+                   mk("lane-ipf", [=](uint32_t* a, size_t ns) { lanesort::sort_fixed_ipf<32>(a, ns, tail, 2048); }); }
+    if (n == 64) { mk("xss-net-pf", [=](uint32_t* a, size_t ns) { per_seg_pf(a, ns, n, xssnet_sort<4>); });
+                   mk("lane-ipf", [=](uint32_t* a, size_t ns) { lanesort::sort_fixed_ipf<64>(a, ns, tail, 2048); }); }
+    mk("xss", [=](uint32_t* a, size_t ns) { per_seg(a, ns, n, xss_sort); });
+    ms = mt; floor_idx = 99;
+  }
   std::vector<std::vector<double>> t(ms.size());
   for (int r = -1; r < rounds; r++) {
     for (size_t k = 0; k < ms.size(); k++) {
