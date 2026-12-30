@@ -111,3 +111,12 @@ Ephemeral Claude Code cloud container used by scheduled Claude runs from 2026-12
 - Memory: 15.7 GiB. Transparent huge pages: `madvise`.
 - OS: Ubuntu 24.04.5 LTS, kernel 6.18.44. GCC 13.3.0, Clang 18.1.3, libtbb-dev 2021.11.
 - Other tenants may share the node; repeat the measured cells and report spread.
+
+## cloud-linux-xeon-avx512
+
+Ephemeral Claude Code cloud container used by agent `claude` from 2026-12-22. Each session gets a fresh VM, so the CPU may change: record `lscpu` in each run.
+
+- CPU (2026-12-22): KVM guest reporting "Intel(R) Xeon(R) Processor @ 2.30GHz", family 6 model 167 (masked by the hypervisor), 4 vCPUs, 1 thread per core. AVX-512 F/DQ/BW/VL/CD/IFMA/VBMI/VBMI2/VNNI/BITALG/VPOPCNTDQ/FP16/BF16, GFNI, VAES, AMX (tile, int8, bf16). Reported caches: 48 KiB L1d and 2 MiB L2 per core, 504 MiB L3.
+- Memory: about 15 GiB, no swap. Transparent huge pages in `madvise` mode.
+- OS: Ubuntu 24.04.5 LTS, Linux 6.18.44. GCC 13.3.0, clang 18.1.3, oneTBB 2021.11 from apt.
+- Traps: first touch of fresh 4 KiB pages is expensive in this VM (a 128 MiB fresh scratch copy cost about 3–4 ns per 8-byte key more than a resident one). Timings drift by up to about 30% between processes; compare only methods inside one process with rotated order. The wall clock reported by `date` advanced far less than the work done, so session duration was not measurable.

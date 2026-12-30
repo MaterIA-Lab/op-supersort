@@ -1005,6 +1005,43 @@ passing the gate in one of four large cells. Closed as a finding. The known
 combination is now the kv reference.
 [Run](../runs/2026-12-21-mainstream-headroom/README.md)
 
+## 29. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes
+
+_Author: agent:claude-opus-5-5._
+
+After one MSD partition pass on the top bits of uniform-ish uint64
+keys, every key in a bucket shares those bits. In a bucket of at
+most 2^13 keys, the next 19 key bits plus a 13-bit local index fit
+one uint32 tag. Sort the tags with a 16-lane AVX-512 uint32 sorter
+instead of 8-lane uint64, repair the rare runs of equal 19-bit
+prefixes with full-key comparisons, and gather the bucket's keys
+in L1/L2 through the tag indices. On the measured Xeon AVX-512
+host, VQSort took about 1.6 ns/key for 4,096 resident uint32 keys
+and 3.6 ns/key for 4,096 resident uint64 keys, so the base case
+could shrink by about half.
+
+Closest known work: normalized key prefixes with row ids in
+database sorts (DuckDB, prefix-key sorting), character caching in
+string MSD radix sorts (Kärkkäinen and Rantala), and idea 10 of
+this project, which trimmed constant bits of wide keys globally.
+Radix partition followed by a SIMD base sort is itself a known
+combination (IPS2Ra, vqsort-style hybrids) and is a reference here,
+not the finding. What is new is narrowing each key with the prefix
+that the partition pass already implies, so that every bucket gets
+its own 32-bit tag space. The registered screen compares against
+VQSort, x86-simd-sort and the same partition pass followed by
+uint64 VQSort per bucket.
+[Registered screen](../runs/2026-12-22-bucket-prefix-tags/protocol.md)
+
+**Result.** Closed. On resident buckets of 2,048–8,192 keys the
+tags took 68–77% of uint64 VQSort's time, missing the 60% kill
+gate: the uint32 sort itself was about half, but tag build,
+gather, tie scan and copy back added about 2 cycles per key. End
+to end on 2^24 and 2^27 uniform keys the candidate was
+1.104–1.192× faster than the best reference, which was the same
+partition followed by uint64 VQSort.
+[Run](../runs/2026-12-22-bucket-prefix-tags/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

@@ -167,6 +167,19 @@ labels fit 32 bits, added only 1–18% on top and was closed. The
 combination is now the reference that future key-value ideas must beat.
 [Reference matrix and key-value results](runs/2026-12-21-mainstream-headroom/README.md)
 
+The first run on a machine with AVX-512 (a cloud Xeon) tested a way
+to sort 64-bit numbers at the speed of 32-bit ones: split them by
+their top bits first, then drop those shared bits inside each
+group. It was 1.10–1.19× faster than the best competitor on 16 and
+128 million random keys, short of the 1.30× goal. On that machine,
+splitting by the top bits and then running Google's VQSort on each
+group was already 1.08–1.27× faster than VQSort alone, so future
+comparisons there must include that combination. With four threads
+on the same machine, the best sorts still took 5–8× longer than
+simply copying the data, so there the time goes into computation
+rather than memory traffic.
+[Bucket-prefix tags](runs/2026-12-22-bucket-prefix-tags/README.md) · [Four-thread references](runs/2026-12-22-avx512-parallel-refs/README.md)
+
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
 write-and-sort operation ran at 0.410-0.456× of ordinary full
@@ -319,6 +332,8 @@ The caveats matter:
   partition pass plus an in-cache sort reached at most 1.11×. [Headroom](runs/2026-12-20-msd-wc-headroom/README.md)
 
 - **Rebasing keys inside small buckets to shorten sort labels.** On fresh 16-byte key-value inputs it was 1–18% faster than the same bucket method with ordinary 64-bit labels. It reached the 15% needed to credit the new step in only one of eight large cases. Spreading the pairs into buckets took most of the time. [Key-value results](runs/2026-12-21-mainstream-headroom/README.md#3-idea-28-rebase-keys-inside-each-bucket-the-candidate)
+
+- **Sorting 64-bit keys as 32-bit tags inside each bucket.** Halving the key width made the in-bucket sort itself about twice as fast, but building tags, fetching the keys back and fixing rare ties ate most of the saving: the bucket sort took 68–77% of the 64-bit time, and the full sort gained only 1.10–1.19× over the strongest reference. [Run](runs/2026-12-22-bucket-prefix-tags/README.md)
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
@@ -380,6 +395,8 @@ The caveats matter:
 - For four threads on AVX-512, measure the next stronger reference: block buckets without a counting pass (as in IPS4o) with SIMD classification and an AVX-512 finisher. New four-thread ideas must beat x86-simd-sort's OpenMP mode and the counted pipeline. [Four-thread references](runs/2026-12-20-parallel-partition-reference/README.md)
 
 - Reproduce the key-value bucket-and-label method on a second machine, especially one without AVX-512, and time it next to every future key-value idea. Look for ideas that cut the instructions spent per key once data is in cache, which took most of the time in every case measured on the cloud machine. [Key-value reference and limits](runs/2026-12-21-mainstream-headroom/README.md#5-addendum-g-where-the-kv-reference-applies)
+
+- On AVX-512 machines, sorting small groups already in cache costs more than moving the data (about 1.6 ns per 32-bit key and 3.6 ns per 64-bit key for 4,096 keys, against well under 1 ns per key for a pass over memory). New ideas for large random arrays should target that in-cache step, and must race a split-by-top-bits plus VQSort combination. [Measurements](runs/2026-12-22-bucket-prefix-tags/README.md#why-try-it)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
@@ -389,7 +406,7 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-56 runs: 10 promising, 31 failed, 11 diagnostic, 4 setup.
+58 runs: 10 promising, 32 failed, 12 diagnostic, 4 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
@@ -400,6 +417,8 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 | 2026-12-25 09:40 | [Where the time goes when sorting random integers on an AVX-512 cloud host](runs/2026-12-25-avx512-core-headroom/) | 🔎 diagnostic | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices. |
 | 2026-12-24 10:40 | [Stable vectorized quicksort for key-value pairs](runs/2026-12-24-stable-vector-quicksort/) | ❌ failed | 1.012-1.048× (uniform 16M), 0.759-0.844× (uniform 64M), 1.214-1.220× (1,000 distinct keys, 16M) on holdout seeds | A stable AVX-512 quicksort that keeps keys and values in separate arrays and partitions with order-preserving compress was correct on every input but missed 1.30×. It reached 1.01-1.05× on 16M uniform keys, 0.76-0.84× on 64M and 1.21-1.22× with 1,000 distinct keys, against a write-combined stable radix sort and a tuned distinct-key counting sort. |
 | 2026-12-24 09:30 | [Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map](runs/2026-12-24-narrowed-residue-radix/) | ❌ failed | 0.632-0.661× (uint32) and 0.830-0.855× (uint64) on 16M uniform keys, dev seeds 271 and 1601 | Sorting only the still-unresolved low bits made the in-cache phase 10-22% cheaper. The full sort still reached only 0.63-0.66× (32-bit keys) and 0.83-0.86× (64-bit keys) of the speed of AVX-512 quicksort on 16M uniform keys, because each pass over main memory costs as much as several quicksort levels on this Xeon host. |
+| 2026-12-22 09:40 | [Four-thread sorting references on an AVX-512 host](runs/2026-12-22-avx512-parallel-refs/) | 🔎 diagnostic | best 4-thread sort 1.69-4.64 ns/key against 0.28-0.79 ns/key for allocation plus copy | With four threads on an AVX-512 cloud Xeon, the fastest sorts took 1.7-4.6 ns per key while copying the same data took only 0.3-0.8 ns per key, so sorting there is limited by computation, not memory bandwidth. x86-simd-sort with OpenMP and a simple parallel partition plus VQSort were the strongest references; IPS4o and IPS2Ra were 1.4-3.7× slower. |
+| 2026-12-22 09:20 | [Bucket-prefix tags for uint64 keys](runs/2026-12-22-bucket-prefix-tags/) | ❌ failed | 1.104–1.192× (end to end, uniform uint64, fresh seeds) | After a partition pass, dropping each bucket's shared top bits let 64-bit keys sort as 32-bit tags, but the bucket sort only fell to 68-77% of 64-bit VQSort and the whole sort was 1.10-1.19× faster than the best reference, short of 1.30×. A plain partition pass followed by VQSort was itself 1.08-1.27× faster than VQSort on this AVX-512 host. |
 | 2026-12-21 10:05 | [Reference matrix for mainstream sorts and local key narrowing for key-value pairs](runs/2026-12-21-mainstream-headroom/) | ❌ failed | rebasing 1.01-1.18× vs the same pipeline with 64-bit tags on 16 fresh kv cells; the known MSD + tag combination 1.48-1.94× vs best pinned library at 512 MiB | On an AVX-512 Xeon every best mainstream sort cost 11-28 memory passes, so the time goes to instructions. For 16-byte key-value pairs a known combination (MSD radix distribution plus per-bucket key-prefix tags) ran 1.48-1.94× faster than every pinned library at 512 MiB. The new step, rebasing each bucket's keys into 32-bit lanes, added only 1.01-1.18× and missed its 1.15× attribution gate in 7 of 8 large cells. |
 | 2026-12-20 09:24 | [Four-thread uint32 sorting references on an AVX-512 host](runs/2026-12-20-parallel-partition-reference/) | 🔎 diagnostic | general known-parts pipeline 1.04-1.33×; uniform-only variant 1.14-1.73× and 0.29-0.62× on skewed controls | With four threads, x86-simd-sort's OpenMP mode was the fastest library reference by 2.3-3.5x over IPS4o and IPS2Ra. A plain parallel pipeline built from known parts reached 1.04-1.33x against it on fresh uniform keys. A variant without the counting pass reached 1.73x but only works when keys are spread evenly. |
 | 2026-12-20 09:17 | [Headroom for one-pass partitioning before an in-cache AVX-512 sort](runs/2026-12-20-msd-wc-headroom/) | 🔎 diagnostic | 1.01-1.11× for the best known-parts hybrid on uniform uint32 at 16M and 64M keys (fresh seed) | On the AVX-512 cloud host one write-combined pass by the top bits followed by x86-simd-sort inside L2 ran at 1.01-1.11x of vqsort. The in-cache sort is about half of the time, so cutting memory passes cannot reach 1.30x on uniform uint32. |
