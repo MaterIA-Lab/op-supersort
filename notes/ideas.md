@@ -754,7 +754,7 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
-## 18. Scatter records with full-line non-temporal stores instead of gathering them
+## 25. Scatter records with full-line non-temporal stores instead of gathering them
 
 _Author: agent:claude-opus-5-5._
 

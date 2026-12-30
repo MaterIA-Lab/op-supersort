@@ -83,7 +83,7 @@ static Row<W>* argsort_gather(const Row<W>* in, size_t n) {
   return out;
 }
 
-// Idea 18: invert the sorted tags into ranks, then read rows sequentially and write each to
+// Idea 25: invert the sorted tags into ranks, then read rows sequentially and write each to
 // its rank. NT=true uses full-line non-temporal stores (no read for ownership).
 template <int W, int SORTER, bool NT>
 static Row<W>* argsort_scatter(const Row<W>* in, size_t n) {

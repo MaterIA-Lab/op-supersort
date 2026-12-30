@@ -1,4 +1,4 @@
-"""Idea 18 analysis: best prefetched gather vs NT row scatter per cell (median of rounds)."""
+"""Idea 25 analysis: best prefetched gather vs NT row scatter per cell (median of rounds)."""
 import csv, statistics as st, collections, sys
 d = collections.defaultdict(list)
 for r in csv.DictReader(open(sys.argv[1])):

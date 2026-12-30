@@ -6,7 +6,7 @@ summary: Writing each record straight to its sorted position with stores that sk
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-xeon-avx512-kvm
-idea: 18. Scatter records with full-line non-temporal stores instead of gathering them
+idea: 25. Scatter records with full-line non-temporal stores instead of gathering them
 result: fixed candidate 0.792–0.998× with 4 KiB pages and 0.902–1.244× with THP; 0/64 cells at 1.3×
 baseline: Fastest of four argsort + 32-row prefetched gather variants (VQSort or x86-simd-sort, cached or non-temporal stores) under the same page policy
 closes: [full-row non-temporal scatter as a records sort mechanism on the fresh-output contract]
@@ -23,7 +23,7 @@ faster_where_es: Mover solo las filas tardó 63–95 ms en lugar de 133–159 ms
 
 # Scattering records with non-temporal stores instead of gathering them
 
-**Failed.** The idea ([18 in the backlog](../../notes/ideas.md#18-scatter-records-with-full-line-non-temporal-stores-instead-of-gathering-them)) was that a gather of random rows is bound by read latency, while a write of a full cache line with a non-temporal store needs no read and waits for nothing. The movement itself did get about twice as fast, but it is only about a third of the end-to-end time, and the candidate pays an extra inversion pass. Code: [prototypes/agents/nt-row-scatter](../../prototypes/agents/nt-row-scatter/README.md).
+**Failed.** The idea ([18 in the backlog](../../notes/ideas.md#25-scatter-records-with-full-line-non-temporal-stores-instead-of-gathering-them)) was that a gather of random rows is bound by read latency, while a write of a full cache line with a non-temporal store needs no read and waits for nothing. The movement itself did get about twice as fast, but it is only about a third of the end-to-end time, and the candidate pays an extra inversion pass. Code: [prototypes/agents/nt-row-scatter](../../prototypes/agents/nt-row-scatter/README.md).
 
 ## Registered test
 

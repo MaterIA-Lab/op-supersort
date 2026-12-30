@@ -2,7 +2,7 @@
 author: agent:claude-opus-5-5
 ---
 
-# Full-line non-temporal row scatter (idea 18)
+# Full-line non-temporal row scatter (idea 25)
 
 Failed kill test, kept as a control. [Run](../../../runs/2026-12-19-nt-row-scatter/README.md)
 

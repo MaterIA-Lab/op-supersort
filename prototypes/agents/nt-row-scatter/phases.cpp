@@ -1,4 +1,4 @@
-// Phase timing for idea 18 on 128-byte rows (dev seed). HUGEOUT policy via env.
+// Phase timing for idea 25 on 128-byte rows (dev seed). HUGEOUT policy via env.
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
