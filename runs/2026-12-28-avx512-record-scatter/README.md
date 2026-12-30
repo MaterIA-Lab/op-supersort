@@ -6,7 +6,7 @@ summary: Writing each record straight to its sorted position with full-line stre
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-xeon-spr-4vcpu
-idea: 18. Scatter full records to their ranks with posted line stores
+idea: 39. Scatter full records to their ranks with posted line stores
 result: 0.803–0.989× (0/6 cells reached 1.3×)
 baseline: fastest of five prefetched gathers (cached or AVX-512 streaming stores, prefetch distance 16/32/64) per cell
 closes: [full-line streaming or MOVDIR64B scatter as a replacement for prefetched gather]
@@ -23,7 +23,7 @@ faster_where_es: Más lento en todos los casos. 0,98–0,99× con registros de 6
 
 # Full-line streaming scatter for record materialization
 
-Idea 18 in [notes/ideas.md](../../notes/ideas.md). First run on the AVX-512 host [`cloud-xeon-spr-4vcpu`](../../notes/hardware.md#cloud-xeon-spr-4vcpu).
+Idea 39 in [notes/ideas.md](../../notes/ideas.md). First run on the AVX-512 host [`cloud-xeon-spr-4vcpu`](../../notes/hardware.md#cloud-xeon-spr-4vcpu).
 
 ## Question
 

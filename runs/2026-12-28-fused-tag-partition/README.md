@@ -6,7 +6,7 @@ summary: Splitting the sort tags of 64- and 128-byte records into small buckets 
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-xeon-spr-4vcpu
-idea: 21. Partition record tags inside the bandwidth-bound key-extraction pass
+idea: 42. Partition record tags inside the bandwidth-bound key-extraction pass
 result: 0.89–1.04× on the dev pass (extract + full sort vs fused extract/partition + bucket sorts)
 baseline: tag extraction followed by one x86-simd-sort AVX-512 sort of all tags
 closes: [radix partition of tags fused into key extraction as a free step]
@@ -22,7 +22,7 @@ faster_where_es: Más o menos igual y lejos del objetivo. Con registros de 64 by
 
 # Tag partition fused into the key-extraction pass
 
-Idea 21 in [notes/ideas.md](../../notes/ideas.md). It follows the [record references](../2026-12-28-avx512-record-references/README.md) and [overlap test](../2026-12-28-sort-gather-overlap/README.md) on [`cloud-xeon-spr-4vcpu`](../../notes/hardware.md#cloud-xeon-spr-4vcpu).
+Idea 42 in [notes/ideas.md](../../notes/ideas.md). It follows the [record references](../2026-12-28-avx512-record-references/README.md) and [overlap test](../2026-12-28-sort-gather-overlap/README.md) on [`cloud-xeon-spr-4vcpu`](../../notes/hardware.md#cloud-xeon-spr-4vcpu).
 
 ## Kill test
 

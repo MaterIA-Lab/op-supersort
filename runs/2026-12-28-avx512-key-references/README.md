@@ -6,7 +6,7 @@ summary: On a cloud Xeon with AVX-512, the vectorized quicksorts x86-simd-sort a
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-xeon-spr-4vcpu
-idea: 20. Remove DRAM passes from the strongest AVX-512 key sort
+idea: 41. Remove DRAM passes from the strongest AVX-512 key sort
 result: x86-simd-sort or vqsort fastest in 7/8 cells; one-pass MSD + x86-simd-sort ties at 2^26 uint64
 baseline: none (reference-only pass)
 opens: [beyond-L3 uint64 regime, where pass count starts to matter on this host]
@@ -22,7 +22,7 @@ faster_where_es: Los dos quicksorts vectorizados quedaron a menos de un 8% entre
 
 # Key-only sorting references on an AVX-512 Xeon
 
-Reference-first pass for the important classes in [GOAL.md](../../GOAL.md) (random keys, large arrays) on [`cloud-xeon-spr-4vcpu`](../../notes/hardware.md#cloud-xeon-spr-4vcpu). The project had no AVX-512 key references: every earlier host was an AVX2 Ryzen or a GitHub runner. A candidate (idea 20) is only worth registering where a mechanism could remove a whole memory pass from the best reference.
+Reference-first pass for the important classes in [GOAL.md](../../GOAL.md) (random keys, large arrays) on [`cloud-xeon-spr-4vcpu`](../../notes/hardware.md#cloud-xeon-spr-4vcpu). The project had no AVX-512 key references: every earlier host was an AVX2 Ryzen or a GitHub runner. A candidate (idea 41) is only worth registering where a mechanism could remove a whole memory pass from the best reference.
 
 ## Protocol
 

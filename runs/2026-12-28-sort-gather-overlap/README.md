@@ -6,7 +6,7 @@ summary: Mixing sorting work into the loop that gathers records did not hide it 
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-xeon-spr-4vcpu
-idea: 19. Hide the in-cache tag sort inside the latency-bound gather
+idea: 40. Hide the in-cache tag sort inside the latency-bound gather
 result: 51–61% of compute hidden at 64 B (dev seed), negative at 128 B; bound about 1.19–1.22× with perfect hiding
 baseline: the same gather and compute loops run back to back
 closes: [fusing the in-cache tag sort into the record gather loop]
@@ -22,7 +22,7 @@ faster_where_es: Con registros de 64 bytes el bucle mixto tardó 30,1–33,3 ms 
 
 # Overlapping the in-cache tag sort with the record gather
 
-Idea 19 in [notes/ideas.md](../../notes/ideas.md), motivated by the phase split in the [record references run](../2026-12-28-avx512-record-references/README.md): tag sort and gather each take about half of the fastest record sort on this host.
+Idea 40 in [notes/ideas.md](../../notes/ideas.md), motivated by the phase split in the [record references run](../2026-12-28-avx512-record-references/README.md): tag sort and gather each take about half of the fastest record sort on this host.
 
 ## Kill test
 

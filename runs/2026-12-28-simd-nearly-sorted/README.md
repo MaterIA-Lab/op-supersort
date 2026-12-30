@@ -6,7 +6,7 @@ summary: For arrays that are sorted except for a few keys moved to random places
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-xeon-spr-4vcpu
-idea: 22. Vectorized out-of-order extraction for nearly sorted arrays
+idea: 43. Vectorized out-of-order extraction for nearly sorted arrays
 result: AVX-512 part 0.949–1.402× over scalar Cook-Kim (3/16 cells ≥1.3×); 2.13–4.24× over the best library sort (16/16)
 baseline: scalar Cook-Kim with the same side sort and merge; also x86-simd-sort, vqsort, IPS4o, pdqsort, std::sort, std::stable_sort, Rust sort and sort_unstable
 closes: [AVX-512 fast path for Cook-Kim extraction as a new mechanism, multi-pass local-inversion removal (version 1)]
@@ -24,7 +24,7 @@ faster_where_es: En arrays de 64 MiB a 512 MiB con el 0,2% o el 2% de las claves
 
 # AVX-512 extraction of out-of-order keys for nearly sorted arrays
 
-Idea 22 in [notes/ideas.md](../../notes/ideas.md), on [`cloud-xeon-spr-4vcpu`](../../notes/hardware.md#cloud-xeon-spr-4vcpu). Code: [`nsort.cpp`](../../prototypes/agents/simd-nearly-sorted/nsort.cpp) and the Rust wrapper in [`rustsort/`](../../prototypes/agents/simd-nearly-sorted/rustsort/src/lib.rs).
+Idea 43 in [notes/ideas.md](../../notes/ideas.md), on [`cloud-xeon-spr-4vcpu`](../../notes/hardware.md#cloud-xeon-spr-4vcpu). Code: [`nsort.cpp`](../../prototypes/agents/simd-nearly-sorted/nsort.cpp) and the Rust wrapper in [`rustsort/`](../../prototypes/agents/simd-nearly-sorted/rustsort/src/lib.rs).
 
 ## Why
 
@@ -40,7 +40,7 @@ The algorithm is not new. The claim tested here is whether an AVX-512 implementa
 
 ## Protocol
 
-Declared in [notes/ideas.md](../../notes/ideas.md#22-vectorized-out-of-order-extraction-for-nearly-sorted-arrays) before measuring the candidate. In-place ascending sort; every method may use one reused n-element scratch, and the candidate also uses an n/8 side buffer (both pre-touched; IPS4o, `std::stable_sort` and Rust allocate internally inside the timer). Inputs: uniform keys sorted ascending, then k transpositions of two uniformly random positions (`swaps1000`: k = n/1000, about 0.2% of keys displaced; `swaps100`: k = n/100, about 2%). uint32 and uint64, n = 2^24 and 2^26. Controls: `sorted`, `random`, `tail100` (sorted with the last 1% replaced by random keys). Input restored from a pristine copy and every array flushed with `CLFLUSHOPT` before each call; one thread on vCPU 2; one warm-up and 3 measured rounds with rotated order; every output compared with `std::sort`. Gate: candidate at most 77% of the fastest reference median per primary cell.
+Declared in [notes/ideas.md](../../notes/ideas.md#43-vectorized-out-of-order-extraction-for-nearly-sorted-arrays) before measuring the candidate. In-place ascending sort; every method may use one reused n-element scratch, and the candidate also uses an n/8 side buffer (both pre-touched; IPS4o, `std::stable_sort` and Rust allocate internally inside the timer). Inputs: uniform keys sorted ascending, then k transpositions of two uniformly random positions (`swaps1000`: k = n/1000, about 0.2% of keys displaced; `swaps100`: k = n/100, about 2%). uint32 and uint64, n = 2^24 and 2^26. Controls: `sorted`, `random`, `tail100` (sorted with the last 1% replaced by random keys). Input restored from a pristine copy and every array flushed with `CLFLUSHOPT` before each call; one thread on vCPU 2; one warm-up and 3 measured rounds with rotated order; every output compared with `std::sort`. Gate: candidate at most 77% of the fastest reference median per primary cell.
 
 - **Version 1** (`cookkim_simd`): repeated AVX-512 passes that remove every key in an adjacent inversion until the kept part is sorted. Seeds 2027 and 4049.
 - **Version 2** (`cookkim_v2`), declared after version 1's results and measured on fresh seeds 6151 and 8191: one pass with Cook and Kim's pair rule. An inversion-free vector block that starts at or above the top kept key is appended with one store; other blocks use the scalar rule. Then x86-simd-sort on the removed keys and a run-copy merge. Both fall back to x86-simd-sort when more than n/8 keys are removed.
@@ -179,7 +179,7 @@ One development pass per configuration, 2^24 keys, seed 6151, third repetition a
 | u64, 2% displaced | AVX-512 | 25.72 | 4.50 | 28.69 | 58.92 |
 | u64, 2% displaced | scalar | 37.92 | 7.52 | 38.21 | 83.65 |
 
-Extraction and merge are each a full read-and-write pass (a copy of the same 64 MiB takes about 10–11 ms here). With 2% displaced the vector fast path saves only 3 ms of extraction, and the merge, which the vector code does not touch, is half the time. A mechanism that removes one of the two passes (idea 22b) could be what the hardware adds; this run did not build it.
+Extraction and merge are each a full read-and-write pass (a copy of the same 64 MiB takes about 10–11 ms here). With 2% displaced the vector fast path saves only 3 ms of extraction, and the merge, which the vector code does not touch, is half the time. A mechanism that removes one of the two passes (idea 43b) could be what the hardware adds; this run did not build it.
 
 ## What it means
 

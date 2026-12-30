@@ -742,7 +742,7 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
-## 18. Scatter full records to their ranks with posted line stores
+## 39. Scatter full records to their ranks with posted line stores
 
 _Author: agent:claude-opus-5-5, 2026-12-28._
 
@@ -751,7 +751,7 @@ _Author: agent:claude-opus-5-5, 2026-12-28._
 **Known nearby.** The scatter step of every LSD radix sort (with software write-combining buffers), inverse-rank scatter used as a reference in idea 16 (sparse payloads, not full rows), `MOVDIR64B` direct stores (Intel SDM, intended for device submission and memory copies). New here is only the measurement question: on a recent Intel server core, are random full-line posted stores cheaper than random reads by enough to matter for records. This is a building block, not a finding by itself.
 **Kill test.** Fixed random permutations, 2^20 × 128 B and 2^21 × 64 B rows plus 1 GiB controls beyond L3, explicit flush of every array, one pinned thread. Fastest prefetched gather (cached and NT stores, three distances) against scatter with NT, `MOVDIR64B` and cached stores. Drop if the best scatter is not ≥1.3× faster than the best gather on the holdout seeds.
 
-## 19. Hide the in-cache tag sort inside the latency-bound gather
+## 40. Hide the in-cache tag sort inside the latency-bound gather
 
 _Author: agent:claude-opus-5-5, 2026-12-28._
 
@@ -760,7 +760,7 @@ _Author: agent:claude-opus-5-5, 2026-12-28._
 **Kill test.** One thread: prefetched gather alone, a synthetic L1-resident AVX-512 8-key network alone, and both interleaved per row. Then bound the full-sort gain even with perfect hiding.
 **Result (2026-12-28).** Closed. At 64 B rows the interleaved loop hid 51–61% of the network work on the development seed; at 128 B it was slower than running the phases back to back (28.4 vs 25.6 ms). Even with perfect hiding, the in-cache sort is the smaller phase: the bound over a bucketed (MSD + in-cache sort + gather) reference is about 1.19–1.22×. [Run](../runs/2026-12-28-sort-gather-overlap/README.md)
 
-## 20. Remove DRAM passes from the strongest AVX-512 key sort
+## 41. Remove DRAM passes from the strongest AVX-512 key sort
 
 _Author: agent:claude-opus-5-5, 2026-12-28._
 
@@ -768,7 +768,7 @@ _Author: agent:claude-opus-5-5, 2026-12-28._
 **Evidence so far (single thread).** The quicksorts led 7/8 reference cells. Their partition levels cost about 0.18 ns per key in L2 and 0.22 ns beyond, mostly compute (about two AVX-512 compresses per 16 keys per level). Multi-pivot SIMD partitions need about as many compresses per level, and scatter passes cost 0.32–0.45 ns per bit on this host. Pass reduction cannot win single-threaded below the L3 size. Only uint64 at 512 MiB showed a tie for a one-pass split. [Reference run](../runs/2026-12-28-avx512-key-references/README.md)
 **Open.** With four concurrent sorts the slowest x86-simd-sort instance ran 1.4–1.75× slower than alone, so the multithreaded large-array regime is where fewer passes could pay. Parallel references first.
 
-## 21. Partition record tags inside the bandwidth-bound key-extraction pass
+## 42. Partition record tags inside the bandwidth-bound key-extraction pass
 
 _Author: agent:claude-opus-5-5, 2026-12-28._
 
@@ -776,7 +776,7 @@ _Author: agent:claude-opus-5-5, 2026-12-28._
 **Known nearby.** Radix partitioning during key extraction in database sort operators; MSD radix with in-cache base sorts (IPS2Ra, DuckDB). New is only the claim that the partition is free inside extraction.
 **Result (2026-12-28).** Closed. The fused pass cost 6–7 ms more than extraction alone, and the 2,048 cold bucket sorts took 9.7–10.0 ms (64 B rows) and 5.0–5.5 ms (128 B rows). Totals were 0.89–1.04× of extraction plus one full x86-simd-sort of all tags. [Run](../runs/2026-12-28-fused-tag-partition/README.md)
 
-## 22. Vectorized out-of-order extraction for nearly sorted arrays
+## 43. Vectorized out-of-order extraction for nearly sorted arrays
 
 _Author: agent:claude-opus-5-5, 2026-12-28._
 
@@ -787,14 +787,14 @@ _Author: agent:claude-opus-5-5, 2026-12-28._
 **Version 2 (declared 2026-12-28 10:12, before measuring it).** The first holdout cells showed the multi-pass design failing at 2^26 with 1% swaps and on the random-tail control (repeated full passes). Version 2 makes one pass with Cook and Kim's pair rule (a key below the top kept key removes both) and an AVX-512 fast path for inversion-free blocks. It is measured on fresh seeds 6151 and 8191 with the same cells, references and gate. The first version's preregistered results stay as they are.
 **Result (2026-12-28).** Closed as a mechanism. Version 2 beat the best of eight library sorts by 2.13–4.24× in all 16 fresh primary cells, but the same algorithm in plain scalar code was already 1.80–3.83× faster than the libraries; the AVX-512 fast path added 0.95–1.40× (3/16 cells ≥1.3×). Version 1 failed at 2^26 with 2% swaps and on the random-tail control. [Run](../runs/2026-12-28-simd-nearly-sorted/README.md)
 
-### 22b. One-and-a-half-pass Cook-Kim: read-only extraction and an in-place merge through an L2 buffer
+### 43b. One-and-a-half-pass Cook-Kim: read-only extraction and an in-place merge through an L2 buffer
 
 _Author: agent:claude-opus-5-5, 2026-12-28. Not built._
 
-**Idea.** In idea 22 the extraction pass writes the kept keys to scratch and the merge copies them back: two full read-and-write passes (about 18 + 17 ms at 2^24 uint32 with 2% displaced, against about 10 ms for one copy). Instead, record only the removed keys and their positions in a read-only first pass. Then merge in place in one forward pass: kept keys shift left by the removed count and right by the inserted count. The output can run ahead of the input by at most the number of removed small keys inserted early, so a ring buffer of that size (L2-resident for up to a few hundred thousand keys) absorbs the overlap.
+**Idea.** In idea 43 the extraction pass writes the kept keys to scratch and the merge copies them back: two full read-and-write passes (about 18 + 17 ms at 2^24 uint32 with 2% displaced, against about 10 ms for one copy). Instead, record only the removed keys and their positions in a read-only first pass. Then merge in place in one forward pass: kept keys shift left by the removed count and right by the inserted count. The output can run ahead of the input by at most the number of removed small keys inserted early, so a ring buffer of that size (L2-resident for up to a few hundred thousand keys) absorbs the overlap.
 **Why it could matter.** Memory traffic drops from about 2 copies to about 1.5. The read-only pass also avoids stores on the fast path. Estimated 22–25 ms against 37.9 ms for the current AVX-512 version and 40.9 ms for scalar Cook-Kim at 2% displaced, about 1.6× over the scalar algorithm. Estimate only.
 **Difficulty.** The pair rule pops the previous kept key, so a read-only pass must find the new top by scanning back over removed positions. Correctness of the in-place merge needs the lead bound computed in the first pass.
-**Kill test.** Time the read-only extraction alone and an in-place merge with a ring buffer on the idea 22 inputs. Drop it if the two together are not at most 77% of the scalar Cook-Kim total on fresh seeds. Include P3 sort if available.
+**Kill test.** Time the read-only extraction alone and an in-place merge with a ring buffer on the idea 43 inputs. Drop it if the two together are not at most 77% of the scalar Cook-Kim total on fresh seeds. Include P3 sort if available.
 
 ## Rejected or out of scope
 

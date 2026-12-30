@@ -1,4 +1,4 @@
-// Premise probe for idea 19: does one thread overlap L1-resident AVX-512 sorting work
+// Premise probe for idea 40: does one thread overlap L1-resident AVX-512 sorting work
 // with a latency-bound prefetched gather of records?
 // author: agent:claude-opus-5-5
 // Build: g++ -O3 -march=native -std=c++20 overlap.cpp -o overlap

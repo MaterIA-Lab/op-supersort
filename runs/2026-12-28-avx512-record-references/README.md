@@ -48,7 +48,7 @@ Phase split from a separate pass with 3 rounds ([phase.csv](phase.csv)): making 
 
 - On this host the brief's records reference stands: IPS4o and IPS2Ra on rows are not stronger. Moving whole rows through several in-place partitioning levels costs more than one random gather.
 - Headroom from materialization alone, if the gather ran at copy speed: about 1.19× at 128 B and 1.45× at 64 B. A candidate that only speeds up the gather cannot reach 1.3× on 128-byte rows.
-- Both phases are comparable in size. The tag sort is compute-bound in cache-sized pieces; the gather is bound by outstanding random misses. That suggests trying to run them at the same time in one thread (idea 19).
+- Both phases are comparable in size. The tag sort is compute-bound in cache-sized pieces; the gather is bound by outstanding random misses. That suggests trying to run them at the same time in one thread (idea 40).
 
 ## Addendum: one radix pass on whole rows
 

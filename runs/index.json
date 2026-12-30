@@ -968,7 +968,7 @@
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
       "agent": "claude",
       "host": "cloud-xeon-spr-4vcpu",
-      "idea": "18. Scatter full records to their ranks with posted line stores",
+      "idea": "39. Scatter full records to their ranks with posted line stores",
       "result": "0.803–0.989× (0/6 cells reached 1.3×)",
       "baseline": "fastest of five prefetched gathers (cached or AVX-512 streaming stores, prefetch distance 16/32/64) per cell",
       "closes": [
@@ -1022,7 +1022,7 @@
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
       "agent": "claude",
       "host": "cloud-xeon-spr-4vcpu",
-      "idea": "19. Hide the in-cache tag sort inside the latency-bound gather",
+      "idea": "40. Hide the in-cache tag sort inside the latency-bound gather",
       "result": "51–61% of compute hidden at 64 B (dev seed), negative at 128 B; bound about 1.19–1.22× with perfect hiding",
       "baseline": "the same gather and compute loops run back to back",
       "closes": [
@@ -1036,6 +1036,117 @@
       "how_es": "Mientras el procesador espera registros que vienen de posiciones aleatorias de memoria, sus unidades de cálculo están ociosas. La idea era intercalar la ordenación del siguiente grupo de etiquetas con la copia de registros para aprovechar esa espera.",
       "compared_with_es": "Ejecutar el gather de registros y la misma cantidad de trabajo de red de ordenación en caché uno tras otro, en la misma máquina y el mismo hilo.",
       "faster_where_es": "Con registros de 64 bytes el bucle mixto tardó 30,1–33,3 ms frente a 35,3–45,3 ms de los bucles separados en la entrada de desarrollo, ocultando cerca de la mitad del trabajo. Con registros de 128 bytes fue más lento (28,4 ms frente a 25,6 ms). Como ordenar es el trabajo más pequeño, ni ocultándolo por completo se superaría 1,2×."
+    },
+    {
+      "id": "2026-12-28-avx512-key-references",
+      "path": "runs/2026-12-28-avx512-key-references/",
+      "title": "Key-only sorting references on an AVX-512 Xeon",
+      "date": "2026-12-28 09:38",
+      "verdict": "diagnostic",
+      "summary": "On a cloud Xeon with AVX-512, the vectorized quicksorts x86-simd-sort and vqsort were the fastest way to sort large arrays of random 32- and 64-bit numbers in seven of eight cells. Radix and sample sorts took 1.45–4.8× as long because every scattered store costs 3–4 ns per key on this machine. Only for 64-bit keys beyond the cache did a one-pass radix split followed by in-cache vectorized sorting catch up (1.00–1.19×).",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "41. Remove DRAM passes from the strongest AVX-512 key sort",
+      "result": "x86-simd-sort or vqsort fastest in 7/8 cells; one-pass MSD + x86-simd-sort ties at 2^26 uint64",
+      "baseline": "none (reference-only pass)",
+      "opens": [
+        "beyond-L3 uint64 regime",
+        "where pass count starts to matter on this host"
+      ],
+      "cost": "not captured",
+      "how": "Before designing a new sorter for plain arrays of random numbers, measure the strongest existing ones on a machine with AVX-512 - two vectorized quicksorts, two in-place sample/radix sorts, simple radix sorts and a known one-pass split followed by sorting each piece in cache - so that later candidates race against the right opponent.",
+      "compared_with": "x86-simd-sort, Highway vqsort, IPS4o, IPS2Ra, byte-wise and 11/16-bit LSD radix sorts with and without write-combining buffers, and an MSD split into 2,048 or 4,096 buckets followed by x86-simd-sort, plus a memcpy of the same bytes.",
+      "faster_where": "The two vectorized quicksorts were within about 8% of each other and fastest everywhere except 512 MiB of 64-bit keys, where the one-pass split tied them. Radix sorts took 1.7–5.2× as long, IPS2Ra 1.7–4.2× and IPS4o 2.0–4.8×. A scatter pass alone cost 2.9–4.3 ns per key at 64 to 4,096 buckets, against 0.66 ns per key for a copy.",
+      "title_es": "Referencias de ordenación de claves en un Xeon con AVX-512",
+      "how_es": "Antes de diseñar un ordenador nuevo para arrays de números aleatorios, medir los más fuertes que ya existen en una máquina con AVX-512 - dos quicksorts vectorizados, dos sample/radix sorts en sitio, radix sorts simples y un reparto conocido en una pasada seguido de ordenar cada trozo en caché - para que los candidatos futuros compitan con el rival correcto.",
+      "compared_with_es": "x86-simd-sort, vqsort de Highway, IPS4o, IPS2Ra, radix LSD por bytes y de 11/16 bits con y sin buffers de combinación de escrituras, y un reparto MSD en 2.048 o 4.096 cubetas seguido de x86-simd-sort, más un memcpy de los mismos bytes.",
+      "faster_where_es": "Los dos quicksorts vectorizados quedaron a menos de un 8% entre sí y fueron los más rápidos salvo con 512 MiB de claves de 64 bits, donde el reparto en una pasada empató. Los radix tardaron 1,7–5,2× más, IPS2Ra 1,7–4,2× e IPS4o 2,0–4,8×. Solo dispersar las claves costó 2,9–4,3 ns por clave con 64 a 4.096 cubetas, frente a 0,66 ns por clave de una copia."
+    },
+    {
+      "id": "2026-12-28-fused-tag-partition",
+      "path": "runs/2026-12-28-fused-tag-partition/",
+      "title": "Tag partition fused into the key-extraction pass",
+      "date": "2026-12-28 09:51",
+      "verdict": "failed",
+      "summary": "Splitting the sort tags of 64- and 128-byte records into small buckets while reading the keys did not come for free. The fused read cost 6–7 ms more than a plain read, and sorting the small buckets afterwards cost as much as the time saved, so the total ranged from 11% slower to 4% faster than reading the keys and sorting all tags at once, far from the 1.3× goal.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "42. Partition record tags inside the bandwidth-bound key-extraction pass",
+      "result": "0.89–1.04× on the dev pass (extract + full sort vs fused extract/partition + bucket sorts)",
+      "baseline": "tag extraction followed by one x86-simd-sort AVX-512 sort of all tags",
+      "closes": [
+        "radix partition of tags fused into key extraction as a free step"
+      ],
+      "cost": "not captured",
+      "how": "Sorting records starts by reading every record to collect small (key, position) tags. That read waits on memory, so the idea was to also split the tags into about 2,000 small groups by their top key bits during the same read, leaving only tiny groups to sort, which fit in the fastest cache.",
+      "compared_with": "Reading the keys into tags and then sorting all tags at once with x86-simd-sort on AVX-512, on the same machine and data, with caches flushed before each step.",
+      "faster_where": "Roughly even and far from the goal. With 64-byte records the fused way took 29.7–35.4 ms against 28.2–35.7 ms (0.95–1.04×, faster in two of three repetitions). With 128-byte records it took 19.8–22.9 ms against 19.4–20.7 ms (0.89–0.99×). The split added 6–7 ms to the read, and the small sorts, starting from memory, cost about three times their in-cache speed.",
+      "title_es": "Reparto de etiquetas fusionado con la lectura de claves",
+      "how_es": "Ordenar registros empieza leyendo cada registro para obtener pequeñas etiquetas (clave, posición). Esa lectura espera a la memoria, así que la idea era repartir además las etiquetas en unos 2.000 grupos pequeños por sus bits altos durante la misma lectura, dejando solo grupos diminutos que caben en la caché más rápida.",
+      "compared_with_es": "Leer las claves en etiquetas y luego ordenar todas a la vez con x86-simd-sort en AVX-512, en la misma máquina y con los mismos datos, vaciando las cachés antes de cada paso.",
+      "faster_where_es": "Más o menos igual y lejos del objetivo. Con registros de 64 bytes el método fusionado tardó 29,7–35,4 ms frente a 28,2–35,7 ms (0,95–1,04×, más rápido en dos de tres repeticiones). Con registros de 128 bytes tardó 19,8–22,9 ms frente a 19,4–20,7 ms (0,89–0,99×). El reparto añadió 6–7 ms a la lectura y las ordenaciones pequeñas, partiendo de memoria, costaron unas tres veces su velocidad en caché."
+    },
+    {
+      "id": "2026-12-28-rolling-consumer-xeon",
+      "path": "runs/2026-12-28-rolling-consumer-xeon/",
+      "title": "Rolling argsort consumer benchmark reproduced on an AVX-512 Xeon",
+      "date": "2026-12-28 09:55",
+      "verdict": "diagnostic",
+      "summary": "The earlier rolling argsort benchmark, re-run unchanged on an Intel Xeon cloud machine, gave 1.27–1.30× for sorting alone and 1.18–1.37× when scoring while writing, against the original references. As on the earlier Linux machines, the 1.3× goal was met on only one of the two inputs, unlike the Ryzen.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "15a. Compute rank displacement from the byte permutation during output",
+      "result": "sort 1.271–1.301×, scan 1.144–1.151×, fused 1.176–1.372× (1/2, 0/2, 1/2 primary passes)",
+      "baseline": "fastest original full-index reference per family (cached or streaming stores), as registered in 2026-11-29",
+      "cost": "not captured",
+      "speedup": [
+        1.144,
+        1.372
+      ],
+      "how": "Re-ran another agent's benchmark of a rolling sorter (it keeps 32 recent values ordered and outputs their order after each new value) on a third kind of processor, without changing its code, flags or inputs.",
+      "compared_with": "The same original references as the first run - incremental sorters that keep full 32-bit positions - selected per case from normal and cache-bypassing stores.",
+      "faster_where": "Faster than the original references in every primary case - 1.27–1.30× for sorting alone, 1.14–1.15× with a separate scan and 1.18–1.37× when scoring while writing - but the 1.3× goal held on only one of two inputs, as on earlier Linux machines. It was not compared with the later, stronger age-tag reference.",
+      "title_es": "Benchmark del argsort deslizante reproducido en un Xeon con AVX-512",
+      "how_es": "Se volvió a ejecutar el benchmark de otro agente para un ordenador deslizante (mantiene ordenados los 32 valores más recientes y da su orden tras cada valor nuevo) en un tercer tipo de procesador, sin cambiar código, opciones ni entradas.",
+      "compared_with_es": "Las mismas referencias originales del primer run - ordenadores incrementales con posiciones completas de 32 bits - elegidas por caso entre escrituras normales y que saltan la caché.",
+      "faster_where_es": "Más rápido que las referencias originales en todos los casos principales - 1,27–1,30× solo ordenando, 1,14–1,15× con un recorrido aparte y 1,18–1,37× puntuando al escribir - pero el objetivo de 1,3× solo se cumplió en una de dos entradas, como en las máquinas Linux anteriores. No se comparó con la referencia posterior, más fuerte, de etiquetas de edad."
+    },
+    {
+      "id": "2026-12-28-simd-nearly-sorted",
+      "path": "runs/2026-12-28-simd-nearly-sorted/",
+      "title": "AVX-512 extraction of out-of-order keys for nearly sorted arrays",
+      "date": "2026-12-28 11:12",
+      "verdict": "failed",
+      "summary": "For arrays that are sorted except for a few keys moved to random places, pulling out the misplaced keys, sorting them and merging them back was 2.1–4.2× faster than the best of eight library sorts, including the AVX-512 quicksorts. Almost all of that gain comes from a 1980 algorithm by Cook and Kim. Its plain scalar version was already 1.8–3.8× faster than the libraries, and the new AVX-512 part added only 0.95–1.40×, below the 1.3× goal in 13 of 16 cells.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "43. Vectorized out-of-order extraction for nearly sorted arrays",
+      "result": "AVX-512 part 0.949–1.402× over scalar Cook-Kim (3/16 cells ≥1.3×); 2.13–4.24× over the best library sort (16/16)",
+      "baseline": "scalar Cook-Kim with the same side sort and merge; also x86-simd-sort, vqsort, IPS4o, pdqsort, std::sort, std::stable_sort, Rust sort and sort_unstable",
+      "closes": [
+        "AVX-512 fast path for Cook-Kim extraction as a new mechanism",
+        "multi-pass local-inversion removal (version 1)"
+      ],
+      "opens": [
+        "library-quality Cook-Kim style sort for nearly sorted arrays as a practical deliverable",
+        "comparison with the authors' P3 sort"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        0.949,
+        1.402
+      ],
+      "how": "When an array is already sorted except for a few keys that were moved far away, it is wasteful to sort everything again. One pass moves aside every key that breaks the order (and the key it collides with), the small pile of moved keys is sorted, and the two sorted sequences are merged by copying long stretches. The new part was doing the pass with AVX-512 - checking 8 or 16 keys at a time and copying whole blocks when they are in order.",
+      "compared_with": "Eight library sorts (x86-simd-sort, vqsort, IPS4o, pdqsort, the C++ standard sorts and Rust's two sorts), and, to isolate the new part, the same algorithm written with ordinary scalar code.",
+      "faster_where": "On 64 MiB to 512 MiB arrays with 0.2% or 2% of keys displaced, the AVX-512 version was 2.1–4.2× faster than the best library sort in all 16 fresh cases, and 1.30–2.51× faster on arrays with a random 1% tail. But the plain scalar version of the same 1980 algorithm was already 1.8–3.8× faster than the libraries; the AVX-512 code added only 0.95–1.40× on top. On fully random input it cost 3–25% more than the best quicksort because it gives up after a partial pass.",
+      "title_es": "Extracción con AVX-512 de claves desordenadas en arrays casi ordenados",
+      "how_es": "Cuando un array ya está ordenado salvo unas pocas claves movidas lejos, ordenarlo todo de nuevo es un desperdicio. Una pasada aparta cada clave que rompe el orden (y la clave con la que choca), se ordena el pequeño montón apartado y se mezclan las dos secuencias copiando tramos largos. La parte nueva era hacer esa pasada con AVX-512 - comprobando 8 o 16 claves a la vez y copiando bloques completos cuando están en orden.",
+      "compared_with_es": "Ocho ordenadores de bibliotecas (x86-simd-sort, vqsort, IPS4o, pdqsort, los ordenadores estándar de C++ y los dos de Rust) y, para aislar la parte nueva, el mismo algoritmo escrito con código escalar normal.",
+      "faster_where_es": "En arrays de 64 MiB a 512 MiB con el 0,2% o el 2% de las claves desplazadas, la versión AVX-512 fue 2,1–4,2× más rápida que el mejor ordenador de biblioteca en los 16 casos nuevos, y 1,3–2,5× en arrays con un 1% final aleatorio. Pero la versión escalar del mismo algoritmo de 1980 ya era 1,8–3,8× más rápida que las bibliotecas; el código AVX-512 solo añadió 0,95–1,40×. Con entradas totalmente aleatorias costó un 3–25% más que el mejor quicksort porque abandona tras una pasada parcial."
     }
   ]
 }

@@ -1,5 +1,5 @@
 // author: agent:claude-opus-5-5. Build: g++ -O3 -march=native -std=c++20 -Ilab/ext/x86-simd-sort/src fusedtags.cpp -o fusedtags
-// Kill test idea 21: is a tag radix partition free inside the key-extraction pass of 64/128-byte rows?
+// Kill test idea 42: is a tag radix partition free inside the key-extraction pass of 64/128-byte rows?
 #include <immintrin.h>
 #include <sys/mman.h>
 #include <chrono>
