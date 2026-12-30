@@ -143,6 +143,18 @@ and was reported to the owner; it needs a second machine and real
 batches before it counts.
 [Mapped-fraction sweep](runs/2026-12-19-remap-huge-sweep/README.md)
 
+The first runs on a machine with AVX-512 (a 4-core Intel cloud VM)
+tested plain 32-bit keys. Counting each key with one bit in a table
+that fits in the L2 cache was correct but ran at 0.40–0.62× of the
+best AVX-512 sorters. One pass of splitting by the top bits followed
+by an in-cache AVX-512 sort reached only 1.01–1.11×, because sorting
+inside the cache already takes about half of the time. With four
+threads, Intel's x86-simd-sort was the fastest library, 2.3–3.5×
+ahead of IPS4o and IPS2Ra. A simple parallel design built from known
+parts reached 1.04–1.33× against it. That sets the bar for any new
+four-thread idea on this machine.
+[Bitmap test](runs/2026-12-20-bitmap-counting-sort/README.md) · [Single-thread headroom](runs/2026-12-20-msd-wc-headroom/README.md) · [Four-thread references](runs/2026-12-20-parallel-partition-reference/README.md)
+
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
 write-and-sort operation ran at 0.410-0.456× of ordinary full
@@ -286,6 +298,14 @@ The caveats matter:
 
 - **Writing records straight to their sorted positions with cache-bypassing stores.** Moving the rows got about twice as fast as reading them in sorted order, but working out every row's destination and providing fresh memory cost more than that saved. The best case was 1.24× and the median 1.05× with huge pages, and it lost everywhere with ordinary pages. [Scatter experiment](runs/2026-12-19-nt-row-scatter/README.md)
 
+- **Counting 32-bit keys with one bit per possible value.** Even with
+  the table sized to the L2 cache, reading it back costs the same at
+  any array size, and repeated values grow with the square of the size.
+  The best case was 0.62× of vqsort at 64M keys on the AVX-512 VM. [Bitmap test](runs/2026-12-20-bitmap-counting-sort/README.md)
+- **Saving passes over memory for random 32-bit keys on one core.** On
+  the AVX-512 VM the in-cache sort is about half of the time, so one
+  partition pass plus an in-cache sort reached at most 1.11×. [Headroom](runs/2026-12-20-msd-wc-headroom/README.md)
+
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
@@ -343,6 +363,9 @@ The caveats matter:
 
 - Reproduce the huge-page remap merge on a second host and look for a real producer whose sorted batches overlap mostly at their edges. [Huge-page remap](runs/2026-12-19-remap-huge-shmem/README.md)
 - On Linux hosts, use the same page policy (ordinary or huge pages) for the candidate and every reference, and report both when the output is freshly allocated. [Allocation effect](runs/2026-12-19-avx512-host-baseline/README.md#3-what-this-changes-for-later-runs)
+
+- For four threads on AVX-512, measure the next stronger reference: block buckets without a counting pass (as in IPS4o) with SIMD classification and an AVX-512 finisher. New four-thread ideas must beat x86-simd-sort's OpenMP mode and the counted pipeline. [Four-thread references](runs/2026-12-20-parallel-partition-reference/README.md)
+
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
@@ -352,7 +375,7 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-52 runs: 10 promising, 29 failed, 9 diagnostic, 4 setup.
+55 runs: 10 promising, 30 failed, 11 diagnostic, 4 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
@@ -363,6 +386,9 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 | 2026-12-25 09:40 | [Where the time goes when sorting random integers on an AVX-512 cloud host](runs/2026-12-25-avx512-core-headroom/) | 🔎 diagnostic | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices. |
 | 2026-12-24 10:40 | [Stable vectorized quicksort for key-value pairs](runs/2026-12-24-stable-vector-quicksort/) | ❌ failed | 1.012-1.048× (uniform 16M), 0.759-0.844× (uniform 64M), 1.214-1.220× (1,000 distinct keys, 16M) on holdout seeds | A stable AVX-512 quicksort that keeps keys and values in separate arrays and partitions with order-preserving compress was correct on every input but missed 1.30×. It reached 1.01-1.05× on 16M uniform keys, 0.76-0.84× on 64M and 1.21-1.22× with 1,000 distinct keys, against a write-combined stable radix sort and a tuned distinct-key counting sort. |
 | 2026-12-24 09:30 | [Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map](runs/2026-12-24-narrowed-residue-radix/) | ❌ failed | 0.632-0.661× (uint32) and 0.830-0.855× (uint64) on 16M uniform keys, dev seeds 271 and 1601 | Sorting only the still-unresolved low bits made the in-cache phase 10-22% cheaper. The full sort still reached only 0.63-0.66× (32-bit keys) and 0.83-0.86× (64-bit keys) of the speed of AVX-512 quicksort on 16M uniform keys, because each pass over main memory costs as much as several quicksort levels on this Xeon host. |
+| 2026-12-20 09:24 | [Four-thread uint32 sorting references on an AVX-512 host](runs/2026-12-20-parallel-partition-reference/) | 🔎 diagnostic | general known-parts pipeline 1.04-1.33×; uniform-only variant 1.14-1.73× and 0.29-0.62× on skewed controls | With four threads, x86-simd-sort's OpenMP mode was the fastest library reference by 2.3-3.5x over IPS4o and IPS2Ra. A plain parallel pipeline built from known parts reached 1.04-1.33x against it on fresh uniform keys. A variant without the counting pass reached 1.73x but only works when keys are spread evenly. |
+| 2026-12-20 09:17 | [Headroom for one-pass partitioning before an in-cache AVX-512 sort](runs/2026-12-20-msd-wc-headroom/) | 🔎 diagnostic | 1.01-1.11× for the best known-parts hybrid on uniform uint32 at 16M and 64M keys (fresh seed) | On the AVX-512 cloud host one write-combined pass by the top bits followed by x86-simd-sort inside L2 ran at 1.01-1.11x of vqsort. The in-cache sort is about half of the time, so cutting memory passes cannot reach 1.30x on uniform uint32. |
+| 2026-12-20 09:10 | [One-bit counting with a collision list for large uint32 arrays](runs/2026-12-20-bitmap-counting-sort/) | ❌ failed | 0.397-0.620× on uniform uint32 at 16M, 64M and 256M keys (development seeds) | Counting each key with one bit in an L2-sized table was correct but ran at 0.40-0.62x of the fastest AVX-512 sort on 16M-256M uniform uint32 keys. The work done inside the cache alone cost about two thirds of a complete vqsort. |
 | 2026-12-19 11:20 | [Scattering records with non-temporal stores instead of gathering them](runs/2026-12-19-nt-row-scatter/) | ❌ failed | fixed candidate 0.792–0.998× with 4 KiB pages and 0.902–1.244× with THP; 0/64 cells at 1.3× | Writing each record straight to its sorted position with stores that skip the cache moved the rows about twice as fast as the usual prefetched gather, but inverting the order and providing fresh memory cost more than that saved. End to end it reached a median 1.05× with huge pages and 0.93× with ordinary pages, and no cell reached 1.3×. |
 | 2026-12-19 10:35 | [How much of a merge must be mappable for huge-page remapping to win](runs/2026-12-19-remap-huge-sweep/) | 🟡 promising | 1.773–2.306× against the best existing-buffer merge (4 KiB or THP) at 93–98% mapped on fresh seeds 2718281 and 3141592, and 1.79–2.11× with streaming-store references on seeds 8191 and 131071; 4.12–5.36× against the best fresh output | Sweeping the width of the overlap between two sorted batches showed that mapping 2 MiB pages beats even merging into an already existing buffer once most of the output is mappable. With the second batch stored right after the first, it was 2.19–2.74× faster than the existing-buffer merge at 98% mapped and 1.77–2.10× at 93%, about even at 75% and slower at 50%. The result is synthetic, from one machine, and needs a non-default kernel setting. |
 | 2026-12-19 10:20 | [Page-remapped merge from huge-page shared memory](runs/2026-12-19-remap-huge-shmem/) | 🟡 promising | edge overlap 1.339–1.754× on fresh seeds and 1.383–2.468× on the registered seeds against the best fresh output including huge pages | Keeping the sorted input batches in shared memory backed by 2 MiB pages, and mapping those pages into the merged output, restored the page-remapping gain against the strongest fresh output. With about a third of the output mappable it reached 1.34–1.75× on four fresh synthetic cases and 1.38–1.47× on the registered ones, all verified, but only on one host, with a non-default kernel setting, and never against a buffer that already exists. |

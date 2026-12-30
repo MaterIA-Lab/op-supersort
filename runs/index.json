@@ -1191,6 +1191,92 @@
       "faster_where_es": "Mover solo las filas tardó 63–95 ms en lugar de 133–159 ms con 4 millones de filas de 128 bytes. De principio a fin, con páginas grandes para la salida, el candidato fijo alcanzó 1,07–1,24 veces con filas de 128 bytes y 0,90–1,04 con filas de 64 bytes. Con páginas normales fue más lento en todas las celdas, 0,79–1,00. Ninguna celda llegó a 1,30."
     },
     {
+      "id": "2026-12-20-bitmap-counting-sort",
+      "path": "runs/2026-12-20-bitmap-counting-sort/",
+      "title": "One-bit counting with a collision list for large uint32 arrays",
+      "date": "2026-12-20 09:10",
+      "verdict": "failed",
+      "summary": "Counting each key with one bit in an L2-sized table was correct but ran at 0.40-0.62x of the fastest AVX-512 sort on 16M-256M uniform uint32 keys. The work done inside the cache alone cost about two thirds of a complete vqsort.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "idea": "26. Cache-resident 1-bit counting with a collision list",
+      "result": "0.397-0.620× on uniform uint32 at 16M, 64M and 256M keys (development seeds)",
+      "baseline": "fastest of vqsort and x86-simd-sort AVX-512 qsort, same thread, same contract",
+      "closes": [
+        "1-bit counting sort with collision list for uniform uint32"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        0.397,
+        0.62
+      ],
+      "how": "Split the keys by their top 10 or 11 bits so that each group's range of possible values fits in the CPU's fast L2 cache as a table of one bit per value. Mark each key's bit, keep a short list of keys that were already marked (duplicates), then read the table in order to write the sorted keys.",
+      "compared_with": "Google's vqsort and Intel's x86-simd-sort, both using AVX-512 on the same core, plus a plain three-pass radix sort.",
+      "faster_where": "Slower everywhere. At 16M keys it took 2.5 times as long as the fastest reference, at 64M 1.6 times and at 256M 1.8 times. Reading the bit table costs the same at any array size, and duplicates grow with the square of the size.",
+      "title_es": "Conteo de un bit con lista de colisiones para arrays grandes de uint32",
+      "how_es": "Repartir las claves por sus 10 u 11 bits altos para que el rango de valores de cada grupo quepa en la caché L2 como una tabla de un bit por valor. Marcar el bit de cada clave, guardar aparte las que ya estaban marcadas (duplicados) y recorrer la tabla en orden para escribir las claves ordenadas.",
+      "compared_with_es": "vqsort de Google y x86-simd-sort de Intel, ambos con AVX-512 en el mismo núcleo, y un radix sort de tres pasadas.",
+      "faster_where_es": "Más lento en todos los casos. Con 16M claves tardó 2,5 veces lo que la referencia más rápida, con 64M 1,6 veces y con 256M 1,8 veces. Recorrer la tabla cuesta lo mismo para cualquier tamaño y los duplicados crecen con el cuadrado del tamaño."
+    },
+    {
+      "id": "2026-12-20-msd-wc-headroom",
+      "path": "runs/2026-12-20-msd-wc-headroom/",
+      "title": "Headroom for one-pass partitioning before an in-cache AVX-512 sort",
+      "date": "2026-12-20 09:17",
+      "verdict": "diagnostic",
+      "summary": "On the AVX-512 cloud host one write-combined pass by the top bits followed by x86-simd-sort inside L2 ran at 1.01-1.11x of vqsort. The in-cache sort is about half of the time, so cutting memory passes cannot reach 1.30x on uniform uint32.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "idea": "26. Cache-resident 1-bit counting with a collision list",
+      "result": "1.01-1.11× for the best known-parts hybrid on uniform uint32 at 16M and 64M keys (fresh seed)",
+      "baseline": "fastest of vqsort and x86-simd-sort AVX-512 qsort",
+      "opens": [
+        "in-cache sorting cost as the bound for uniform uint32 on AVX-512"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        1.01,
+        1.11
+      ],
+      "how": "Split the keys into 256 to 4096 groups by their top bits in one pass. A small staging buffer per group, kept in the fastest cache, is written out as whole 64-byte lines that bypass the cache. Then each group, now small enough for the L2 cache, is sorted with Intel's AVX-512 quicksort. This combines known techniques to measure how much a single partitioning pass can save.",
+      "compared_with": "Google's vqsort and Intel's x86-simd-sort, both with AVX-512 on the same core.",
+      "faster_where": "At 64M keys the best split took 358 ms against 398 ms for vqsort (1.11×). At 16M keys it was 1.01×. Sorting inside the cache took about half the time, so saving memory traffic alone cannot reach 1.3×.",
+      "title_es": "Margen de una sola pasada de partición antes de ordenar en caché con AVX-512",
+      "how_es": "Repartir las claves en 256 a 4096 grupos según sus bits altos en una sola pasada. Un pequeño búfer por grupo, en la caché más rápida, se escribe en líneas completas de 64 bytes que no pasan por la caché. Después cada grupo, que ya cabe en la caché L2, se ordena con el quicksort AVX-512 de Intel. Combina técnicas conocidas para medir cuánto puede ahorrar una única pasada.",
+      "compared_with_es": "vqsort de Google y x86-simd-sort de Intel, ambos con AVX-512 en el mismo núcleo.",
+      "faster_where_es": "Con 64M claves la mejor partición tardó 358 ms frente a 398 ms de vqsort (1,11×). Con 16M claves, 1,01×. Ordenar dentro de la caché ocupó cerca de la mitad del tiempo, así que ahorrar tráfico de memoria no basta para llegar a 1,3×."
+    },
+    {
+      "id": "2026-12-20-parallel-partition-reference",
+      "path": "runs/2026-12-20-parallel-partition-reference/",
+      "title": "Four-thread uint32 sorting references on an AVX-512 host",
+      "date": "2026-12-20 09:24",
+      "verdict": "diagnostic",
+      "summary": "With four threads, x86-simd-sort's OpenMP mode was the fastest library reference by 2.3-3.5x over IPS4o and IPS2Ra. A plain parallel pipeline built from known parts reached 1.04-1.33x against it on fresh uniform keys. A variant without the counting pass reached 1.73x but only works when keys are spread evenly.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "result": "general known-parts pipeline 1.04-1.33×; uniform-only variant 1.14-1.73× and 0.29-0.62× on skewed controls",
+      "baseline": "fastest of x86-simd-sort (OpenMP), IPS4o and IPS2Ra with 4 threads",
+      "opens": [
+        "stronger 4-thread reference for uniform uint32 on AVX-512"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        1.04,
+        1.33
+      ],
+      "how": "Four threads count how many keys fall in each of 1024 or 4096 ranges of the top bits, write every key straight into its range using small staging buffers, and then each range, now small enough for the L2 cache, is sorted with Intel's AVX-512 quicksort. All these parts are known. The run measures how far the libraries are from this simple design.",
+      "compared_with": "Intel x86-simd-sort in its OpenMP mode, and the parallel sorters IPS4o and IPS2Ra, all with four threads on the same machine.",
+      "faster_where": "On fresh uniform keys from 16M to 256M the general pipeline took 1.04-1.33 times less time than x86-simd-sort, with too much spread to call it a 1.3× gain. Skipping the counting pass gave up to 1.73× on uniform keys but was 2-3 times slower on skewed keys.",
+      "title_es": "Referencias de ordenación uint32 con cuatro hilos en una máquina AVX-512",
+      "how_es": "Cuatro hilos cuentan cuántas claves caen en cada uno de 1024 o 4096 rangos de los bits altos, escriben cada clave en su rango con pequeños búferes intermedios y luego ordenan cada rango, que ya cabe en la caché L2, con el quicksort AVX-512 de Intel. Todas las piezas son conocidas. El experimento mide cuánto se alejan las bibliotecas de este diseño simple.",
+      "compared_with_es": "x86-simd-sort de Intel en modo OpenMP y los ordenadores paralelos IPS4o e IPS2Ra, todos con cuatro hilos en la misma máquina.",
+      "faster_where_es": "Con claves uniformes nuevas de 16M a 256M, la versión general fue entre 1,04 y 1,33 veces más rápida que x86-simd-sort, con demasiada dispersión para hablar de una ganancia de 1,3×. Sin la pasada de conteo llegó a 1,73× con claves uniformes, pero fue 2 o 3 veces más lenta con claves sesgadas."
+    },
+    {
       "id": "2026-12-24-narrowed-residue-radix",
       "path": "runs/2026-12-24-narrowed-residue-radix/",
       "title": "Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map",

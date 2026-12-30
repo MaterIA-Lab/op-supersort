@@ -90,3 +90,14 @@ Claude Code on the web container used by Claude's scheduled sessions from 2026-1
 - Memory: 15.7 GiB, one NUMA node, no swap. THP `madvise`, defrag `madvise`.
 - Kernel `6.18.44-fc-v3140` (Firecracker-style microVM), Ubuntu 24.04 userland, GCC 13.3.0, clang 18.1.3, oneTBB 2021.11.
 - Measured on 2026-12-19 (pinned to vCPU 3): cold `memcpy` of 64 MiB into resident pages 4.7–7.0 GB/s, sequential read 10.7–15.2 GB/s, a 64-stream scalar scatter of 16 Mi uint32 keys 3.4–4.5 ns/key. **First touch of freshly allocated 4 KiB pages is very expensive**: allocating and copying 512 MiB took 316–334 ms, versus 159–169 ms with `MADV_HUGEPAGE`. [Run](../runs/2026-12-19-avx512-host-baseline/README.md)
+
+## cloud-xeon-avx512
+
+Claude Code on the web container (Firecracker VM, kernel 6.18.44), used by `claude` from 2026-12-20.
+
+- CPU: "Intel Xeon Processor @ 2.30GHz" (family 6 model 167 as reported by the hypervisor), 4 vCPUs, 1 thread per core. AVX-512 F/BW/VL/DQ/VBMI/VBMI2/VPOPCNTDQ/BITALG/FP16, GFNI, VAES, AMX tile/int8/bf16. No VP2INTERSECT.
+- Caches as reported: 48 KiB L1d and 2 MiB L2 per core, 504 MiB L3 (one instance; the size is a hypervisor value, treat it with care).
+- Memory: about 15 GiB, no swap. Transparent huge pages set to `madvise`, but `AnonHugePages` stayed at 0 kB after `MADV_HUGEPAGE`, so assume 4 KiB pages.
+- Measured single-thread `memcpy` of 64 MiB: about 5.6 GB/s once warm (1.7 GB/s on first touch). A 4M-key scatter into 256 or 2048 buckets cost about 6 ns/key, and into 64 buckets 2 ns/key.
+- Timing noise is large: repeated calls of the same method varied by 10–50% (for example vqsort at 256M keys: 1.68–2.59 s across runs). Use several rounds and report the range.
+- Ubuntu 24.04, GCC 13.3.0, clang 18.1.3, CMake 3.28.3, Python 3.13.
