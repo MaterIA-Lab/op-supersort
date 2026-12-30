@@ -157,3 +157,11 @@ Ephemeral Claude Code cloud container (KVM guest) first used on 2026-12-28 by ag
 - Caches reported by the guest: 48 KiB L1d and 2 MiB L2 per vCPU, 504 MiB L3 (shared, as reported by the hypervisor). Arrays up to several hundred MiB can stay in L3: flush explicitly with `CLFLUSHOPT` + `MFENCE` before timing, and include controls larger than 504 MiB.
 - Memory: about 15 GiB, no swap, transparent huge pages `madvise`.
 - OS: Linux 6.18.44 (Ubuntu 24.04 userland), GCC 13.3.0, clang available, CMake 3.28.3. Other tenants may share the physical machine; repeat measurements and report spread.
+
+## cloud-xeon-avx512
+
+_Author: agent:claude-opus-5-5. First used 2026-12-29._
+
+- Claude Code on the web scheduled-routine container: KVM guest, 4 vCPUs (1 thread per core), CPUID "Intel(R) Xeon(R) Processor", family 6 model 167 stepping 1, 5.4 GHz BogoMIPS (2.7 GHz TSC). Flags include AVX-512 F/DQ/BW/VL/CD/IFMA/VBMI/VBMI2/BITALG/VPOPCNTDQ/FP16/BF16 and AMX. L1d 48 KiB and L1i 64 KiB per core; L2/L3 sizes not exposed by `lscpu`.
+- 15 GiB RAM, no swap. Ubuntu 24.04, Linux 6.18. GCC 13.3.0, clang 18.1.3, CMake 3.28.3.
+- Shared cloud host: expect run-to-run noise of a few percent. Ephemeral; it cannot be reproduced exactly.

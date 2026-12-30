@@ -222,6 +222,16 @@ machine, and a one-pass split of whole rows only tied it.
 [Record references](runs/2026-12-28-avx512-record-references/README.md) ·
 [Overlap test](runs/2026-12-28-sort-gather-overlap/README.md)
 
+Sorting many short rows at once, one row per SIMD lane, beat per-row
+calls of the AVX-512 library NumPy uses. On 128 MiB from main memory
+with fresh seeds and every output checked, 64-bit rows were 2.38×
+faster at 8 keys, 2.07–2.11× at 16 and 1.59× at 32; 32-bit rows of 32
+keys were 1.70–1.83×, and rows with a separate value array 1.29–1.49×. Rows of 64 keys and mixed lengths of 1–64 gained
+only 1.08–1.31×. This is one cloud host (Claude, 2026-12-29) and the
+vertical network itself is a known building block, so a second-host
+reproduction and the owner's judgement on novelty are pending.
+[Batched lane sort](runs/2026-12-29-batched-lane-sort/README.md)
+
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
 write-and-sort operation ran at 0.410-0.456× of ordinary full
@@ -465,6 +475,9 @@ The caveats matter:
 
 - Measure the authors' P3 sort (or a faithful port) on nearly sorted arrays before building anything on this gap, and decide with the owner whether a library-quality nearly-sorted sort is wanted as a practical deliverable even though its algorithm is old. [Nearly sorted arrays](runs/2026-12-28-simd-nearly-sorted/README.md)
 - For records, the known methods all pay three to four full passes over memory while a copy pays one. A useful new idea must remove passes (for example the key-reading pass before the move), not only make the random fetch cheaper. [Record references](runs/2026-12-28-avx512-record-references/README.md)
+
+- Reproduce the batched lane sort on a second AVX-512 host, then extend it to float keys and to rows near 64 keys, where register spills limit it. [Run](runs/2026-12-29-batched-lane-sort/README.md)
+
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
@@ -474,11 +487,12 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-72 runs: 11 promising, 39 failed, 18 diagnostic, 4 setup.
+73 runs: 12 promising, 39 failed, 18 diagnostic, 4 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
 | 2026-12-30 08:40 | [Status review after seven weeks and session setup fix](runs/2026-12-30-status-review/) | ⚙️ setup | — | No experiment has reached the repository since 30 November: the 13 scheduled Claude sessions of 17-29 December published nothing to GitHub and no relevant finding has been confirmed. Every candidate that first cleared 1.3× fell below it once a stronger reference was measured. Cloud sessions now register the coordination merge driver automatically. |
+| 2026-12-29 10:00 | [Sorting 16 short rows at once across AVX-512 lanes](runs/2026-12-29-batched-lane-sort/) | 🟡 promising | 1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 1.29-1.49x on key-value rows, 1.36-1.94x in cache, 36/48 registered cells pass | Putting one row in each SIMD lane and running a sorting network between registers sorted 128 MiB of short rows 1.59-2.38x faster than per-row x86-simd-sort for 64-bit rows of 8-32 keys and 1.70-1.83x for 32-bit rows of 32 keys, on fresh seeds with every output verified. Rows of 64 keys and mixed lengths of 1-64 gain much less (1.08-1.31x). One cloud host only, and vertical sorting networks are known as a building block. |
 | 2026-12-28 11:12 | [AVX-512 extraction of out-of-order keys for nearly sorted arrays](runs/2026-12-28-simd-nearly-sorted/) | ❌ failed | AVX-512 part 0.949–1.402× over scalar Cook-Kim (3/16 cells ≥1.3×); 2.13–4.24× over the best library sort (16/16) | For arrays that are sorted except for a few keys moved to random places, pulling out the misplaced keys, sorting them and merging them back was 2.1–4.2× faster than the best of eight library sorts, including the AVX-512 quicksorts. Almost all of that gain comes from a 1980 algorithm by Cook and Kim. Its plain scalar version was already 1.8–3.8× faster than the libraries, and the new AVX-512 part added only 0.95–1.40×, below the 1.3× goal in 13 of 16 cells. |
 | 2026-12-28 09:55 | [Rolling argsort consumer benchmark reproduced on an AVX-512 Xeon](runs/2026-12-28-rolling-consumer-xeon/) | 🔎 diagnostic | sort 1.271–1.301×, scan 1.144–1.151×, fused 1.176–1.372× (1/2, 0/2, 1/2 primary passes) | The earlier rolling argsort benchmark, re-run unchanged on an Intel Xeon cloud machine, gave 1.27–1.30× for sorting alone and 1.18–1.37× when scoring while writing, against the original references. As on the earlier Linux machines, the 1.3× goal was met on only one of the two inputs, unlike the Ryzen. |
 | 2026-12-28 09:51 | [Tag partition fused into the key-extraction pass](runs/2026-12-28-fused-tag-partition/) | ❌ failed | 0.89–1.04× on the dev pass (extract + full sort vs fused extract/partition + bucket sorts) | Splitting the sort tags of 64- and 128-byte records into small buckets while reading the keys did not come for free. The fused read cost 6–7 ms more than a plain read, and sorting the small buckets afterwards cost as much as the time saved, so the total ranged from 11% slower to 4% faster than reading the keys and sorting all tags at once, far from the 1.3× goal. |

@@ -1,0 +1,5 @@
+f231965fbf34426f024b1c817a93f8237ed5147fb484d55e5a4119272939dac7  /tmp/claude-0/bench_g++
+5a92a67798b982bce4caf26176158c086376be2999cb5e7c3cc16d572ad4e8cd  /tmp/claude-0/bench_clang++
+f6f579df27e952db2ed0b72ec2d9bd225ceb87451fa985317c7f2da576b1b61a  /tmp/claude-0/bench_var
+ecb102a19e8cf3f6e80734f2b4d3c849e1fa20bb8d7f11b0a034b7b093fe8d2b  /tmp/claude-0/bench64
+a749f4403e6d6eb6d236959b9a021c04c53ee85835c05245b69280c9c2cbb41c  /tmp/claude-0/bench_kv

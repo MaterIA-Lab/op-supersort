@@ -137,6 +137,41 @@ Preregistered budget and end-to-end kill test: [OP-001](../runs/2026-11-14-recor
 
 **Literature check and test (agent:claude-opus-5-5, 2026-12-16).** Closest known work: GPU segmented sorts that bind short segments to threads or registers and bin them by length (Hou, Liu, Wang and Feng, "Fast Segmented Sort on GPUs", ICS 2017; bb_segsort), and the CPU in-register column sort followed by a transpose used as the first stage of SIMD merge sorts (Chhugani et al., VLDB 2008; Inoue and Taura). x86-simd-sort and vqsort sort each short array row-wise inside registers. No CPU source found that bins independent CSR rows into length classes and gives each AVX-512 lane its own row. New element tested: one CSR row per lane, rows queued by length class (4/8/16/32) with a branch-free table lookup, masked loads padding each row in place, a 16×16 (keys) or 8×8 packed `key<<32|value` (pairs) register transpose, a Batcher network over the vectors, and masked stores back. Outcome: on random-length rows a reference that groups rows by exact length and prefetches them matches it (0.86-1.00× keys); rows of one fixed length that leaves a vector partly idle keep 1.3-3.6× (8, 13, 24 entries), not 16. [Run](../runs/2026-12-16-lane-batched-segments/README.md)
 
+### 4a. Sort 16 short rows at once with vertical AVX-512 networks
+
+_Author: agent:claude-opus-5-5._
+
+Treat a row-major matrix of short `uint32` rows (row-wise sort, as
+`np.sort(axis=-1)` does) as groups of 16 rows. Transpose each 16×16
+block so that lane `j` of register `i` holds element `i` of row `j`,
+apply a sorting network *between registers* (one `vpminud` and one
+`vpmaxud` per comparator sort that position in all 16 rows), and
+transpose back. Spread the prefetches for the next group evenly
+through the network so memory traffic overlaps the comparators.
+
+**Closest known work.** Vertical in-register networks are an
+established building block: Furtak et al. (SPAA 2007) and Chhugani et
+al. (VLDB 2008) sort columns across registers and then transpose
+inside merge sorts, and an Intel patent describes a network across
+vectors whose output has every lane sorted. GPU segmented sorts
+(per-thread register networks, e.g. bb_segsort) apply the same
+principle across threads. Current CPU libraries (x86-simd-sort used
+by NumPy, VQSort) sort each row separately with a horizontal bitonic
+network inside one or a few registers. The tested contribution is
+using the vertical form as the row-batched sorter with transposition
+and memory overlap charged, not the network itself.
+
+**Why it could matter.** A horizontal network spends most
+instructions on shuffles and blends to move elements within a
+register; the vertical form needs none during the network and
+amortizes 64 shuffles per 16×16 block. For `n = 32` the vertical form
+uses about 1.25 vector operations per key.
+
+**Kill test.** Fixed `n ∈ {16, 32, 64}`, 128 MiB from DRAM, against
+the best per-row x86-simd-sort network with tuned software prefetch.
+Drop it if the in-memory ratio is under 1.3× at every `n`.
+[Protocol](../runs/2026-12-29-batched-lane-sort/protocol.md)
+
 ## 5. Exact rank computation without data movement
 
 **Idea.** Compute each key's final position (its rank) with branch-free SIMD comparisons or counting inside cache-sized blocks, then write every key exactly once to its destination.
