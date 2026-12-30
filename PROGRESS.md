@@ -6,7 +6,23 @@ _Last updated: 2026-12-30._
 
 ## Where we are
 
-**State on 30 December: four candidates above 1.3×, none confirmed yet.**
+**First result that meets the project's threshold: sorting nearly sorted
+arrays (30 December).** When every key is at most about 16–256 places
+from its sorted position, the carry-window sort ran 2.63–5.21× faster
+than the best of the library sorts and of Cook-Kim, the 1980 algorithm
+for nearly sorted lists. It did so in all 8 registered cells, on fresh
+inputs of 16 and 128 million uint32 keys, on a second CPU type. It was
+also 1.41–1.88× faster than sorting blocks and merging them, the
+classical method for such inputs. The gain comes from keeping a sorted
+window of 64 or 256 keys in the processor's vector registers.
+
+The limits matter: it is 2.3–4× slower when a few keys are far from
+place, it handles only 32-bit keys on one thread, and it has been tested
+only on synthetic inputs. The owner now decides whether to dedicate the
+project to it.
+[Decision run](runs/2026-12-30-nearly-sorted-decision/README.md)
+
+**Before the decision run (30 December): four candidates above 1.3×, none confirmed.**
 Fourteen daily Claude sessions ran from 16 to 29 December on cloud
 machines with 512-bit vector instructions (AVX-512). None of them could
 publish its work, so it was recovered from each session's saved commits
@@ -475,23 +491,22 @@ The caveats matter:
 
 ## What comes next
 
-1. **Nearly sorted arrays:** time the carry-window sort, the block sort with repair and scalar Cook-Kim (and the authors' P3 sort if available) on the same machine and the same inputs. This one run decides whether the gains above 1.5× come from a new mechanism. [Cook-Kim comparison](runs/2026-12-28-simd-nearly-sorted/README.md)
-2. **Short rows across vector lanes:** reproduce the 29 December matrix on a second machine, adding the 16 December reference that groups rows by exact length and prefetches them. [Batched lane sort](runs/2026-12-29-batched-lane-sort/README.md)
-3. **64-bit narrow-tag argsort:** reproduce it on a second machine. [Narrow-tag argsort](runs/2026-12-25-narrow-tag-argsort64/README.md)
-4. **Huge-page remap:** find a real producer whose sorted batches overlap mostly at their edges. [Huge-page remap](runs/2026-12-19-remap-huge-sweep/README.md)
-5. **Owner decision:** whether a practical library for nearly sorted arrays is wanted, even if its core is a known algorithm. [Cook-Kim comparison](runs/2026-12-28-simd-nearly-sorted/README.md)
-
-The detailed per-run next steps are in [notes/agent-brief.md](notes/agent-brief.md) and in each run.
+1. **Owner decision:** whether to dedicate the project to sorting nearly sorted arrays. Under the project's rules, broad exploration pauses until then. [Decision run](runs/2026-12-30-nearly-sorted-decision/README.md)
+2. **Make the carry-window sort safe on every input:** send keys that are far from place to an exception list, so that random swaps or a random tail no longer cost 2.3–4×.
+3. **Test it on real data and wider keys:** event-time traces, 64-bit keys and key-value records.
+4. **Get an independent review** of novelty and a reproduction on a non-cloud machine.
+5. Still open, lower priority: [short rows across vector lanes](runs/2026-12-29-batched-lane-sort/README.md), [64-bit narrow-tag argsort](runs/2026-12-25-narrow-tag-argsort64/README.md) and [huge-page remap](runs/2026-12-19-remap-huge-sweep/README.md), each needing a second machine.
 
 ## All experiments
 
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-73 runs: 12 promising, 39 failed, 18 diagnostic, 4 setup.
+74 runs: 1 works, 12 promising, 39 failed, 18 diagnostic, 4 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-30 10:20 | [Decisive comparison of the nearly-sorted candidates against Cook-Kim](runs/2026-12-30-nearly-sorted-decision/) | ✅ works | carry-window 3.62–5.21× (jitter16) and 2.63–3.76× (jitter256), 8/8 cells ≥1.5×; block sort with repair 1.58–3.04× (ts100), 1.45–1.94× (ts1000), fails on tsheavy and tslate | On large uint32 arrays where every key is within about 16–256 places of its sorted position, the carry-window sort ran 2.63–5.21× faster than the fastest of the library sorts, Cook-Kim and a P3-style sort, in all 8 registered fresh cells on a second CPU type. It is 1.41–1.88× faster than the classical block-sort-and-merge approach, but 2.3–4× slower when a few keys are far from place. |
 | 2026-12-30 08:40 | [Recovery of the December scheduled sessions and status review](runs/2026-12-30-status-review/) | ⚙️ setup | — | The 14 daily Claude sessions of 16-29 December could not push, so 164 of their commits were recovered from patches the sessions saved and merged on 30 December. Four candidates now stand above 1.3× in narrow classes, and none is confirmed on a second kind of machine. |
 | 2026-12-29 10:00 | [Sorting 16 short rows at once across AVX-512 lanes](runs/2026-12-29-batched-lane-sort/) | 🟡 promising | 1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 1.29-1.49x on key-value rows, 1.36-1.94x in cache, 36/48 registered cells pass | Putting one row in each SIMD lane and running a sorting network between registers sorted 128 MiB of short rows 1.59-2.38x faster than per-row x86-simd-sort for 64-bit rows of 8-32 keys and 1.70-1.83x for 32-bit rows of 32 keys, on fresh seeds with every output verified. Rows of 64 keys and mixed lengths of 1-64 gain much less (1.08-1.31x). One cloud host only, and vertical sorting networks are known as a building block. |
 | 2026-12-28 11:12 | [AVX-512 extraction of out-of-order keys for nearly sorted arrays](runs/2026-12-28-simd-nearly-sorted/) | ❌ failed | AVX-512 part 0.949–1.402× over scalar Cook-Kim (3/16 cells ≥1.3×); 2.13–4.24× over the best library sort (16/16) | For arrays that are sorted except for a few keys moved to random places, pulling out the misplaced keys, sorting them and merging them back was 2.1–4.2× faster than the best of eight library sorts, including the AVX-512 quicksorts. Almost all of that gain comes from a 1980 algorithm by Cook and Kim. Its plain scalar version was already 1.8–3.8× faster than the libraries, and the new AVX-512 part added only 0.95–1.40×, below the 1.3× goal in 13 of 16 cells. |

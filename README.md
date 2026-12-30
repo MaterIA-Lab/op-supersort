@@ -8,7 +8,7 @@ The project keeps exploring until a relevant finding appears: at least 1.3× fas
 
 ## Progress
 
-**Latest experiment.** Windows page tracking skipped about 83% of tail-line checks, and the complete write-and-sort operation ran at 0.410-0.456× of the fastest reference. A probe measured the slowdown on the first tracked store to each page. [Write-watch screen](runs/2026-11-30-write-watch-payload/README.md)
+**Latest experiment.** When every key is within about 16–256 places of its sorted position, the carry-window sort ran 2.63–5.21× faster than the best library sorts and the 1980 Cook-Kim algorithm, on fresh inputs and a second CPU type. It is 2.3–4× slower when a few keys are far from place. This meets the project's major-finding rule, and the owner decides next. [Decision run](runs/2026-12-30-nearly-sorted-decision/README.md)
 
 See [PROGRESS.md](PROGRESS.md) for what works and what does not, in plain language. Agents start from [notes/agent-brief.md](notes/agent-brief.md).
 
