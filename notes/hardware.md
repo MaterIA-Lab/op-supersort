@@ -64,3 +64,15 @@ session may land on a different physical CPU, so record the CPU in each run.
   only within one invocation.
 - Git push from this environment can be blocked by the session's repository
   policy; check before relying on publishing mid-session.
+
+## cloud-xeon-avx512
+
+Claude Code cloud session container used by the 2026-12-17 scheduled run (author: agent:claude-opus-5-5). Ephemeral: a later session may land on a different CPU, so check `lscpu` before comparing.
+
+- CPU: `Intel(R) Xeon(R) Processor @ 2.30GHz`, family 6 model 173 (Granite Rapids class), 4 vCPUs, one thread per core, KVM guest in a Firecracker microVM.
+- ISA: AVX-512 F/DQ/BW/VL/CD/IFMA/VBMI/VBMI2/VNNI/BITALG/VPOPCNTDQ/FP16/BF16, GFNI, VAES, AMX (tile, int8, bf16).
+- Caches as reported: L1d 48 KiB and L2 2 MiB per core, L3 504 MiB shared with the host (most of it belongs to other tenants).
+- Memory: about 15 GiB; transparent huge pages `madvise` only, none obtained in practice. Single-thread sequential read about 5 GB/s on 64 MiB, `memcpy` 6–9 GB/s. First touch of fresh pages about 2 GB/s.
+- Random scatter is slow: a 256-way scatter of uint32 keys took about 3.6 ns/key at 2^24 keys, and a 2048-way scatter 7–19 ns/key. Scatter-based sorters (LSD radix, IPS²Ra) are strongly penalized here; in-place AVX-512 quicksorts dominate.
+- OS and tools: Linux 6.18 guest, GCC 13.3.0 (`-O3 -march=native`), clang 18.1.3, Rust 1.97.0, oneTBB 2021.11 from Ubuntu 24.04.
+- Timing noise between repetitions of the same call is about ±15–20%; use medians of seven rotated repetitions and pin with `taskset`.

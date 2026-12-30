@@ -76,6 +76,22 @@ needs a second machine and real matrices. The owner was notified of the first re
 correction.
 [Lane-batched row sort](runs/2026-12-16-lane-batched-segments/README.md)
 
+**New candidate (2026-12-17, needs a second machine and real data).**
+Timestamps usually arrive almost in order. Sorting them as small
+blocks that fit in the fastest cache, then fixing only the few keys
+near each block boundary, was 1.77–3.44× faster than the fastest
+existing sorter on 16 fresh cells of 16 and 64 million jittered
+64-bit timestamps, 1.46–2.03× when 1% of the keys were up to
+100,000 positions out of place, and 1.47–1.95× for 16-byte records
+sorted by timestamp. With all four cores it ran 1.75–4.59× as fast
+as the best parallel sorters. All outputs were verified. It meets
+the 1.5× reporting level on most cells, but the idea of exploiting
+nearly sorted input is well known, the large-scale data are synthetic (one small
+real flight table gave only 1.10–1.22×), and only one cloud machine
+was measured; inputs that are not nearly sorted
+cost 0.45–0.89×. The owner has been notified.
+[Timestamp block sort](runs/2026-12-17-avx512-landscape/README.md)
+
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
 write-and-sort operation ran at 0.410-0.456× of ordinary full
@@ -157,6 +173,17 @@ strongest reference, which groups rows by exact length and prefetches
 them, matched it (0.86–1.00× for column numbers, 1.19–1.33× with
 values).
 [Results and ablation](runs/2026-12-16-lane-batched-segments/README.md)
+
+**Sorting nearly ordered timestamps block by block (promising, one host).**
+Sort blocks of 2,048 keys with an AVX-512 sorter while they sit in
+cache, repair each block boundary once, and set aside the rare keys
+that are far from their place. On a cloud Xeon this ran 2.12–3.44×
+as fast as the best existing sorter with timestamps jittered by about
+100 or 1,000 positions, and 1.46–2.03× with 1% of keys up to 100,000
+positions away. For 16-byte records sorted by timestamp it ran
+1.47–1.95× as fast. It stops helping once typical displacement
+exceeds about twice the block size. Synthetic data, one machine.
+[Measured results](runs/2026-12-17-avx512-landscape/README.md)
 
 **Scoring a window while writing the sorted indices.** On the two
 flight replays the compact sort and a separate scan took 1.864–1.902
@@ -255,6 +282,8 @@ The caveats matter:
 - First, re-measure scoring while writing the order against compact age tags with the score fused in the same way. It is the only open lead near 1.30×, and it costs one run. [Status review](runs/2026-12-30-status-review/README.md#assessment-for-the-owner)
 
 - Confirm the uniform-length lane sort on fresh stencil and real SpGEMM rows and on a second AVX-512 host; always include exact-length grouping with prefetch as the reference. [Run](runs/2026-12-16-lane-batched-segments/README.md)
+
+- Reproduce the timestamp block sort on a second machine and on real arrival-order event logs before treating it as confirmed. [Timestamp block sort](runs/2026-12-17-avx512-landscape/README.md#next-steps)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
@@ -264,7 +293,7 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-45 runs: 7 promising, 27 failed, 7 diagnostic, 4 setup.
+46 runs: 8 promising, 27 failed, 7 diagnostic, 4 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
@@ -275,6 +304,7 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 | 2026-12-25 09:40 | [Where the time goes when sorting random integers on an AVX-512 cloud host](runs/2026-12-25-avx512-core-headroom/) | 🔎 diagnostic | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices. |
 | 2026-12-24 10:40 | [Stable vectorized quicksort for key-value pairs](runs/2026-12-24-stable-vector-quicksort/) | ❌ failed | 1.012-1.048× (uniform 16M), 0.759-0.844× (uniform 64M), 1.214-1.220× (1,000 distinct keys, 16M) on holdout seeds | A stable AVX-512 quicksort that keeps keys and values in separate arrays and partitions with order-preserving compress was correct on every input but missed 1.30×. It reached 1.01-1.05× on 16M uniform keys, 0.76-0.84× on 64M and 1.21-1.22× with 1,000 distinct keys, against a write-combined stable radix sort and a tuned distinct-key counting sort. |
 | 2026-12-24 09:30 | [Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map](runs/2026-12-24-narrowed-residue-radix/) | ❌ failed | 0.632-0.661× (uint32) and 0.830-0.855× (uint64) on 16M uniform keys, dev seeds 271 and 1601 | Sorting only the still-unresolved low bits made the in-cache phase 10-22% cheaper. The full sort still reached only 0.63-0.66× (32-bit keys) and 0.83-0.86× (64-bit keys) of the speed of AVX-512 quicksort on 16M uniform keys, because each pass over main memory costs as much as several quicksort levels on this Xeon host. |
+| 2026-12-17 11:20 | [Block sort with boundary repair for jittered timestamps on an AVX-512 host](runs/2026-12-17-avx512-landscape/) | 🟡 promising | 1.77–3.24× (round 1, 8 cells), 1.46–3.44× (round 2, 16 cells), 1.47–1.95× on records (round 3, 16 cells), 1.75–4.59× with 4 threads (round 4, 16 cells) | On a cloud Xeon with AVX-512, sorting 2,048-key blocks and repairing only the block boundaries sorted jittered 64-bit timestamps 1.77–3.44× faster than the fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o and Rust's sorts on 16 fresh cells, 1.46–2.03× when 1% of keys were displaced by up to 100,000 positions, 1.47–1.95× on 16 cells of 16-byte records, and 1.75–4.59× with four threads against parallel sorters. The adaptive principle is known, the large inputs are synthetic (one small real flight table gave 1.10–1.22×) and only one host was measured; inputs outside the class cost 0.64–0.89× (0.45× in the four-thread version). |
 | 2026-12-16 16:05 | [One CSR row per AVX-512 lane for sorting many short rows](runs/2026-12-16-lane-batched-segments/) | 🟡 promising | vs strongest references incl. prefetch: random-length rows 0.86-1.00× keys, 1.19-1.33× pairs; fixed-length rows 1.84-3.64× (8), 2.06-2.37× (13), 1.28-1.66× (24-25), 0.97-1.03× keys at 16; R-MAT 0.89-0.97× | Giving each AVX-512 lane its own short sparse-matrix row first looked 1.4-2.1× faster than per-row sorters, but a known-technique reference that groups rows by exact length and prefetches each row matched it on random short rows (0.86-1.00× for column numbers, 1.19-1.33× with values). The gain survives on rows of one fixed length that does not fill a vector: 1.84-3.64× at 8 entries, 2.06-2.37× at 13, 1.33-1.66× at 24-25, but about 1.0× for keys at exactly 16. One thread, one host. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
