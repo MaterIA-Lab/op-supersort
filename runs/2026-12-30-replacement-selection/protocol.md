@@ -40,3 +40,14 @@ speedup = (best `rs` median) ÷ (`cws` median).
 - Otherwise the gain belongs to replacement selection, a known algorithm, and the carry window is an implementation result only.
 
 Speedups against the full reference set (libraries, Cook-Kim and `rs`) are also reported.
+
+## Addendum 1 (registered 2026-12-30 ~10:45 UTC, before any timing with the new seeds)
+
+The first holdout was stopped after one 16M seed (900011; kept in `aborted/`) because the reference was too weak. Replacement selection cost about 38 ns per key with W = 256, and the protocol allowed no window below 256, while `jitter16` needs only W = 16. A strawman reference cannot decide this question, so the reference is strengthened, and fresh seeds are used:
+
+- Added a branchless bottom-up replace-top (Floyd's variant: the hole goes down along the smallest children chosen with conditional moves, then the new key sifts up), as `rs<D>b_<W>`.
+- Window sweep W ∈ {16, 32, 64, 256, 1024, 4096} for `rs2b` and `rs4b` at 16M (12 variants), plus the original `rs2_W` and `rs4_W` at W = 16 and 256. The reference per cell is the fastest variant, which gives replacement selection an oracle choice of window.
+- At 128M, to keep the run under about an hour: `rs2b` and `rs4b` with W ∈ {16, 64, 256, 1024}, on `jitter16`, `jitter256` and `ts100` only.
+- New seeds 900017 and 900019. The decision rule is unchanged.
+
+Seen before this addendum: the aborted seed's medians (`jitter16` best replacement selection 635 ms against 22.7 ms for the carry window at 16M) and a 4M development diagnostic on seed 777 (best variant about 14 ns per key at W = 16).

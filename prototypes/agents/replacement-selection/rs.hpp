@@ -32,6 +32,37 @@ static inline void sift_down_root(T* h, size_t m, T v) {
   h[i] = v;
 }
 
+
+// Branchless replace-top (Floyd's bottom-up variant): move the hole from the root to a leaf
+// along the smallest children, chosen without branches, then sift v up from that leaf.
+// h must have readable slack after m (callers allocate D extra slots).
+template <int D, class T>
+static inline void replace_top_bu(T* h, size_t m, T v) {
+  size_t i = 0;
+  for (;;) {
+    size_t c = D * i + 1;
+    if (c >= m) break;
+    size_t best = c;
+    T bv = h[c];
+    for (int j = 1; j < D; j++) {
+      size_t cj = c + j;
+      T x = h[cj];
+      bool take = (cj < m) & (x < bv);
+      bv = take ? x : bv;
+      best = take ? cj : best;
+    }
+    h[i] = bv;
+    i = best;
+  }
+  while (i > 0) {
+    size_t p = (i - 1) / D;
+    if (!(v < h[p])) break;
+    h[i] = h[p];
+    i = p;
+  }
+  h[i] = v;
+}
+
 template <int D, class T>
 static inline void heapify(T* h, size_t m) {
   if (m < 2) return;
@@ -56,7 +87,7 @@ static inline void heapify(T* h, size_t m) {
 
 // Sorts a[0, n) in place. heap must hold W keys; exc is reused between calls.
 // SortF sorts the exception list (vqsort in the harness).
-template <int D, class T, class SortF>
+template <int D, class T, class SortF, bool BU = false>
 static void sort(T* a, size_t n, size_t W, T* heap, std::vector<T>& exc, SortF sortf) {
   exc.clear();
   if (n <= W) { sortf(a, n); return; }
@@ -70,7 +101,7 @@ static void sort(T* a, size_t n, size_t W, T* heap, std::vector<T>& exc, SortF s
     T t = heap[0];
     if (!(x < t)) {
       a[wr++] = t; last = t; emitted = true;
-      sift_down_root<D>(heap, W, x);
+      if constexpr (BU) replace_top_bu<D>(heap, W, x); else sift_down_root<D>(heap, W, x);
     } else if (!emitted || !(x < last)) {
       a[wr++] = x; last = x; emitted = true;
     } else {
