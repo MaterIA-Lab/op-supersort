@@ -1,0 +1,6 @@
+huge=0 first-touch 64MiB 24.36 ms, munmap 4.46 ms
+huge=0 first-touch 64MiB 24.12 ms, munmap 1.39 ms
+huge=0 first-touch 64MiB 20.51 ms, munmap 1.27 ms
+huge=1 first-touch 64MiB 9.95 ms, munmap 0.15 ms
+huge=1 first-touch 64MiB 9.94 ms, munmap 0.24 ms
+huge=1 first-touch 64MiB 12.04 ms, munmap 0.19 ms

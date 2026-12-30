@@ -1,0 +1,399 @@
+dblock merged=633483 repairs=8191 fallback=0
+dblock2 merged=633483 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633483 early=0 late=0 fallback=0 at=0
+dblock merged=633483 repairs=8191 fallback=0
+dblock2 merged=633483 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633483 early=0 late=0 fallback=0 at=0
+dblock merged=633483 repairs=8191 fallback=0
+dblock2 merged=633483 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633483 early=0 late=0 fallback=0 at=0
+dblock merged=633483 repairs=8191 fallback=0
+dblock2 merged=633483 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633483 early=0 late=0 fallback=0 at=0
+dblock merged=633483 repairs=8191 fallback=0
+dblock2 merged=633483 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633483 early=0 late=0 fallback=0 at=0
+dblock merged=633483 repairs=8191 fallback=0
+dblock2 merged=633483 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633483 early=0 late=0 fallback=0 at=0
+dblock2 merged=633483 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633483 early=0 late=0 fallback=0 at=0
+dblock merged=633483 repairs=8191 fallback=0
+dblock merged=7560616 repairs=8191 fallback=0
+dblock2 merged=7560616 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7560616 early=0 late=0 fallback=0 at=0
+dblock merged=7560616 repairs=8191 fallback=0
+dblock2 merged=7560616 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7560616 early=0 late=0 fallback=0 at=0
+dblock merged=7560616 repairs=8191 fallback=0
+dblock2 merged=7560616 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7560616 early=0 late=0 fallback=0 at=0
+dblock merged=7560616 repairs=8191 fallback=0
+dblock2 merged=7560616 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7560616 early=0 late=0 fallback=0 at=0
+dblock merged=7560616 repairs=8191 fallback=0
+dblock2 merged=7560616 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7560616 early=0 late=0 fallback=0 at=0
+dblock merged=7560616 repairs=8191 fallback=0
+dblock2 merged=7560616 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7560616 early=0 late=0 fallback=0 at=0
+dblock2 merged=7560616 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7560616 early=0 late=0 fallback=0 at=0
+dblock merged=7560616 repairs=8191 fallback=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock2_x merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock2_x merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock2_x merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock2_x merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock2_x merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock2_x merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock2 merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock2_x merged=3407341 early=162952 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock2_x merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock2_x merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock2_x merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock2_x merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock2_x merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock2_x merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock2 merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock2_x merged=3649556 early=0 late=162800 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock merged=2538645 repairs=32767 fallback=0
+dblock2 merged=2538645 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2538645 early=0 late=0 fallback=0 at=0
+dblock merged=2538645 repairs=32767 fallback=0
+dblock2 merged=2538645 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2538645 early=0 late=0 fallback=0 at=0
+dblock merged=2538645 repairs=32767 fallback=0
+dblock2 merged=2538645 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2538645 early=0 late=0 fallback=0 at=0
+dblock merged=2538645 repairs=32767 fallback=0
+dblock2 merged=2538645 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2538645 early=0 late=0 fallback=0 at=0
+dblock merged=2538645 repairs=32767 fallback=0
+dblock2 merged=2538645 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2538645 early=0 late=0 fallback=0 at=0
+dblock merged=2538645 repairs=32767 fallback=0
+dblock2 merged=2538645 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2538645 early=0 late=0 fallback=0 at=0
+dblock2 merged=2538645 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2538645 early=0 late=0 fallback=0 at=0
+dblock merged=2538645 repairs=32767 fallback=0
+dblock merged=30250770 repairs=32767 fallback=0
+dblock2 merged=30250770 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30250770 early=0 late=0 fallback=0 at=0
+dblock merged=30250770 repairs=32767 fallback=0
+dblock2 merged=30250770 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30250770 early=0 late=0 fallback=0 at=0
+dblock merged=30250770 repairs=32767 fallback=0
+dblock2 merged=30250770 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30250770 early=0 late=0 fallback=0 at=0
+dblock merged=30250770 repairs=32767 fallback=0
+dblock2 merged=30250770 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30250770 early=0 late=0 fallback=0 at=0
+dblock merged=30250770 repairs=32767 fallback=0
+dblock2 merged=30250770 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30250770 early=0 late=0 fallback=0 at=0
+dblock merged=30250770 repairs=32767 fallback=0
+dblock2 merged=30250770 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30250770 early=0 late=0 fallback=0 at=0
+dblock2 merged=30250770 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30250770 early=0 late=0 fallback=0 at=0
+dblock merged=30250770 repairs=32767 fallback=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock2_x merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock2_x merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock2_x merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock2_x merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock2_x merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock2_x merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock2 merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock2_x merged=13785520 early=650450 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock2_x merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock2_x merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock2_x merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock2_x merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock2_x merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock2_x merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock2 merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock2_x merged=14478610 early=0 late=649930 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock merged=633938 repairs=8191 fallback=0
+dblock2 merged=633938 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633938 early=0 late=0 fallback=0 at=0
+dblock merged=633938 repairs=8191 fallback=0
+dblock2 merged=633938 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633938 early=0 late=0 fallback=0 at=0
+dblock merged=633938 repairs=8191 fallback=0
+dblock2 merged=633938 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633938 early=0 late=0 fallback=0 at=0
+dblock merged=633938 repairs=8191 fallback=0
+dblock2 merged=633938 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633938 early=0 late=0 fallback=0 at=0
+dblock merged=633938 repairs=8191 fallback=0
+dblock2 merged=633938 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633938 early=0 late=0 fallback=0 at=0
+dblock merged=633938 repairs=8191 fallback=0
+dblock2 merged=633938 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633938 early=0 late=0 fallback=0 at=0
+dblock2 merged=633938 early=0 late=0 fallback=0 at=0
+dblock2_x merged=633938 early=0 late=0 fallback=0 at=0
+dblock merged=633938 repairs=8191 fallback=0
+dblock merged=7566371 repairs=8191 fallback=0
+dblock2 merged=7566371 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7566371 early=0 late=0 fallback=0 at=0
+dblock merged=7566371 repairs=8191 fallback=0
+dblock2 merged=7566371 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7566371 early=0 late=0 fallback=0 at=0
+dblock merged=7566371 repairs=8191 fallback=0
+dblock2 merged=7566371 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7566371 early=0 late=0 fallback=0 at=0
+dblock merged=7566371 repairs=8191 fallback=0
+dblock2 merged=7566371 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7566371 early=0 late=0 fallback=0 at=0
+dblock merged=7566371 repairs=8191 fallback=0
+dblock2 merged=7566371 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7566371 early=0 late=0 fallback=0 at=0
+dblock merged=7566371 repairs=8191 fallback=0
+dblock2 merged=7566371 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7566371 early=0 late=0 fallback=0 at=0
+dblock2 merged=7566371 early=0 late=0 fallback=0 at=0
+dblock2_x merged=7566371 early=0 late=0 fallback=0 at=0
+dblock merged=7566371 repairs=8191 fallback=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock2_x merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock2_x merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock2_x merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock2_x merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock2_x merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock2_x merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock2 merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock2_x merged=3493800 early=162788 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock2_x merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock2_x merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock2_x merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock2_x merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock2_x merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock2_x merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock2 merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock2_x merged=3644893 early=0 late=162661 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock merged=2539589 repairs=32767 fallback=0
+dblock2 merged=2539589 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2539589 early=0 late=0 fallback=0 at=0
+dblock merged=2539589 repairs=32767 fallback=0
+dblock2 merged=2539589 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2539589 early=0 late=0 fallback=0 at=0
+dblock merged=2539589 repairs=32767 fallback=0
+dblock2 merged=2539589 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2539589 early=0 late=0 fallback=0 at=0
+dblock merged=2539589 repairs=32767 fallback=0
+dblock2 merged=2539589 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2539589 early=0 late=0 fallback=0 at=0
+dblock merged=2539589 repairs=32767 fallback=0
+dblock2 merged=2539589 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2539589 early=0 late=0 fallback=0 at=0
+dblock merged=2539589 repairs=32767 fallback=0
+dblock2 merged=2539589 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2539589 early=0 late=0 fallback=0 at=0
+dblock2 merged=2539589 early=0 late=0 fallback=0 at=0
+dblock2_x merged=2539589 early=0 late=0 fallback=0 at=0
+dblock merged=2539589 repairs=32767 fallback=0
+dblock merged=30256393 repairs=32767 fallback=0
+dblock2 merged=30256393 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30256393 early=0 late=0 fallback=0 at=0
+dblock merged=30256393 repairs=32767 fallback=0
+dblock2 merged=30256393 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30256393 early=0 late=0 fallback=0 at=0
+dblock merged=30256393 repairs=32767 fallback=0
+dblock2 merged=30256393 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30256393 early=0 late=0 fallback=0 at=0
+dblock merged=30256393 repairs=32767 fallback=0
+dblock2 merged=30256393 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30256393 early=0 late=0 fallback=0 at=0
+dblock merged=30256393 repairs=32767 fallback=0
+dblock2 merged=30256393 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30256393 early=0 late=0 fallback=0 at=0
+dblock merged=30256393 repairs=32767 fallback=0
+dblock2 merged=30256393 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30256393 early=0 late=0 fallback=0 at=0
+dblock2 merged=30256393 early=0 late=0 fallback=0 at=0
+dblock2_x merged=30256393 early=0 late=0 fallback=0 at=0
+dblock merged=30256393 repairs=32767 fallback=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock2_x merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock2_x merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock2_x merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock2_x merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock2_x merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock2_x merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock2 merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock2_x merged=13881360 early=650569 late=0 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock2_x merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock2_x merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock2_x merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock2_x merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock2_x merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock2_x merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock2 merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock2_x merged=14531084 early=0 late=650153 fallback=0 at=0
+dblock merged=0 repairs=0 fallback=1
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock2_x merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock2_x merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock2_x merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock2_x merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock2 merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock2_x merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock merged=0 repairs=0 fallback=1
+dblock2_x merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock2_x merged=959097 early=44996 late=1004510 fallback=1 at=15454
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock2_x merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock2_x merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock2_x merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock2_x merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock2 merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock2_x merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock merged=0 repairs=0 fallback=1
+dblock2_x merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock2_x merged=1323096 early=58355 late=990926 fallback=1 at=251199
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock2_x merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock2_x merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock2_x merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock2_x merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock2 merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock2_x merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock merged=0 repairs=0 fallback=1
+dblock2_x merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock merged=0 repairs=0 fallback=1
+dblock2 merged=505537 early=41032 late=1008486 fallback=1 at=17490
+dblock2_x merged=505537 early=41032 late=1008486 fallback=1 at=17490

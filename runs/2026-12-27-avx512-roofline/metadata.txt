@@ -1,0 +1,20 @@
+date_utc: 2026-12-27T09:18:20Z
+commit_base: ea1e5605da80868d06117f3a4e20f4f14e82e62e
+cpu:  Intel(R) Xeon(R) Processor @ 2.10GHz family 6 model 207 stepping 2, 4 vCPU (1 thread/core), KVM (Firecracker kernel 6.18.44-fc-v5796)
+caches: L1d 48 KiB, L2 2 MiB per vCPU, L3 260 MiB reported
+memory: 15 GiB, THP madvise, 4 KiB pages
+compiler: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+flags: -O3 -DNDEBUG -march=native -std=c++17
+highway: a3f6f68fcc368e5e3025ca25805eabda9d8a456f (cmake Release, hwy_contrib)
+x86-simd-sort: 6e059b14975df2e3c74260ec905167a1be5a34ca (static header API)
+ips4o: 1ceaeda624fb098b0be499a26412af1654cdc8e6 (sequential, libtbb-dev 2021.11.0 for headers)
+ips2ra: dc3ddd51b9abaeb5bf97e8f41a4340c9d83929d6 (sequential)
+affinity: taskset -c 3 for single-thread cells; decomp concurrent cells pin threads to CPUs 0..T-1
+pmu: unavailable in the VM (no perf events)
+sha256:
+71db71ff55b7a3826706121d761ce4ed458a94aa16cec353be1a05666ecd4101  prototypes/agents/avx512-roofline/argsort.cpp
+380330ea13519540c4b247c87076d8f472e1d0a0c1ac9da59a8fa91bbc6c313e  prototypes/agents/avx512-roofline/bench.cpp
+5edd964d714196331e7e699a8ef9580f569626cef34f33c2eea03a1030ba08f8  prototypes/agents/avx512-roofline/decomp.cpp
+2f9eadc201a601ca5963a997a307d45abe783cbea44eabcd5437478706165d50  prototypes/agents/avx512-roofline/fault.cpp
+e276431885342241e814b7c760b5366a79f3f711a7a62f18da4c4fea9d245b96  prototypes/agents/avx512-roofline/narrow.cpp
+c54472ef7e9643aac2d56ca689e684e7de180fca74f42b15389a618530e89a27  prototypes/agents/avx512-roofline/pbw.cpp

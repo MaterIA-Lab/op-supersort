@@ -1,0 +1,3 @@
+lg=24 dist=u32 seed=271 method=msdswwc median_ms=140.588 min=127.617 max=161.902 raw=161.902;155.884;140.588;127.617;138.786
+lg=24 dist=u32 seed=271 method=msdws_diag median_ms=106.001 min=99.150 max=128.360 raw=114.700;104.847;106.001;99.150;128.360
+lg=24 dist=u32 seed=271 method=vqsort median_ms=84.323 min=81.653 max=93.025 raw=90.478;93.025;84.173;81.653;84.323

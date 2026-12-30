@@ -1,0 +1,13 @@
+u32 low12 1048576 huge=0 xss_omp4 1.33 | ips2ra_par4 2.29 | vqsort_1t 2.59 | samplevq_alloc 2.99 | samplevq_reuse 3.00 | ips4o_par4 3.24 | ips4o_par4_pool 3.26
+u32 low12 16777216 huge=0 xss_omp4 13.93 | ips2ra_par4 24.63 | ips4o_par4_pool 34.80 | ips4o_par4 35.34 | samplevq_reuse 41.42 | vqsort_1t 41.83 | samplevq_alloc 51.90
+u32 low12 67108864 huge=0 xss_omp4 75.42 | ips2ra_par4 120.99 | ips4o_par4_pool 152.56 | ips4o_par4 153.22 | samplevq_reuse 155.54 | samplevq_alloc 203.45 | vqsort_1t 203.87
+u32 uniform 1048576 huge=0 xss_omp4 1.87 | samplevq_reuse 2.98 | samplevq_alloc 3.28 | vqsort_1t 3.75 | ips2ra_par4 5.88 | ips4o_par4_pool 6.79 | ips4o_par4 6.89
+u32 uniform 16777216 huge=0 xss_omp4 26.48 | samplevq_reuse 50.06 | samplevq_alloc 63.24 | vqsort_1t 82.76 | ips2ra_par4 104.77 | ips4o_par4 112.77 | ips4o_par4_pool 114.51
+u32 uniform 67108864 huge=0 xss_omp4 120.12 | samplevq_reuse 203.31 | samplevq_alloc 244.15 | vqsort_1t 358.89 | ips2ra_par4 368.20 | ips4o_par4_pool 456.50 | ips4o_par4 476.20
+u32 uniform 268435456 huge=0 xss_omp4 555.04 | samplevq_reuse 845.86 | samplevq_alloc 1226.21 | ips2ra_par4 1546.94 | vqsort_1t 1724.18 | ips4o_par4 1998.64 | ips4o_par4_pool 2145.38
+u64 low12 1048576 huge=0 xss_omp4 2.44 | ips2ra_par4 2.80 | ips4o_par4_pool 3.71 | ips4o_par4 3.82 | samplevq_reuse 4.27 | vqsort_1t 5.20 | samplevq_alloc 5.27
+u64 low12 16777216 huge=0 xss_omp4 32.70 | ips2ra_par4 39.24 | ips4o_par4 44.20 | ips4o_par4_pool 45.37 | samplevq_reuse 48.65 | samplevq_alloc 72.32 | vqsort_1t 84.13
+u64 low12 67108864 huge=0 xss_omp4 163.96 | ips2ra_par4 174.66 | ips4o_par4 196.34 | ips4o_par4_pool 198.48 | samplevq_reuse 222.87 | samplevq_alloc 329.31 | vqsort_1t 407.99
+u64 uniform 1048576 huge=0 xss_omp4 2.80 | samplevq_reuse 4.33 | samplevq_alloc 5.63 | ips2ra_par4 5.84 | ips4o_par4_pool 7.29 | ips4o_par4 7.45 | vqsort_1t 8.39
+u64 uniform 16777216 huge=0 xss_omp4 55.29 | samplevq_reuse 75.29 | samplevq_alloc 97.33 | ips2ra_par4 110.91 | ips4o_par4_pool 125.39 | ips4o_par4 130.02 | vqsort_1t 174.93
+u64 uniform 67108864 huge=0 xss_omp4 254.88 | samplevq_reuse 308.93 | ips2ra_par4 399.13 | samplevq_alloc 405.35 | ips4o_par4 528.12 | ips4o_par4_pool 544.69 | vqsort_1t 783.98

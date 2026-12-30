@@ -1,0 +1,12 @@
+RESULT type=kv dist=uniform n=1048576 threads=4 seed=104729 method=ips2ra_par median_ms=7.4716 min_ms=7.2129 ns_per_key=7.125 raw=7.6639;7.2129;7.4716;8.1221;7.3952;
+RESULT type=kv dist=uniform n=1048576 threads=4 seed=104729 method=xss_soa median_ms=14.5997 min_ms=13.8736 ns_per_key=13.923 raw=15.5907;13.8736;15.1823;14.5997;14.2380;
+RESULT type=kv dist=uniform n=1048576 threads=4 seed=104729 method=memcpy median_ms=6.4976 min_ms=6.1606 ns_per_key=6.197 raw=7.1399;6.4976;6.1606;6.5766;6.4901;
+RESULT type=kv dist=uniform n=1048576 threads=4 seed=130363 method=ips2ra_par median_ms=7.8274 min_ms=7.4119 ns_per_key=7.465 raw=7.8428;7.4119;7.8274;7.6256;8.1467;
+RESULT type=kv dist=uniform n=1048576 threads=4 seed=130363 method=xss_soa median_ms=12.4294 min_ms=12.0672 ns_per_key=11.854 raw=17.7178;12.6196;12.4294;12.0672;12.2657;
+RESULT type=kv dist=uniform n=1048576 threads=4 seed=130363 method=memcpy median_ms=5.5928 min_ms=5.4081 ns_per_key=5.334 raw=5.9987;5.4081;5.8236;5.4203;5.5928;
+RESULT type=kv dist=uniform n=16777216 threads=4 seed=104729 method=ips2ra_par median_ms=160.4332 min_ms=149.8554 ns_per_key=9.563 raw=208.5254;193.0055;160.4332;160.1948;149.8554;
+RESULT type=kv dist=uniform n=16777216 threads=4 seed=104729 method=xss_soa median_ms=343.0472 min_ms=334.3204 ns_per_key=20.447 raw=342.8726;343.0472;334.3204;353.1829;351.5824;
+RESULT type=kv dist=uniform n=16777216 threads=4 seed=104729 method=memcpy median_ms=216.3309 min_ms=192.2414 ns_per_key=12.894 raw=218.3821;216.3309;192.2414;213.0841;226.2944;
+RESULT type=kv dist=uniform n=16777216 threads=4 seed=130363 method=ips2ra_par median_ms=156.1252 min_ms=140.0045 ns_per_key=9.306 raw=159.9440;156.1252;170.1125;153.8027;140.0045;
+RESULT type=kv dist=uniform n=16777216 threads=4 seed=130363 method=xss_soa median_ms=320.0584 min_ms=310.0813 ns_per_key=19.077 raw=356.2184;310.0813;320.0584;314.5832;352.9370;
+RESULT type=kv dist=uniform n=16777216 threads=4 seed=130363 method=memcpy median_ms=221.7471 min_ms=186.9710 ns_per_key=13.217 raw=195.5455;186.9710;252.5044;232.5948;221.7471;

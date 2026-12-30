@@ -1,0 +1,19 @@
+('kv', 16777216, 'ts') dblock2=14.36  pdq=27.68  ips2ra=29.66  xss=30.43  ips4o=32.34  vqsort=37.35
+('kv', 16777216, 'ts6') dblock2=16.34  pdq=27.65  ips2ra=28.25  ips4o=31.63  xss=32.34  vqsort=34.76
+('kv', 16777216, 'tsheavy') dblock2=18.10  xss=28.25  pdq=28.47  ips4o=29.88  ips2ra=31.37  vqsort=35.74
+('kv', 16777216, 'tslate') dblock2=19.73  pdq=30.70  xss=31.45  ips2ra=33.98  vqsort=36.53  ips4o=36.56
+('kv', 16777216, 'uniform') ips2ra=27.07  vqsort=27.56  pdq=28.89  xss=29.50  dblock2=30.64  ips4o=31.80
+('u64', 16777216, 'jit1000') dblock2=4.17  xss=12.09  vqsort=12.35
+('u64', 16777216, 'jit10000') dblock2=4.59  vqsort=13.53  xss=14.35
+('u64', 16777216, 'jit100000') dblock2=4.74  xss=13.18  vqsort=14.54
+('u64', 16777216, 'jit1000000') dblock2=5.72  vqsort=13.68  xss=13.92
+('u64', 16777216, 'jit16000000') xss=12.28  vqsort=14.32  dblock2=17.15
+('u64', 16777216, 'jit256000000') vqsort=12.71  xss=13.40  dblock2=14.34
+('u64', 16777216, 'jit4000000') dblock2=9.94  xss=11.50  vqsort=12.76
+('u64', 16777216, 'jit64000000') vqsort=11.81  xss=13.38  dblock2=14.48
+('u64', 16777216, 'late10') dblock2=7.50  xss=13.13  vqsort=13.90
+('u64', 16777216, 'late100') dblock2=8.38  xss=12.01  vqsort=13.40
+('u64', 16777216, 'late1000') xss=13.89  vqsort=14.44  dblock2=20.20
+('u64', 16777216, 'late30') dblock2=8.18  xss=14.44  vqsort=14.64
+('u64', 16777216, 'late300') dblock2=9.56  xss=13.31  vqsort=14.78
+('u64', 16777216, 'late600') dblock2=11.01  xss=13.68  vqsort=13.95

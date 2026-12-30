@@ -1,0 +1,12 @@
+date_utc: 2026-12-27T09:35:35Z
+host: cloud-linux-x86-avx512 (Intel(R) Xeon(R) Processor @ 2.10GHz, family 6 model 207, 4 vCPU KVM)
+compiler: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+flags: -O3 -march=haswell -mclflushopt -std=c++20 -DNDEBUG -Wall -Wextra (identical to the consumer run)
+cpu_pin: 3
+archived sources (hashes match run.py ARCHIVED):
+2d88413e69ef372638f936143c413d331fdb1e03333b0adc32a29128b2f6b3d3  prototypes/agents/rolling-window-validation/bench.cpp
+76046db6e943ec4bc19b85843f007eec3f99e6ae79e36cf1f33c651c34d9b4f8  prototypes/humans/rolling-slot-argsort/rolling_slot_argsort.hpp
+this run:
+d36be94129a81dd45fe71b0ba649f0a8ee8cc0ade61c0a63b9b7d5be220afb09  prototypes/agents/rolling-age-score/bench.cpp
+6f8e638ad88f004c47f85f69e054909ba91426dd14a863e7f3543892ff8e1651  (extracted) index-reference.inc
+binary: b04e453e1311a12c686718abbaa1f98bcbb8589e7b16812ae95876bdf3ad28d5

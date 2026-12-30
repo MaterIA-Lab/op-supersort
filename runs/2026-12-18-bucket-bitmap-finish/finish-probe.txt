@@ -1,0 +1,9 @@
+lg=20 v1 finish_ms=7.97 ns/key=7.60 ok=1
+lg=20 v2 finish_ms=17.82 ns/key=16.99 ok=1
+lg=20 v3 finish_ms=19.17 ns/key=18.28 ok=1
+lg=24 v1 finish_ms=67.99 ns/key=4.05 ok=1
+lg=24 v2 finish_ms=124.40 ns/key=7.41 ok=1
+lg=24 v3 finish_ms=162.53 ns/key=9.69 ok=1
+lg=26 v1 finish_ms=397.88 ns/key=5.93 ok=1
+lg=26 v2 finish_ms=420.71 ns/key=6.27 ok=1
+lg=26 v3 finish_ms=458.68 ns/key=6.83 ok=1

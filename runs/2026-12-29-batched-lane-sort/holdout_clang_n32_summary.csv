@@ -1,0 +1,4 @@
+seed,bytes,keybits,n,best_ref,best_ref_ms,cand_ms,speedup,pass
+104729,134217728,32,32,xss-net-pf@h0/8192,19.908,11.741,1.696,yes
+130363,134217728,32,32,xss-net-pf@h0/8192,19.941,11.758,1.696,yes
+# passes: 2/2

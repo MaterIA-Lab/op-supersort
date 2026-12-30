@@ -1,0 +1,8 @@
+u64 16777216 1 span36 524287 | best lanedesc margin 1.22x | lanedesc=163.29 xss=198.50 vqsort=211.96 ips2ra=465.50
+u64 16777216 1 span40 524287 | best lanedesc margin 1.03x | lanedesc=181.63 vqsort=186.27 xss=195.06 ips2ra=490.12
+u64 16777216 1 span44 524287 | best lanedesc margin 1.02x | lanedesc=198.72 xss=203.10 vqsort=206.77 ips2ra=486.76
+u64 16777216 1 uniform 524287 | best xss margin 1.10x | xss=183.23 lanedesc=201.64
+u64 16777216 1 span36 6700417 | best lanedesc margin 1.10x | lanedesc=164.49 vqsort=180.91 xss=190.22 ips2ra=403.95
+u64 16777216 1 span40 6700417 | best lanedesc margin 1.06x | lanedesc=165.64 xss=176.15 vqsort=178.80 ips2ra=457.97
+u64 16777216 1 span44 6700417 | best lanedesc margin 1.05x | lanedesc=202.50 xss=212.58 vqsort=220.44 ips2ra=475.33
+u64 16777216 1 uniform 6700417 | best xss margin 1.00x | xss=226.42 lanedesc=227.50

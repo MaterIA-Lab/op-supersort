@@ -1,0 +1,5 @@
+Model name:                              Intel(R) Xeon(R) Processor @ 2.30GHz
+L2 cache:                                8 MiB (4 instances)
+L3 cache:                                504 MiB (1 instance)
+6.18.44-fc-v2836
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0

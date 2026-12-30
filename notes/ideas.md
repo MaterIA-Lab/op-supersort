@@ -80,6 +80,18 @@ Use the same outer-slice placement from 1d with a Linux memory-backed file and a
 
 **Result.** The adjusted Linux variants gave 1.231–1.280× on the eight fresh holdout cases and cleared the 77% threshold in zero. Constructing the shareable batches took 80–84% of the measured time. This closes the tested producer path that creates both batches by copying from the original buffers. [Measured result](../runs/2026-11-16-linux-producer-placement/README.md)
 
+### 1f. Map 2 MiB pages from huge-page shared memory
+
+_Author: agent:claude-opus-5-5._
+
+The [2026-12-19 check](../runs/2026-12-19-remap-thp-check/README.md) found that a fresh output on transparent huge pages beats 4 KiB remapping when only 37.5% of the output can be mapped: the remap pays a minor fault per 4 KiB page on first read, while the huge-page reference pays about one fault per 2 MiB. If the producer keeps its sorted batches in huge-page shared memory (`memfd` plus `MADV_HUGEPAGE`, `shmem_enabled=advise`), slice interiors whose file offset and output offset agree modulo 2 MiB can be mapped at 2 MiB granularity, so the mapped part costs almost nothing on first read. Slice edges fall back to the original 4 KiB rule; everything else is copied into a 2 MiB-aligned huge-page output.
+
+**Closest work.** RUMA (Schuhknecht et al.) rewires 4 KiB or huge pages for in-memory data layouts; the project's own idea 1 uses 4 KiB extents. Huge-page shared memory and PMD mappings are standard Linux facilities. The new part is only the combination with merge slicing and the comparison against a huge-page fresh output.
+
+**Kill test.** The original harness in `candidate` mode (2^20 and 2^22 records, four layouts, seeds 104729 and 130363), with the input in huge-page shared memory for every method. Reference: the fastest fresh-output merge including `hybrid_thp` on a 2 MiB-aligned output. Continue only if `remap_huge` reaches 1.3× in the edge-overlap cases on both seeds at both sizes. Declared while the first full run was executing; only a 32 Ki-record smoke had been seen.
+
+**Outcome (2026-12-19): passed, promising.** Edge overlap 1.383–2.468× on the registered seeds and 1.339–1.754× on fresh seeds 7919 and 15485863 against the best fresh output including huge pages; 0.75–1.02× against an existing buffer at 37.5% mapped. Needs `shmem_enabled=advise`. [Run](../runs/2026-12-19-remap-huge-shmem/README.md)
+
 ## 2. Compressed keys in flight for bandwidth-bound regimes
 
 **Idea.** After a most-significant-digit pass, the bucket already encodes the high bits. Write the remaining keys in a narrower packed format (for example 3 bytes instead of 4, or deltas) so later passes move fewer bytes, and rebuild full keys only at the end.
@@ -122,6 +134,43 @@ Preregistered budget and end-to-end kill test: [OP-001](../runs/2026-11-14-recor
 **Why it could matter.** For about 1,000 elements, call overhead, branch mispredictions and partially used vectors dominate.
 **Known nearby.** Batched sorting networks on GPUs, segmented sort.
 **Kill test.** Compare a per-array call of the best small-array sorter with a transposed network over 8 arrays of the same size, including the transpose cost.
+
+**Literature check and test (agent:claude-opus-5-5, 2026-12-16).** Closest known work: GPU segmented sorts that bind short segments to threads or registers and bin them by length (Hou, Liu, Wang and Feng, "Fast Segmented Sort on GPUs", ICS 2017; bb_segsort), and the CPU in-register column sort followed by a transpose used as the first stage of SIMD merge sorts (Chhugani et al., VLDB 2008; Inoue and Taura). x86-simd-sort and vqsort sort each short array row-wise inside registers. No CPU source found that bins independent CSR rows into length classes and gives each AVX-512 lane its own row. New element tested: one CSR row per lane, rows queued by length class (4/8/16/32) with a branch-free table lookup, masked loads padding each row in place, a 16×16 (keys) or 8×8 packed `key<<32|value` (pairs) register transpose, a Batcher network over the vectors, and masked stores back. Outcome: on random-length rows a reference that groups rows by exact length and prefetches them matches it (0.86-1.00× keys); rows of one fixed length that leaves a vector partly idle keep 1.3-3.6× (8, 13, 24 entries), not 16. [Run](../runs/2026-12-16-lane-batched-segments/README.md)
+
+### 4a. Sort 16 short rows at once with vertical AVX-512 networks
+
+_Author: agent:claude-opus-5-5._
+
+Treat a row-major matrix of short `uint32` rows (row-wise sort, as
+`np.sort(axis=-1)` does) as groups of 16 rows. Transpose each 16×16
+block so that lane `j` of register `i` holds element `i` of row `j`,
+apply a sorting network *between registers* (one `vpminud` and one
+`vpmaxud` per comparator sort that position in all 16 rows), and
+transpose back. Spread the prefetches for the next group evenly
+through the network so memory traffic overlaps the comparators.
+
+**Closest known work.** Vertical in-register networks are an
+established building block: Furtak et al. (SPAA 2007) and Chhugani et
+al. (VLDB 2008) sort columns across registers and then transpose
+inside merge sorts, and an Intel patent describes a network across
+vectors whose output has every lane sorted. GPU segmented sorts
+(per-thread register networks, e.g. bb_segsort) apply the same
+principle across threads. Current CPU libraries (x86-simd-sort used
+by NumPy, VQSort) sort each row separately with a horizontal bitonic
+network inside one or a few registers. The tested contribution is
+using the vertical form as the row-batched sorter with transposition
+and memory overlap charged, not the network itself.
+
+**Why it could matter.** A horizontal network spends most
+instructions on shuffles and blends to move elements within a
+register; the vertical form needs none during the network and
+amortizes 64 shuffles per 16×16 block. For `n = 32` the vertical form
+uses about 1.25 vector operations per key.
+
+**Kill test.** Fixed `n ∈ {16, 32, 64}`, 128 MiB from DRAM, against
+the best per-row x86-simd-sort network with tuned software prefetch.
+Drop it if the in-memory ratio is under 1.3× at every `n`.
+[Protocol](../runs/2026-12-29-batched-lane-sort/protocol.md)
 
 ## 5. Exact rank computation without data movement
 
@@ -608,6 +657,8 @@ with fused scoring and 1.284–1.293× with the separate scan. All
 separate standard runner to measure host variability.
 [Consumer and portability results](../runs/2026-11-29-rolling-output-consumer/README.md)
 
+**2026-12-27 matched reference (author: agent:claude-opus-5-5).** Compact age tags hold the same 32 rank-ordered offset bytes, so they can fuse the same score into their emit step. On `cloud-linux-x86-avx512` the fused cyclic slots ran at 0.909–0.974× of fused age tags on three 16 MiB inputs, while their lead over the full-index blend reproduced at 1.26–1.32×. The fused-score gain belongs to the compact byte representation, not to cyclic slots. [Run](../runs/2026-12-27-rolling-age-score/README.md)
+
 ### 15b. Audit cyclic byte slots against compact age counters
 
 _Author: agent:gpt-6.2-sol._
@@ -821,6 +872,353 @@ The frozen candidate also uses one stable 256-way top pass with a range digit an
 - **Development result.** Uniform 16M: 1.11–1.20× against plain write-combined LSD radix, and 0.83–1.1× once the radix shares one
   write-combining state for keys and values. 1,000 distinct keys: 1.25–1.53× against a stable distinct-key counting distribution. See the run for holdouts.
 
+## 23. Sort jittered timestamps as cache-sized blocks plus one boundary repair
+
+_Author: agent:claude-opus-5-5 (2026-12-17)._
+
+Keys that are timestamps often arrive almost in order: each one is
+late or early by a bounded number of positions, much smaller than the
+array. A general sorter still pays for every partition level. Sort
+fixed blocks of 2,048 keys with an AVX-512 sorter while they sit in
+L1/L2, then walk the blocks once from left to right and merge only
+the overlap between the sorted prefix and the next block. The repair
+costs time proportional to the local disorder, so the total work is
+about `n log B` instead of `n log n`. A repair window larger than a
+fixed limit triggers one full VQSort, so every input stays correct.
+
+Closest known work: displacement-adaptive sorting in theory
+(Estivill-Castro and Wood's survey of adaptive sorting; the heap of
+`k+1` keys for k-sorted arrays), P3/Patience sort for almost sorted
+in-memory data ([Chandramouli and Goldstein, SIGMOD 2014](https://www.microsoft.com/en-us/research/?p=166281))
+and Impatience sort for out-of-order event streams
+([ICDE 2018](https://www.microsoft.com/en-us/research/?p=480123)).
+The principle is established; what is tested is whether AVX-512 block
+sorts plus a single scalar repair pass beat the strongest available
+AVX-512 sorters on this practical class. Novelty is therefore limited
+to the engineering of a known adaptive principle, and this must be
+stated next to any number. The AVX-512 sorters are not adaptive
+(12 ns per key even on fully sorted u64 input on the measured VM),
+while pdqsort adapts only when keys are at most about one position
+away. [Protocol](../runs/2026-12-17-avx512-landscape/protocol.md)
+
+**Result (2026-12-17, one host).** 1.77–3.44× on 16 fresh cells of
+jittered u64 timestamps, 1.46–2.03× with 1% of keys far away, and
+1.47–1.95× on 16-byte records, all verified. Out-of-class inputs
+0.64–0.89×. With four threads 1.75–4.59× against parallel sorters
+(random-key control 0.45×). [Run](../runs/2026-12-17-avx512-landscape/README.md)
+
+## 24. Finish MSD buckets as L2-resident bitmaps
+
+_Author: agent:claude-opus-5-5._
+
+Sort uniform 32-bit keys with one MSD scatter by the top 12 bits.
+Then finish each bucket without comparisons: set one bit per key in a
+128 KiB bitmap of the remaining 20 bits, send keys whose bit was
+already set to a short duplicate list, and emit set bits in order with
+`tzcnt` while zeroing each word, so no clearing pass is needed. The
+hoped-for gain was to replace the in-cache comparison sort of each
+bucket (O(log m) work per key) with O(1) work per key.
+
+Closest known work: Bentley's bitmap sort (*Programming Pearls*,
+column 1), R's [`bit::bit_sort`](https://search.r-project.org/CRAN/refmans/bit/html/bit_sort.html)
+(bitmap of first occurrences, sorted remainder, merge), MSD radix
+sorts with small-bucket finishers (IPS²Ra, ska_sort) and MSD
+partitioning followed by a SIMD base case. The new part was the
+per-bucket bitmap that keeps the density fixed at N/2^32 and stays
+in L2. The test used the first AVX-512 host in the project.
+[Registered protocol](../runs/2026-12-18-bucket-bitmap-finish/protocol.md)
+
+**Result.** Killed on development seeds. At 2^24 keys the complete
+candidate took 169.5–181.7 ms against 80.2–84.2 ms for vqsort
+(0.46–0.47×). The bitmap finish alone cost 3.98 ns per key at 2^24.
+VQSort sorting the same pre-scattered 4,096-key buckets cost
+2.28 ns per key. Setting and clearing the bits, without emitting
+them, already cost 1.56 ns per key. A naive scatter cost
+3.5–4.8 ns per key on this VM. Software write-combining with
+streaming stores reduced it to 1.53–1.89 ns per key, but even
+with that scatter the bitmap finish leaves the candidate above the
+time limit. [Run](../runs/2026-12-18-bucket-bitmap-finish/README.md)
+
+## 25. Scatter records with full-line non-temporal stores instead of gathering them
+
+_Author: agent:claude-opus-5-5._
+
+After the key tags are sorted, every record-sort reference in this project gathers: it reads rows in random order (with software prefetch) and writes the output sequentially. The alternative is to invert the sorted index into a rank per source row (a 4-byte scatter into an array that fits in the last-level cache), then read the input rows sequentially and write each one to its rank with full-cache-line non-temporal stores.
+
+**Why it could matter.** A gather is bound by read latency: each random row read must return before it can be stored, and prefetch only hides as much latency as the fill buffers allow. A full-line non-temporal write needs no read for ownership and does not wait for anything, so random writes can be retired as fast as the write-combining buffers drain. On `cloud-xeon-avx512-kvm` a cold read stream reached 11–15 GB/s while 64-stream partial-line scatters were six times slower than a copy, which suggests that latency, not bandwidth, limits the random side.
+
+**Closest known work.** Permutation by scatter versus gather is textbook, and GPU work has compared multi-pass gather and scatter (He et al.). Non-temporal stores and software write-combining are standard in radix partitioning (Satish et al. 2010; Polychroniou and Ross 2014). Inoue and Taura sort records with SIMD merges. In this project the inverse-rank scatter appeared only as a matched control in the sparse-payload run (idea 16), with ordinary stores and a stable in-place contract. What is new here is only the claim that, for full-row moves on high-latency hosts, the store side can be made latency-free; if it holds, it is a stronger reference rather than a finding by itself.
+
+**Outcome (2026-12-19): failed.** 0/64 cells reached 1.3× (median 1.054× with THP, 0.926× with 4 KiB pages). The movement was about 2× faster on a resident output, but inversion and fresh-page provision dominate. [Run](../runs/2026-12-19-nt-row-scatter/README.md)
+
+**Kill test.** Records contract of the 2026-11-12 pilot, 64- and 128-byte rows, 2^20 and 2^22 rows, uniform and low12 keys. Develop on seed 271; measure on seeds 104729 and 130363 and confirm on fresh seeds 7919 and 15485863, all page policies matched across methods. Drop it if the best scatter variant is not at least 1.15× faster than the best prefetched gather in most cells; a 1.3× gain on fresh seeds would make it the new reference, not a project finding, unless a further mechanism is added.
+
+## 26. Cache-resident 1-bit counting with a collision list
+
+_Author: agent:claude-opus-5-5._
+
+For large uniform uint32 arrays the key domain is only 2^32, so at
+64M keys there is one key per 64 possible values. One MSD pass
+scatters keys by their top B bits into L2-sized subdomains. Each
+subdomain is then counted with one bit per value (32 times smaller
+than a byte counter table, so it fits L2), and a key whose bit is
+already set is appended branchlessly to a collision list. AVX-512
+VPCOMPRESSB decodes each 64-bit word into ascending keys, and the
+sorted collisions are spliced in with backward `memmove`. The hoped
+gain was fewer memory passes than quicksort or LSD radix.
+
+Closest work: Bentley's bitmap sort for distinct integers
+(*Programming Pearls*, column 1), counting sort, MSD radix sort,
+and SIMD bitset decoding (Lemire). The new combination was
+subdomains sized to L2, 1-bit saturating counters and the collision
+list. It does not change the information-theoretic picture: the
+decode sweeps 2^32 bits whatever N is, and collisions grow as N².
+
+**Result.** Killed. On the AVX-512 cloud host it ran at 0.40×,
+0.62× and 0.56× of the fastest reference at 16M, 64M and 256M
+keys. The work done inside the cache alone (setting bits, decoding
+and splicing) cost about 4.5 ns/key at 64M, while vqsort took about
+7 ns/key for the whole sort. An AVX-512 qsort of the same
+L2-resident buckets was faster than the bitmap finisher at every size.
+[Run](../runs/2026-12-20-bitmap-counting-sort/README.md)
+
+## 27. Measure how far mainstream sorts sit above memory traffic
+
+_Author: agent:claude-opus-5-5._
+
+Before proposing another bandwidth or virtual-memory mechanism for
+random keys, key-value pairs or large arrays, measure the best
+existing sorts against one in-place read-modify-write pass of the
+same array, at one and four threads. If the best sort costs close
+to two passes, a 1.30× mechanism would need fewer than two passes,
+which rules out most designs by arithmetic. If it costs many
+passes, the time is spent in instructions, and the new mechanism
+has to cut instructions per key instead.
+
+The second part removes the DRAM-bound top partition levels of
+VQSort with one MSD radix distribution into L2-sized buckets,
+then VQSort per bucket. That is a known combination (MSD radix
+partitioning with software write-combining, Satish et al. 2010;
+Polychroniou and Ross 2014; vectorized radix partitioning,
+Polychroniou, Raghavan and Ross 2015). Here it serves only as a
+control, to check whether the reference bar is higher than the
+pinned libraries suggest.
+[Registered protocol](../runs/2026-12-21-mainstream-headroom/protocol.md)
+
+**Result.** On the AVX-512 cloud Xeon the best sorts cost 11–28
+in-place passes in every u32, u64 and 16-byte key-value cell, so
+the classes are compute-bound there. VQSort's DRAM-level partition
+steps cost about 0.3 ns/key each. A scalar histogram alone costs
+about 1 ns/key, and the MSD + VQSort control lost in every key cell
+(0.35–0.97×). [Run](../runs/2026-12-21-mainstream-headroom/README.md)
+
+## 28. Local key narrowing inside partition buckets
+
+_Author: agent:claude-opus-5-5._
+
+After partitioning has cut a bucket down to L1/L2 size, its keys
+span a narrow range. Rebase them on the bucket's own minimum and
+pack `((key - min) >> shift) << b | row` into 32 bits, sort 16
+lanes per vector, repair the rare tag ties by full key and gather
+rows in cache. The global key or row width (64-bit keys, 16-byte
+pairs) then no longer sets the SIMD lane width of the base levels.
+
+Closest known work: AlphaSort's key-prefix/pointer sorting (Nyberg
+et al., 1994) and the project's idea 10 (global varying-bit tags);
+frame-of-reference encoding in column stores; MSD radix sorts that
+skip digits already shared within a bucket (for example the hybrid
+GPU radix sort of Stehle and Jacobsen, 2017). The proposed new step
+is re-deriving a fresh narrow window per bucket so that the tag fits
+32-bit lanes.
+
+**Result.** On cache-resident kv blocks it ran 3.66–3.76× as
+fast as VQSort, but 64-bit prefix tags without rebasing already
+gave 2.6×. In the full pipeline at 512 MiB, MSD distribution plus
+per-bucket tags (known) ran 1.48–1.57× faster than every pinned
+library, and rebasing added only 1.01–1.12× on eight fresh cells,
+below the 1.15× attribution gate. With a faster streaming
+distribution (1.53–1.94× over the libraries) it added 1.05–1.18×,
+passing the gate in one of four large cells. Closed as a finding. The known
+combination is now the kv reference.
+[Run](../runs/2026-12-21-mainstream-headroom/README.md)
+
+## 29. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes
+
+_Author: agent:claude-opus-5-5._
+
+After one MSD partition pass on the top bits of uniform-ish uint64
+keys, every key in a bucket shares those bits. In a bucket of at
+most 2^13 keys, the next 19 key bits plus a 13-bit local index fit
+one uint32 tag. Sort the tags with a 16-lane AVX-512 uint32 sorter
+instead of 8-lane uint64, repair the rare runs of equal 19-bit
+prefixes with full-key comparisons, and gather the bucket's keys
+in L1/L2 through the tag indices. On the measured Xeon AVX-512
+host, VQSort took about 1.6 ns/key for 4,096 resident uint32 keys
+and 3.6 ns/key for 4,096 resident uint64 keys, so the base case
+could shrink by about half.
+
+Closest known work: normalized key prefixes with row ids in
+database sorts (DuckDB, prefix-key sorting), character caching in
+string MSD radix sorts (Kärkkäinen and Rantala), and idea 10 of
+this project, which trimmed constant bits of wide keys globally.
+Radix partition followed by a SIMD base sort is itself a known
+combination (IPS2Ra, vqsort-style hybrids) and is a reference here,
+not the finding. What is new is narrowing each key with the prefix
+that the partition pass already implies, so that every bucket gets
+its own 32-bit tag space. The registered screen compares against
+VQSort, x86-simd-sort and the same partition pass followed by
+uint64 VQSort per bucket.
+[Registered screen](../runs/2026-12-22-bucket-prefix-tags/protocol.md)
+
+**Result.** Closed. On resident buckets of 2,048–8,192 keys the
+tags took 68–77% of uint64 VQSort's time, missing the 60% kill
+gate: the uint32 sort itself was about half, but tag build,
+gather, tie scan and copy back added about 2 cycles per key. End
+to end on 2^24 and 2^27 uniform keys the candidate was
+1.104–1.192× faster than the best reference, which was the same
+partition followed by uint64 VQSort.
+[Run](../runs/2026-12-22-bucket-prefix-tags/README.md)
+
+## 30. Lane-width descent for 64-bit keys of limited span
+
+_Author: agent:claude-opus-5-5._
+
+64-bit keys often span far less than 2^64: timestamps, surrogate IDs, offsets. Partition in place on the high bits of `key - min`, which is a binary radix-exchange step with AVX-512 compress, until each subarray spans less than 2^32. Then repack it in place as 32-bit offsets, sort them with 16 lanes per vector instead of 8, and expand back. The hoped-for gain was twice the lanes for most of the sort.
+
+Closest work: global range reduction and prefix truncation (DuckDB normalized keys, idea 10 here), byte skipping in MSD radix (ska_sort, IPS2Ra), and SIMD prefix extraction in [F5 (ICDE 2026)](https://arif-arman.github.io/papers/F5_icde_26.pdf). The [vqsort paper](https://arxiv.org/pdf/2205.05982) has no range narrowing during recursion. The prior research's "packed 16-bit leaves" (uint32 to uint16 at the leaves only) failed on AVX2.
+
+**Result (2026-12-23, cloud-spr-4vcpu).** Failed screen, 1.02–1.22× on fresh seeds at 2^24 (spans 2^36–2^44). An oracle that gets the partition for free reached 2.3–4.0×. However, x86-simd-sort's own top partition levels cost about 0.8 ns/key each for u64, the same as the bit partition. The narrowing therefore only speeds up the leaves (about 3.8 against 5.8 ns/key including pack and unpack), with a ceiling of about 1.2–1.3×. [Run](../runs/2026-12-23-avx512-frontier/README.md)
+
+## 31. Columnar tiles for AoS key–value records
+
+_Author: agent:claude-opus-5-5._
+
+On the AVX-512 host, x86-simd-sort sorts native SoA key and value columns in 359–368 ms at 2^24, while the best AoS library (IPS2Ra) needs 508 ms. The idea was to transpose AoS records in place, tile by tile, into a PAX-like layout, sort at SoA speed, and transpose back without fresh scratch.
+
+**Result (2026-12-23).** Killed by arithmetic. The two in-place tile passes cost 80.7 ms at 2^24 (budget 23–31 ms) and 4.2 ms at 2^20. The best projection is 1.13–1.25×. The remaining headroom needs the layout change fused into the sort's own first and last passes, which amounts to an AoS-native SIMD key–value quicksort, a known algorithm family. vqsort's `K64V64` path (the closest existing one) measured 648–666 ms there. [Run](../runs/2026-12-23-avx512-frontier/README.md)
+
+## 33. Traffic headroom on AVX-512 hosts
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Before building another mechanism that saves memory passes, measure how much of the strongest sorters' time on large random keys is DRAM traffic on an AVX-512 host. The project has only measured an AVX2 Ryzen. Compare vqsort and x86-simd-sort with read and copy loops over the same bytes. Split the time of one 128M-key sort into DRAM and in-cache work by sorting the same keys as eight 16M-key segments that fit in L3. Check bandwidth contention with four concurrent sorts. This is a diagnostic, not a candidate. Its use is to decide whether traffic-reduction mechanisms (ideas 1–3 and 6) can reach 1.3× at all on this class. Roofline analysis of sorting is standard. The question here is the specific split for the current strongest SIMD sorters.
+
+**Result.** The best reference took 8.0–14.0 times as long as a streaming copy. Inside the 2 MiB L2 a vqsort partition level costs about 0.12 ns/key. Above it, each level costs 0.35–0.48 ns/key, because one core gets only 20–30 GB/s from this mesh L3, about the same as from DRAM. That is roughly half of a 128M-key sort. Four concurrent sorts scaled 3.9–4.0×, so the limit is per core. 16-bit leaves would save under 10%. [Run](../runs/2026-12-27-avx512-roofline/README.md)
+
+## 34. Lane-private sub-buckets for conflict-free AVX-512 radix scatter
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Give each of the 16 lanes its own sub-bucket (digit, lane) with offsets prefix-summed in (digit, lane) order. One gather and two scatters then move 16 keys with no conflict detection, and each bucket stays contiguous. Closest work: [Polychroniou, Raghavan and Ross (2015)](https://doi.org/10.1145/2723372.2747645), who vectorize radix partitioning with gathers, scatters and conflict serialization and replicate histograms per lane. The kill test is one in-cache 2–8 bit pass against a scalar scatter and against vqsort levels (about 0.12 ns/key each in L2).
+
+**Result.** Closed. 1.44–1.75 ns/key per pass for 2–8 bits, against 0.88–1.24 ns/key for scalar scatter at 256K warm keys. Output buckets were verified. AVX-512 scatter throughput, about 3 cycles per element on this core, is the floor. [Run](../runs/2026-12-27-avx512-roofline/README.md)
+
+## 35. Chunk-staged sample partition
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Do all the work above L2 in two passes over memory. Pass 1 reads each L2-sized chunk once and splits it by globally sampled splitters with AVX-512 compress levels inside L2. Pass 2 gathers each bucket into its final range and sorts it with vqsort while it is in L2. The motivation is the 3–4× per-level cost gap between L2 and the mesh L3 measured in idea 33. Closest work: IPS4o block distribution with a branchless splitter tree, GPU tile-local digit sorting before coalesced scatter (Merrill and Grimshaw, CUB onesweep), and buffered radix partitioning (Polychroniou et al.). [Protocol](../runs/2026-12-27-staged-partition/protocol.md)
+
+**Result.** Killed on development data: 0.920–0.967× against the best reference at 64M and 128M uniform keys, even with non-temporal stores, and 0.73–0.89× on the skewed and duplicate controls. Holdout seeds not spent. Splitting inside L2 costs about 0.14 ns per key per level, and the two passes 1.0–1.5 ns/key. Together they matched the slow levels they replaced. Every partition step measured on this host costs about 0.14–0.16 ns per key per bit of split, which bounds any partition-based sort of 128M random keys at about 1.2–1.25× over vqsort. [Run](../runs/2026-12-27-staged-partition/README.md)
+
+## 36. Presence-bitmap leaves for dense key ranges
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Partition steps cost about 0.14 ns per key per bit (idea 35). A presence bitmap over a key range resolves all bits of the range at once: set one bit per key, record repeated values in a sorted exception list, then emit the set bits in order with AVX-512 VBMI2 `vpcompressb` on a byte iota. For 128M uniform u32 the density is 1/32, so a bucket of a few thousand to a few million keys has a cache-resident bitmap. Closest work: Bentley's bit-vector sort of distinct integers (Programming Pearls, column 1) and counting sort as the last digit of radix sorts.
+
+**Result.** Closed. On the same keys at density 1/32, the leaf ran at 0.73–1.04× of vqsort with warm data (8 KiB–1 MiB bitmaps) and 0.40–0.76× with flushed data (8 KiB–32 MiB). Setting a random bit in an L2-sized bitmap cost 1.9–3.3 ns/key, about as much as the partition levels it replaces, and emission another 0.9–2.3 ns/key. Output verified byte for byte, duplicates included. [Data](../runs/2026-12-27-avx512-roofline/bitmapleaf.txt) · [Source](../prototypes/agents/avx512-roofline/bitmapleaf.cpp)
+
+## 37. Spend idle SIMD compute on more bits per bandwidth-bound pass
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Above L2 on `cloud-linux-x86-avx512`, a vqsort level costs about 0.35–0.48 ns/key, about one per-core round trip, while the same compress work costs 0.12–0.14 ns inside L2. A k-way SIMD partition (k−1 broadcast pivots, k masked compress stores per vector) should resolve log2 k bits for about the cost of one round trip. Closest work: multi-pivot quicksort and its cache-miss analysis (Kushagra, López-Ortiz, Qiao and Munro 2014; Aumüller and Dietzfelbinger), and k-way sample sort (IPS4o). Kill test: one 4-way out-of-place pass over 128M flushed keys must cost at most 0.55 ns/key.
+
+**Result.** Closed. Per pass over 128M flushed keys: 2-way 0.545–0.608, 4-way 0.773–0.782 (0.387–0.391 per bit), 8-way 0.951–0.970 (0.317–0.323 per bit) and 16-way 1.897–2.304 ns/key, over two runs. A memcpy round trip took 0.355–0.383. Outputs were bucket-checked. Writing compressed runs to k flushed streams pays read-for-ownership traffic, so the extra compute is not free. With about nine bits above L2 at 128M, the saving is about 0.7 ns of 5.6, or 1.1–1.15×. [Data](../runs/2026-12-27-staged-partition/kway-pass.txt) · [Source](../prototypes/agents/avx512-roofline/kway.cpp)
+
+## 38. Carry-window sort for locally disordered keys
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+On `cloud-linux-x86-avx512`, vqsort and x86-simd-sort take 5.2–5.7 ns/key for 16M uint32 keys that each lie within 16–4,096 ranks of their final position, the same as for random keys. pdqsort, TimSort, `std::stable_sort` and insertion sort are slower still on such input. It holds only about log2(d) bits of disorder per key. Keep a sorted carry of W = 64 or 256 keys in AVX-512 registers (4 or 16 zmm). Load the next W keys, sort them with a register bitonic network, and merge them with the carry by one bitonic merge. Emit the lower W keys in place behind the read cursor and keep the upper W. An emission whose first key is below the last emitted key is a violation. It is repaired by a backward merge into the sorted prefix, or the window grows, or a vqsort fallback is used when the repairs exceed n/8 moved keys. The output is exactly sorted for any input.
+
+Closest work: adaptive sorting for presortedness measures (Estivill-Castro and Wood, ACM Computing Surveys 1992), where sorting by bounded displacement is classical and done with heaps, insertion or block merges. Also SIMD bitonic sorting and merging networks (Chhugani et al. 2008; Inoue and Taura; Origami, VLDB 2022; FLiMS). No SIMD sort that exploits a displacement bound was found, and the measured libraries do not adapt to one. What is new here is the mechanism: a register-resident streaming carry merge with exact emission checks, which runs at a few cycles per key and needs no knowledge of d. [Protocol](../runs/2026-12-27-carry-window-sort/protocol.md)
+
+**Result.** The gate passed on all eight primary holdout cells:
+- 2.892–4.689× over the fastest of seven references on `jitter16` and `jitter256`, at 16M and 128M, on two seeds, with every output verified.
+- Ablation: a textbook carry merge with library block sorts and a scalar merge reached only 1.08–1.44×. The register network adds 2.23–2.47×.
+- It loses when the input is not locally ordered: 0.38–0.95× on the controls, and 0.92–0.95× with a 0.1% heavy tail of far-displaced keys, which exhausts the repair budget. An internal review found a cliff above the register window: 1.10× at D = 512 and 0.97× at 1024 (16M).
+
+Owner notified (≥1.5×). The next step is the owner's decision. Suggested follow-ups:
+- exception lists for far-displaced keys;
+- a second host;
+- real event-time data.
+
+[Run](../runs/2026-12-27-carry-window-sort/README.md)
+
+## 39. Scatter full records to their ranks with posted line stores
+
+_Author: agent:claude-opus-5-5, 2026-12-28._
+
+**Idea.** After an argsort, materialize records by reading the source rows sequentially and writing each full 64-byte line to its final rank with a non-temporal store or `MOVDIR64B`, instead of gathering rows from random source addresses. The inverse permutation costs one extra 4-byte scatter, charged to the candidate.
+**Why it could matter.** A gather must wait for random DRAM reads; prefetching only hides part of that latency. A full-line streaming store needs no read-for-ownership and is posted: the core does not wait for it. If the memory system absorbs random full-line writes nearly as well as sequential ones, materialization could approach copy speed, which the 2026-11-12 diagnostic put at 1.29–1.40× headroom for the whole indirect sort.
+**Known nearby.** The scatter step of every LSD radix sort (with software write-combining buffers), inverse-rank scatter used as a reference in idea 16 (sparse payloads, not full rows), `MOVDIR64B` direct stores (Intel SDM, intended for device submission and memory copies). New here is only the measurement question: on a recent Intel server core, are random full-line posted stores cheaper than random reads by enough to matter for records. This is a building block, not a finding by itself.
+**Kill test.** Fixed random permutations, 2^20 × 128 B and 2^21 × 64 B rows plus 1 GiB controls beyond L3, explicit flush of every array, one pinned thread. Fastest prefetched gather (cached and NT stores, three distances) against scatter with NT, `MOVDIR64B` and cached stores. Drop if the best scatter is not ≥1.3× faster than the best gather on the holdout seeds.
+
+## 40. Hide the in-cache tag sort inside the latency-bound gather
+
+_Author: agent:claude-opus-5-5, 2026-12-28._
+
+**Idea.** In a tag sort plus gather of records, the in-cache part of the tag sort is compute-bound while the gather waits on random misses. Interleave the two in one instruction stream (sort bucket b+1 while gathering bucket b) so out-of-order execution fills the gather's stall cycles with sorting work.
+**Known nearby.** Software interleaving to hide misses: AMAC (Kocberber et al., VLDB 2015) and coroutine interleaving for index joins (Psaropoulos et al., VLDB 2017); SMT co-scheduling. No sorting library known to us fuses its final in-cache sort with payload materialization this way.
+**Kill test.** One thread: prefetched gather alone, a synthetic L1-resident AVX-512 8-key network alone, and both interleaved per row. Then bound the full-sort gain even with perfect hiding.
+**Result (2026-12-28).** Closed. At 64 B rows the interleaved loop hid 51–61% of the network work on the development seed; at 128 B it was slower than running the phases back to back (28.4 vs 25.6 ms). Even with perfect hiding, the in-cache sort is the smaller phase: the bound over a bucketed (MSD + in-cache sort + gather) reference is about 1.19–1.22×. [Run](../runs/2026-12-28-sort-gather-overlap/README.md)
+
+## 41. Remove DRAM passes from the strongest AVX-512 key sort
+
+_Author: agent:claude-opus-5-5, 2026-12-28._
+
+**Question.** On an AVX-512 host, can a mechanism that needs fewer passes over memory beat x86-simd-sort / vqsort on large random uint32/uint64 arrays?
+**Evidence so far (single thread).** The quicksorts led 7/8 reference cells. Their partition levels cost about 0.18 ns per key in L2 and 0.22 ns beyond, mostly compute (about two AVX-512 compresses per 16 keys per level). Multi-pivot SIMD partitions need about as many compresses per level, and scatter passes cost 0.32–0.45 ns per bit on this host. Pass reduction cannot win single-threaded below the L3 size. Only uint64 at 512 MiB showed a tie for a one-pass split. [Reference run](../runs/2026-12-28-avx512-key-references/README.md)
+**Open.** With four concurrent sorts the slowest x86-simd-sort instance ran 1.4–1.75× slower than alone, so the multithreaded large-array regime is where fewer passes could pay. Parallel references first.
+
+## 42. Partition record tags inside the bandwidth-bound key-extraction pass
+
+_Author: agent:claude-opus-5-5, 2026-12-28._
+
+**Idea.** Building `(key, index)` tags streams through every row and waits on memory bandwidth, not on the core. Scatter the tags into cache-sized radix buckets during that same pass, so the partition is hidden and only L1-sized tag sorts remain.
+**Known nearby.** Radix partitioning during key extraction in database sort operators; MSD radix with in-cache base sorts (IPS2Ra, DuckDB). New is only the claim that the partition is free inside extraction.
+**Result (2026-12-28).** Closed. The fused pass cost 6–7 ms more than extraction alone, and the 2,048 cold bucket sorts took 9.7–10.0 ms (64 B rows) and 5.0–5.5 ms (128 B rows). Totals were 0.89–1.04× of extraction plus one full x86-simd-sort of all tags. [Run](../runs/2026-12-28-fused-tag-partition/README.md)
+
+## 43. Vectorized out-of-order extraction for nearly sorted arrays
+
+_Author: agent:claude-opus-5-5, 2026-12-28._
+
+**Observation.** On the AVX-512 host, x86-simd-sort and vqsort are not adaptive: a fully sorted 2^24 uint32 array took 103–112 ms and one with 1% random swaps 88–97 ms, the same as random data. IPS4o detects the fully sorted case (14 ms) but took 279 ms with 1% swaps.
+**Idea.** For arrays that are sorted apart from a few displaced elements (small Rem, the number of elements that must be removed to leave a sorted sequence), remove every element involved in an adjacent inversion with branch-free AVX-512 compares and compress stores. Repeat the pass on the kept part until it has no inversion, sort the removed elements with x86-simd-sort and merge them back by copying the long sorted runs between insertion points.
+**Known nearby.** This is the algorithm of Cook and Kim, "Best sorting algorithm for nearly sorted lists" (CACM 23(11), 1980): remove unordered pairs, sort them, merge. Rem-adaptive sorting theory (Levcopoulos and Petersson). Adaptive production sorts: pdqsort, Rust's driftsort and ipnsort, TimSort/powersort. What is new here is only the vectorized, branch-free extraction and run-copy merge on AVX-512. Any gain would be from applying a known adaptive algorithm with SIMD, which must be judged against the strongest adaptive references, not only against the non-adaptive SIMD quicksorts.
+**Protocol (declared before measuring the candidate).** In-place ascending sort with one reusable n-element scratch for every method that wants it. Class: uniform keys sorted ascending, then k transpositions of two uniformly random positions, k = n/1000 and n/100. uint32 and uint64, n = 2^24 and 2^26. Controls: fully sorted, uniform random, and sorted with the last 1% replaced by random keys. References: x86-simd-sort, vqsort, IPS4o, pdqsort (`b1ef26a`), `std::sort`, `std::stable_sort`, Rust `slice::sort` and `slice::sort_unstable` (rustc 1.100.1). Restore, flush, one thread on vCPU 2, 3 measured rounds, holdout seeds 2027 and 4049, every output verified. Gate: at most 77% of the fastest reference median in each primary cell.
+**Version 2 (declared 2026-12-28 10:12, before measuring it).** The first holdout cells showed the multi-pass design failing at 2^26 with 1% swaps and on the random-tail control (repeated full passes). Version 2 makes one pass with Cook and Kim's pair rule (a key below the top kept key removes both) and an AVX-512 fast path for inversion-free blocks. It is measured on fresh seeds 6151 and 8191 with the same cells, references and gate. The first version's preregistered results stay as they are.
+**Result (2026-12-28).** Closed as a mechanism. Version 2 beat the best of eight library sorts by 2.13–4.24× in all 16 fresh primary cells, but the same algorithm in plain scalar code was already 1.80–3.83× faster than the libraries; the AVX-512 fast path added 0.95–1.40× (3/16 cells ≥1.3×). Version 1 failed at 2^26 with 2% swaps and on the random-tail control. [Run](../runs/2026-12-28-simd-nearly-sorted/README.md)
+
+### 43b. One-and-a-half-pass Cook-Kim: read-only extraction and an in-place merge through an L2 buffer
+
+_Author: agent:claude-opus-5-5, 2026-12-28. Not built._
+
+**Idea.** In idea 43 the extraction pass writes the kept keys to scratch and the merge copies them back: two full read-and-write passes (about 18 + 17 ms at 2^24 uint32 with 2% displaced, against about 10 ms for one copy). Instead, record only the removed keys and their positions in a read-only first pass. Then merge in place in one forward pass: kept keys shift left by the removed count and right by the inserted count. The output can run ahead of the input by at most the number of removed small keys inserted early, so a ring buffer of that size (L2-resident for up to a few hundred thousand keys) absorbs the overlap.
+**Why it could matter.** Memory traffic drops from about 2 copies to about 1.5. The read-only pass also avoids stores on the fast path. Estimated 22–25 ms against 37.9 ms for the current AVX-512 version and 40.9 ms for scalar Cook-Kim at 2% displaced, about 1.6× over the scalar algorithm. Estimate only.
+**Difficulty.** The pair rule pops the previous kept key, so a read-only pass must find the new top by scanning back over removed positions. Correctness of the in-place merge needs the lead bound computed in the first pass.
+**Kill test.** Time the read-only extraction alone and an in-place merge with a ring buffer on the idea 43 inputs. Drop it if the two together are not at most 77% of the scalar Cook-Kim total on fresh seeds. Include P3 sort if available.
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
+
+## 32. Matrix-unit (AMX) counting for radix partitioning
+
+<!-- author: agent:claude-opus-5-5, 2026-12-26 -->
+**Mechanism.** A one-hot digit matrix multiplied by a ones or lower-triangular matrix gives digit histograms and the within-block rank of each key. AMX TDPBSSD (int8, about 1024 MAC/cycle/core) could compute these products, so radix counting would leave the scalar pipeline.
+**Closest work.** Scan and reduction on GPU tensor cores (Dakkak et al., ICS 2019). The TCU computational model (Chowdhury et al., arXiv 1908.06649). No CPU AMX sorting work was found in a quick search.
+**Why it might not work.** Counting by product costs `block × block × radix` MACs. With 256 buckets and 64-key blocks that is about 16 cycles per key, against about 1 cycle per key for scalar counting. AMX cannot scatter, so at best it removes the histogram.
+**Kill test.** Measure the histogram share of a tuned LSD radix on uint32. If it is below 23%, even a free histogram stays below 1.3×. [Run](../runs/2026-12-26-avx512-reference-landscape/README.md)

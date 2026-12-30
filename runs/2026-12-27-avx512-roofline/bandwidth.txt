@@ -1,0 +1,6 @@
+threads 1 memcpy copy 512MB: 50.5 ms = 10.64 GB/s (read+write 21.27)
+threads 1 NT copy 512MB: 56.7 ms = 9.47 GB/s (read+write 18.94)
+threads 2 memcpy copy 512MB: 28.4 ms = 18.91 GB/s (read+write 37.82)
+threads 2 NT copy 512MB: 32.0 ms = 16.77 GB/s (read+write 33.55)
+threads 4 memcpy copy 512MB: 21.9 ms = 24.46 GB/s (read+write 48.92)
+threads 4 NT copy 512MB: 17.0 ms = 31.67 GB/s (read+write 63.34)

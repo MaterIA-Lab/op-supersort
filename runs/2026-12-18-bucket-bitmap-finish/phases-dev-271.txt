@@ -1,0 +1,10 @@
+lg=20 B=8 total=12.59 hist=0.40 scatter=2.42 finish=9.69 sorted=1
+lg=20 B=10 total=10.80 hist=0.45 scatter=2.35 finish=7.98 sorted=1
+lg=20 B=12 total=10.56 hist=0.47 scatter=2.47 finish=7.61 sorted=1
+lg=20 B=14 total=12.11 hist=0.98 scatter=3.29 finish=7.83 sorted=1
+lg=20 B=16 total=15.26 hist=1.26 scatter=5.35 finish=8.62 sorted=1
+lg=24 B=8 total=181.05 hist=16.87 scatter=51.66 finish=110.29 sorted=1
+lg=24 B=10 total=158.98 hist=20.13 scatter=63.05 finish=73.55 sorted=1
+lg=24 B=12 total=163.12 hist=9.61 scatter=83.86 finish=67.53 sorted=1
+lg=24 B=14 total=183.83 hist=16.82 scatter=90.79 finish=74.64 sorted=1
+lg=24 B=16 total=230.77 hist=19.48 scatter=130.16 finish=78.51 sorted=1

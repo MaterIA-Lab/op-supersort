@@ -1,0 +1,4 @@
+xss_keyvalue_native_soa n=16777216 seed=524287 median_ms=358.71 min_ms=343.60
+xss_keyvalue_native_soa n=1048576 seed=524287 median_ms=16.77 min_ms=16.14
+xss_keyvalue_native_soa n=16777216 seed=6700417 median_ms=367.88 min_ms=365.25
+xss_keyvalue_native_soa n=1048576 seed=6700417 median_ms=17.19 min_ms=16.48

@@ -1,0 +1,20 @@
+windows,shape,input,comparison,best_reference,reference_ms,best_slots,slots_ms,speedup
+1024,uniform,2110247,sort,sort_blend_stream,0.012,sort_slots_stream,0.010,1.272
+1024,uniform,2110247,scan,scan_blend_cached,0.037,scan_slots_stream,0.038,0.966
+1024,uniform,2110247,fused,fused_blend_stream,0.026,fused_slots_stream,0.013,2.032
+1024,uniform,2287219,sort,sort_blend_stream,0.014,sort_slots_stream,0.010,1.457
+1024,uniform,2287219,scan,scan_blend_stream,0.043,scan_slots_cached,0.022,1.949
+1024,uniform,2287219,fused,fused_blend_stream,0.027,fused_slots_stream,0.015,1.760
+131072,uniform,2110247,sort,sort_blend_stream,2.263,sort_slots_stream,1.626,1.392
+131072,uniform,2110247,scan,scan_blend_stream,3.471,scan_slots_stream,3.107,1.117
+131072,uniform,2110247,fused,fused_blend_stream,2.289,fused_slots_stream,1.784,1.283
+131072,uniform,2287219,sort,sort_blend_stream,2.019,sort_slots_stream,1.629,1.240
+131072,uniform,2287219,scan,scan_blend_stream,3.666,scan_slots_stream,3.109,1.179
+131072,uniform,2287219,fused,fused_blend_stream,2.265,fused_slots_stream,1.792,1.264
+524288,uniform,2110247,sort,sort_blend_stream,8.061,sort_slots_stream,6.378,1.264
+524288,uniform,2110247,scan,scan_blend_stream,15.359,scan_slots_stream,13.210,1.163
+524288,uniform,2110247,fused,fused_blend_stream,9.151,fused_slots_stream,7.179,1.275
+524288,uniform,2287219,sort,sort_blend_stream,8.065,sort_slots_stream,6.446,1.251
+524288,uniform,2287219,scan,scan_blend_stream,14.999,scan_slots_stream,13.286,1.129
+524288,uniform,2287219,fused,fused_blend_stream,9.071,fused_slots_stream,7.162,1.266
+Primary passes by candidate store: {'sort': {'cached': 0, 'stream': 1}, 'scan': {'cached': 0, 'stream': 0}, 'fused': {'cached': 0, 'stream': 0}}

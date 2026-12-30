@@ -1,0 +1,10 @@
+n=134217728 2-way  one pass 0.608 ns/key = 0.608 ns per resolved bit
+n=134217728 4-way  one pass 0.782 ns/key = 0.391 ns per resolved bit
+n=134217728 8-way  one pass 0.951 ns/key = 0.317 ns per resolved bit
+n=134217728 16-way one pass 2.304 ns/key = 0.576 ns per resolved bit
+n=134217728 memcpy round trip 0.383 ns/key
+n=262144 2-way  one pass 0.493 ns/key = 0.493 ns per resolved bit
+n=262144 4-way  one pass 0.469 ns/key = 0.234 ns per resolved bit
+n=262144 8-way  one pass 0.920 ns/key = 0.307 ns per resolved bit
+n=262144 16-way one pass 1.950 ns/key = 0.487 ns per resolved bit
+n=262144 memcpy round trip 0.491 ns/key

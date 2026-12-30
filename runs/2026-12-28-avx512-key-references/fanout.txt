@@ -1,0 +1,9 @@
+fanout      2 scatter 1.612 ns/key
+fanout      4 scatter 1.466 ns/key
+fanout     16 scatter 1.283 ns/key
+fanout     64 scatter 2.919 ns/key
+fanout    256 scatter 3.629 ns/key
+fanout   1024 scatter 3.594 ns/key
+fanout   4096 scatter 4.345 ns/key
+fanout  16384 scatter 4.256 ns/key
+fanout  65536 scatter 6.008 ns/key

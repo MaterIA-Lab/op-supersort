@@ -1,0 +1,4 @@
+# L2D_FT seed=1 rows=1048576 nnz=13611012 mean_len=12.98 max_len=13 nnz_in_rows_le32=1.000
+# L2D_HASH seed=1 rows=1048576 nnz=13611012 mean_len=12.98 max_len=13 nnz_in_rows_le32=1.000
+# L3D_FT seed=1 rows=1048576 nnz=25756928 mean_len=24.56 max_len=25 nnz_in_rows_le32=1.000
+# L3D_HASH seed=1 rows=1048576 nnz=25756928 mean_len=24.56 max_len=25 nnz_in_rows_le32=1.000

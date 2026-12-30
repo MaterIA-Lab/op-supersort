@@ -1,0 +1,10 @@
+k=16 R=65536 (8 KiB bitmap) m=2048 density 1/32 flush=1: vqsort 2.148 ns/key, bitmap 3.427 ns/key (set 3.980 emit 2.028, dups 27) ratio 0.63
+k=20 R=1048576 (128 KiB bitmap) m=32768 density 1/32 flush=1: vqsort 2.615 ns/key, bitmap 3.420 ns/key (set 1.757 emit 1.660, dups 512) ratio 0.76
+k=23 R=8388608 (1024 KiB bitmap) m=262144 density 1/32 flush=1: vqsort 2.696 ns/key, bitmap 4.886 ns/key (set 3.357 emit 2.002, dups 4025) ratio 0.55
+k=26 R=67108864 (8192 KiB bitmap) m=2097152 density 1/32 flush=1: vqsort 3.365 ns/key, bitmap 8.391 ns/key (set 6.339 emit 2.269, dups 32560) ratio 0.40
+k=28 R=268435456 (32768 KiB bitmap) m=8388608 density 1/32 flush=1: vqsort 3.909 ns/key, bitmap 9.661 ns/key (set 8.114 emit 2.309, dups 129485) ratio 0.40
+k=23 R=8388608 (1024 KiB bitmap) m=1048576 density 1/8 flush=1: vqsort 3.778 ns/key, bitmap 7.467 ns/key (set 2.408 emit 5.058, dups 63148) ratio 0.51
+k=23 R=8388608 (1024 KiB bitmap) m=65536 density 1/128 flush=1: vqsort 2.465 ns/key, bitmap 12.303 ns/key (set 8.330 emit 7.522, dups 273) ratio 0.20
+k=16 R=65536 (8 KiB bitmap) m=2048 density 1/32 flush=0: vqsort 1.853 ns/key, bitmap 1.773 ns/key (set 0.902 emit 0.841, dups 27) ratio 1.04
+k=20 R=1048576 (128 KiB bitmap) m=32768 density 1/32 flush=0: vqsort 2.467 ns/key, bitmap 2.955 ns/key (set 1.620 emit 2.252, dups 512) ratio 0.83
+k=23 R=8388608 (1024 KiB bitmap) m=262144 density 1/32 flush=0: vqsort 3.055 ns/key, bitmap 4.198 ns/key (set 2.094 emit 2.157, dups 4025) ratio 0.73

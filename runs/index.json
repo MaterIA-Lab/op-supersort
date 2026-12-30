@@ -959,6 +959,448 @@
       "title_es": "Coordinación para agentes que trabajan en paralelo"
     },
     {
+      "id": "2026-12-16-lane-batched-segments",
+      "path": "runs/2026-12-16-lane-batched-segments/",
+      "title": "One CSR row per AVX-512 lane for sorting many short rows",
+      "date": "2026-12-16 16:05",
+      "verdict": "promising",
+      "summary": "Giving each AVX-512 lane its own short sparse-matrix row first looked 1.4-2.1× faster than per-row sorters, but a known-technique reference that groups rows by exact length and prefetches each row matched it on random short rows (0.86-1.00× for column numbers, 1.19-1.33× with values). The gain survives on rows of one fixed length that does not fill a vector: 1.84-3.64× at 8 entries, 2.06-2.37× at 13, 1.33-1.66× at 24-25, but about 1.0× for keys at exactly 16. One thread, one host.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, scheduled Claude Code cloud session)",
+      "agent": "claude",
+      "host": "claude-cloud-xeon-avx512",
+      "closes": [
+        "lane-batched sort as a general win for random-length short rows"
+      ],
+      "cost": "not captured",
+      "idea": "4. Batches of small sorts across SIMD lanes",
+      "result": "vs strongest references incl. prefetch: random-length rows 0.86-1.00× keys, 1.19-1.33× pairs; fixed-length rows 1.84-3.64× (8), 2.06-2.37× (13), 1.28-1.66× (24-25), 0.97-1.03× keys at 16; R-MAT 0.89-0.97×",
+      "baseline": "Fastest of per-row x86-simd-sort and vqsort, x86-simd-sort networks called directly, rows grouped by length class or exact length then sorted by scalar branch-free or x86-simd-sort networks with and without software prefetch, double-transpose counting sort and global vqsort, same invocation",
+      "opens": [
+        "lane-batched sorting of fixed-length segments whose length does not fill a vector"
+      ],
+      "speedup": [
+        0.86,
+        3.64
+      ],
+      "how": "A sparse matrix stores each row's column numbers in an unsorted list that must be sorted. Instead of sorting one short list at a time, the sorter collects 16 lists of similar length, puts each list into its own lane of a 512-bit vector register so the comparisons for all 16 lists happen in the same instructions, then writes each list back.",
+      "compared_with": "The fastest of several ways to sort each row on the same machine and thread, including the vectorized libraries x86-simd-sort and vqsort called per row, their small-array networks called directly, insertion sort, std::sort, and sorting the whole matrix at once by transposing it twice or with one big vectorized sort.",
+      "faster_where": "One thread, one cloud Xeon with AVX-512, 13-26 million entries. Against the first set of references it ran 1.86-2.12× faster on random rows of 1-16 entries. A stronger reference built from known techniques (rows queued by exact length, a simple branch-free network for very short rows, and a prefetch of each row when it is queued) matched it: 0.86-1.00× for column numbers alone and 1.19-1.33× with values. When every row has the same length it stayed faster: 1.84-3.64× at 8 entries, 2.06-2.37× at 13 (random rows and 2D stencil products), 1.28-1.66× at 24-25, but only 0.97-1.03× for column numbers at exactly 16 entries, where one row fills one vector register. R-MAT graphs were 3-11% slower.",
+      "title_es": "Una fila CSR por carril AVX-512 para ordenar muchas filas cortas",
+      "how_es": "Una matriz dispersa guarda los números de columna de cada fila en una lista desordenada que hay que ordenar. En lugar de ordenar una lista corta cada vez, el método reúne 16 listas de longitud parecida, coloca cada una en su propio carril de un registro vectorial de 512 bits para que las comparaciones de las 16 listas se hagan con las mismas instrucciones, y después devuelve cada lista a su sitio.",
+      "compared_with_es": "La más rápida de varias formas de ordenar cada fila en la misma máquina e hilo, incluidas las bibliotecas vectorizadas x86-simd-sort y vqsort llamadas por fila, sus redes para arreglos pequeños llamadas directamente, ordenación por inserción, std::sort, y ordenar toda la matriz de una vez transponiéndola dos veces o con una sola ordenación vectorizada.",
+      "faster_where_es": "Un hilo, un Xeon en la nube con AVX-512, 13-26 millones de elementos. Frente al primer conjunto de referencias fue 1,86-2,12 veces más rápido en filas aleatorias de 1 a 16 elementos. Una referencia más fuerte hecha con técnicas conocidas (filas agrupadas por longitud exacta, una red sencilla sin saltos para filas muy cortas y una precarga de cada fila al encolarla) lo igualó: 0,86-1,00 veces solo con números de columna y 1,19-1,33 veces con valores. Cuando todas las filas tienen la misma longitud siguió siendo más rápido: 1,84-3,64 veces con 8 elementos, 2,06-2,37 con 13 (filas aleatorias y productos de estencil 2D), 1,28-1,66 con 24-25, pero solo 0,97-1,03 veces sin valores con exactamente 16, donde una fila llena un registro vectorial. Los grafos R-MAT fueron entre un 3% y un 11% más lentos."
+    },
+    {
+      "id": "2026-12-17-avx512-landscape",
+      "path": "runs/2026-12-17-avx512-landscape/",
+      "title": "Block sort with boundary repair for jittered timestamps on an AVX-512 host",
+      "date": "2026-12-17 11:20",
+      "verdict": "promising",
+      "summary": "On a cloud Xeon with AVX-512, sorting 2,048-key blocks and repairing only the block boundaries sorted jittered 64-bit timestamps 1.77–3.44× faster than the fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o and Rust's sorts on 16 fresh cells, 1.46–2.03× when 1% of keys were displaced by up to 100,000 positions, 1.47–1.95× on 16 cells of 16-byte records, and 1.75–4.59× with four threads against parallel sorters. The adaptive principle is known, the large inputs are synthetic (one small real flight table gave 1.10–1.22×) and only one host was measured; inputs outside the class cost 0.64–0.89× (0.45× in the four-thread version).",
+      "model": "claude-opus-5-5 (Claude Code scheduled routine, default settings)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "idea": "23. Sort jittered timestamps as cache-sized blocks plus one boundary repair",
+      "result": "1.77–3.24× (round 1, 8 cells), 1.46–3.44× (round 2, 16 cells), 1.47–1.95× on records (round 3, 16 cells), 1.75–4.59× with 4 threads (round 4, 16 cells)",
+      "baseline": "fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o, IPS²Ra, std::stable_sort, Rust sort_unstable and sort, per cell",
+      "speedup": [
+        1.46,
+        4.59
+      ],
+      "opens": [
+        "displacement-bounded sorting of timestamped records",
+        "real arrival-order traces",
+        "second-host reproduction"
+      ],
+      "cost": "not captured (tokens and money are not exposed in this session)",
+      "how": "Timestamps usually arrive almost in order, each only a little early or late. Instead of a full sort, the program sorts small blocks of 2,048 keys that fit in the fastest cache with an AVX-512 sorter, then walks the blocks once and merges only the few keys near each block boundary that are out of place. Keys that are far from their place go to a short side list that is sorted and merged in at the end, and inputs that are not almost ordered fall back to a full sort.",
+      "compared_with": "The fastest of nine existing sorters measured in the same run on the same machine and thread, including the AVX-512 sorters VQSort and x86-simd-sort, the learned-model sort LearnedSort, pdqsort, IPS⁴o, IPS²Ra and Rust's two standard sorts.",
+      "faster_where": "With 16 and 64 million 64-bit timestamps jittered by about 100 or 1,000 positions, it was 1.77–3.44× faster on all 16 fresh cells. When 1% of keys were up to 100,000 positions out of place it was 1.46–2.03× faster on all 8 cells. For 16-byte records sorted by timestamp it was 1.47–1.95× faster on all 16 cells, and with four threads 1.75–4.59× faster than the best parallel sorters on 16 cells. On random keys, on sorted data with 5% random keys and on 256 repeated values it falls back and was 0.64–0.89× (0.48× for one variant, 0.45× with four threads). Large inputs were synthetic; a small real table of 336,776 flights sorted by scheduled departure gave only 1.10–1.22×. One cloud machine was measured.",
+      "title_es": "Ordenación por bloques con reparación de fronteras para marcas de tiempo desordenadas en un host AVX-512",
+      "how_es": "Las marcas de tiempo suelen llegar casi en orden, cada una un poco adelantada o atrasada. En lugar de ordenar todo, el programa ordena bloques pequeños de 2.048 claves que caben en la caché más rápida con un ordenador AVX-512, y luego recorre los bloques una vez y mezcla solo las pocas claves fuera de sitio cerca de cada frontera. Las claves muy alejadas de su sitio van a una lista aparte que se ordena y se mezcla al final, y las entradas que no están casi ordenadas recurren a una ordenación completa.",
+      "compared_with_es": "El más rápido de los ordenadores existentes medidos en la misma ejecución, máquina e hilo, incluidos los ordenadores AVX-512 VQSort y x86-simd-sort, la ordenación con modelo aprendido LearnedSort, pdqsort, IPS⁴o, IPS²Ra y las dos ordenaciones estándar de Rust.",
+      "faster_where_es": "Con 16 y 64 millones de marcas de tiempo de 64 bits desplazadas unas 100 o 1.000 posiciones, fue 1,77–3,44× más rápido en las 16 celdas nuevas. Cuando el 1% de las claves estaba hasta 100.000 posiciones fuera de sitio fue 1,46–2,03× más rápido en las 8 celdas. Con registros de 16 bytes ordenados por marca de tiempo fue 1,47–1,95× más rápido en las 16 celdas, y con cuatro hilos 1,75–4,59× más rápido que los mejores ordenadores paralelos en 16 celdas. Con claves aleatorias, datos ordenados con un 5% de claves aleatorias y 256 valores repetidos recurre a la ordenación completa y fue 0,64–0,89× (0,48× en una variante y 0,45× con cuatro hilos). Las entradas grandes eran sintéticas; una tabla real pequeña de 336.776 vuelos ordenados por salida programada dio solo 1,10–1,22×. Se midió una sola máquina en la nube."
+    },
+    {
+      "id": "2026-12-18-bucket-bitmap-finish",
+      "path": "runs/2026-12-18-bucket-bitmap-finish/",
+      "title": "Bitmap finishing of radix buckets on an AVX-512 host",
+      "date": "2026-12-18 09:30",
+      "verdict": "failed",
+      "summary": "Finishing each radix bucket with an L2-resident bitmap was correct but ran at 0.46–0.47× of vqsort on 16.8 million random 32-bit keys. The bitmap finish cost 3.98 ns per key, compared with 2.28 ns for vqsort on the same buckets. On this VM, scatter passes are also expensive, which makes every radix-type sort tested 3.2–4.5× slower than vqsort.",
+      "model": "claude-opus-5-5 (Claude Code scheduled routine)",
+      "agent": "claude",
+      "host": "gcp-spr-4vcpu-linux",
+      "idea": "24. Finish MSD buckets as L2-resident bitmaps",
+      "result": "0.46–0.47× at 2^24 on both development seeds (kill test)",
+      "baseline": "Fastest of vqsort, x86-simd-sort AVX-512, ips2ra, ips4o, std::sort and LSD radix (3×11 and 4×8 bits)",
+      "closes": [
+        "bitmap finishing of MSD buckets for uniform uint32 keys"
+      ],
+      "opens": [
+        "in-place constraint for random uint32 on virtualized hosts with charged scratch"
+      ],
+      "cost": "not captured (the session does not expose token counts)",
+      "speedup": [
+        0.46,
+        0.47
+      ],
+      "how": "Split the keys into 4,096 groups by their top 12 bits. For each group, mark every key in a table with one bit per possible value, then read the marks back in order.",
+      "compared_with": "The fastest sorting libraries for 32-bit integers on this machine (Google's vqsort and Intel's x86-simd-sort, both using AVX-512), two IPS radix and sample sorts, std::sort and two plain radix sorts.",
+      "faster_where": "Slower everywhere it was tried. Reading the marks back cost more per key than sorting each small group with vqsort, and the initial split into groups was expensive on this virtual machine.",
+      "title_es": "Terminar los cubos de radix con mapas de bits en un host AVX-512",
+      "how_es": "Dividir las claves en 4.096 grupos por sus 12 bits altos. En cada grupo, marcar cada clave en una tabla con un bit por valor posible y después leer las marcas en orden.",
+      "compared_with_es": "Las bibliotecas más rápidas para enteros de 32 bits en esta máquina (vqsort de Google y x86-simd-sort de Intel, ambas con AVX-512), dos ordenaciones IPS, std::sort y dos radix simples.",
+      "faster_where_es": "Más lento en todos los casos probados. Leer las marcas costó más por clave que ordenar cada grupo pequeño con vqsort, y el reparto inicial en grupos fue caro en esta máquina virtual."
+    },
+    {
+      "id": "2026-12-19-avx512-host-baseline",
+      "path": "runs/2026-12-19-avx512-host-baseline/",
+      "title": "Reference baseline on an AVX-512 cloud host, and IPS⁴o on records",
+      "date": "2026-12-19 09:55",
+      "verdict": "diagnostic",
+      "summary": "On a new AVX-512 cloud host the two vectorized quicksorts (Highway VQSort and x86-simd-sort) were fastest in all 32 key-sorting cells, by 1.15–3.37× over every other library or radix sort tested, and x86-simd-sort with OpenMP won all 13 four-thread cells. For records, sorting a small index and then gathering rows stayed 1.34–1.93× faster than IPS⁴o or IPS²Ra sorting whole rows. Putting the fresh output on huge pages alone made that best reference 1.10–1.54× faster, so allocation policy must be controlled in any records claim on Linux.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "result": "VQSort or x86-simd-sort fastest in 32/32 key cells and x86-simd-sort OpenMP in 13/13 four-thread cells; argsort + prefetched gather fastest in 16/16 records cells with 4 KiB and with THP output",
+      "baseline": "IPS⁴o, IPS²Ra, std::sort, scalar and write-combining LSD radix; for records IPS⁴o and IPS²Ra on whole rows",
+      "opens": [
+        "allocation policy as a controlled variable for fresh-output contracts on Linux hosts"
+      ],
+      "cost": "not captured",
+      "how": "Measure the strongest available sorting libraries on a new kind of machine, an Intel Xeon cloud virtual machine with 512-bit vector instructions (AVX-512), so later candidates know what they must beat there. Also time IPS⁴o, a leading general-purpose sorter, on whole records, which the project had not measured yet.",
+      "compared_with": "Highway VQSort, x86-simd-sort, IPS⁴o, IPS²Ra, the C++ standard sort and three radix sorts written for this run, on 32- and 64-bit keys from 65 thousand to 67 million values. For 64- and 128-byte records, the index-sort-then-gather method used as the project's reference against IPS⁴o and IPS²Ra sorting the rows themselves.",
+      "faster_where": "The vectorized quicksorts won every key cell. The best other method needed 1.15–3.37× their time, and a radix sort with write-combining buffers still needed about 1.5–1.7× at 16 million keys. For records, index sort plus gather beat whole-row IPS⁴o and IPS²Ra by 1.29–1.87× with ordinary pages and 1.34–1.93× with huge pages. Huge pages for the new output made that reference itself 1.10–1.54× faster.",
+      "title_es": "Referencias en un servidor en la nube con AVX-512, e IPS⁴o sobre registros",
+      "how_es": "Medir las bibliotecas de ordenación más fuertes en un tipo de máquina nuevo para el proyecto, una máquina virtual Intel Xeon en la nube con instrucciones vectoriales de 512 bits (AVX-512), para que los candidatos futuros sepan qué deben batir allí. También se mide IPS⁴o, un ordenador general de primer nivel, sobre registros completos, algo que el proyecto aún no había medido.",
+      "compared_with_es": "Highway VQSort, x86-simd-sort, IPS⁴o, IPS²Ra, la ordenación estándar de C++ y tres ordenaciones radix escritas para esta prueba, con claves de 32 y 64 bits desde 65 mil hasta 67 millones de valores. Para registros de 64 y 128 bytes, el método de referencia del proyecto (ordenar un índice y luego copiar las filas) frente a IPS⁴o e IPS²Ra ordenando las filas.",
+      "faster_where_es": "Los quicksort vectorizados ganaron en todas las celdas de claves. El mejor método distinto necesitó entre 1,15 y 3,37 veces su tiempo, y un radix con búferes de escritura combinada aún necesitó 1,5–1,7 veces con 16 millones de claves. En registros, ordenar el índice y copiar fue 1,29–1,87 veces más rápido que IPS⁴o o IPS²Ra con páginas normales y 1,34–1,93 veces con páginas grandes. Usar páginas grandes para la salida aceleró esa misma referencia entre 1,10 y 1,54 veces."
+    },
+    {
+      "id": "2026-12-19-remap-thp-check",
+      "path": "runs/2026-12-19-remap-thp-check/",
+      "title": "Page-remapped merge against a huge-page fresh output",
+      "date": "2026-12-19 10:10",
+      "verdict": "diagnostic",
+      "summary": "Re-running the page-remapped merge on a Linux cloud VM reproduced its gains against an ordinary new output (1.29–1.32× when 37.5% of the output could be mapped, 2.83× at 75%). When the new output was simply put on huge memory pages, the 37.5% cases dropped to 0.76–0.93× and only layouts with at least 75% mapped pages stayed above 1.3×.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "1. Virtual memory as a data-movement engine",
+      "result": "edge overlap 0.759–0.926× (37.5% mapped) and 1.733× (75% mapped) against the best fresh output including huge pages",
+      "baseline": "Fastest of scalar, galloping bulk and hybrid merges into a fresh output with 4 KiB pages, plus the hybrid merge into a fresh output on transparent huge pages",
+      "speedup": [
+        0.759,
+        1.733
+      ],
+      "cost": "not captured",
+      "how": "The candidate builds the merged output of two sorted record batches partly by mapping whole memory pages of the inputs into the output's address range instead of copying them, and copies only the rest. This run repeats that test on a different machine and adds one stronger reference.",
+      "compared_with": "The original run's merges into a new output, plus the same merge into a new output that asks the operating system for 2 MiB pages, which makes providing fresh memory much cheaper on this machine. A merge into an already-existing buffer is reported separately.",
+      "faster_where": "Against ordinary new outputs the gains reproduced (1.29–1.32× at 37.5% mapped, 2.83× at 75%, 4.6–6.0× for back-to-back batches). Against a new output on huge pages the 37.5% cases became slower (0.76–0.93×); 75% mapped still gave 1.73× and back-to-back batches 3.2–3.6×. Bursty and interleaved layouts lost in every comparison.",
+      "title_es": "Mezcla con remapeo de páginas frente a una salida nueva con páginas grandes",
+      "how_es": "El candidato construye la salida mezclada de dos lotes ordenados de registros mapeando páginas completas de las entradas en el rango de direcciones de la salida en lugar de copiarlas, y copia solo el resto. Esta prueba repite el experimento en otra máquina y añade una referencia más fuerte.",
+      "compared_with_es": "Las mezclas del experimento original hacia una salida nueva, más la misma mezcla hacia una salida nueva que pide al sistema operativo páginas de 2 MiB, lo que abarata mucho la memoria nueva en esta máquina. La mezcla hacia un búfer ya existente se informa aparte.",
+      "faster_where_es": "Frente a salidas nuevas normales las ganancias se reprodujeron (1,29–1,32 veces con el 37,5 % mapeado, 2,83 con el 75 %, 4,6–6,0 con lotes contiguos). Frente a una salida nueva con páginas grandes, los casos del 37,5 % pasaron a ser más lentos (0,76–0,93); con el 75 % mapeado siguió dando 1,73 veces y con lotes contiguos 3,2–3,6. Los diseños en ráfagas e intercalados perdieron en todas las comparaciones."
+    },
+    {
+      "id": "2026-12-19-remap-huge-shmem",
+      "path": "runs/2026-12-19-remap-huge-shmem/",
+      "title": "Page-remapped merge from huge-page shared memory",
+      "date": "2026-12-19 10:20",
+      "verdict": "promising",
+      "summary": "Keeping the sorted input batches in shared memory backed by 2 MiB pages, and mapping those pages into the merged output, restored the page-remapping gain against the strongest fresh output. With about a third of the output mappable it reached 1.34–1.75× on four fresh synthetic cases and 1.38–1.47× on the registered ones, all verified, but only on one host, with a non-default kernel setting, and never against a buffer that already exists.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "1f. Map 2 MiB pages from huge-page shared memory",
+      "result": "edge overlap 1.339–1.754× on fresh seeds and 1.383–2.468× on the registered seeds against the best fresh output including huge pages",
+      "baseline": "Fastest of scalar, galloping bulk, hybrid (4 KiB) and hybrid on a 2 MiB-aligned huge-page fresh output, same huge-page shared input for all",
+      "speedup": [
+        1.339,
+        1.754
+      ],
+      "opens": [
+        "real producer pipelines that keep sorted batches in huge-page shared memory"
+      ],
+      "cost": "not captured",
+      "how": "Two sorted batches of records are merged into one read-only array. Where a long stretch of the output comes from one batch and lines up with it on a 2 MiB boundary, the program does not copy it; it asks the operating system to show the batch's own 2 MiB memory pages at that place in the output. Only the rest is copied.",
+      "compared_with": "The fastest way to merge into a new output: three merge loops with ordinary pages and the best of them with a new output on 2 MiB pages, which is much cheaper to provide on this machine. A merge into an already existing buffer is reported separately. All methods read the same inputs.",
+      "faster_where": "When about a third of the output could be mapped (the edge-overlap layout), it took 1.34–1.75× less time than the best new-output merge on four fresh cases and 1.38–1.47× on the registered ones; with three quarters mappable, 2.47×. It was still slower than or equal to merging into an existing buffer (0.75–1.27×), slower on interleaved batches (0.77–0.92×) and about even on bursty ones (0.93–1.12×).",
+      "title_es": "Mezcla con remapeo de páginas desde memoria compartida con páginas grandes",
+      "how_es": "Se mezclan dos lotes ordenados de registros en un único array de solo lectura. Donde un tramo largo de la salida procede de un lote y coincide con él en una frontera de 2 MiB, el programa no lo copia: pide al sistema operativo que muestre en ese lugar de la salida las propias páginas de 2 MiB del lote. Solo se copia el resto.",
+      "compared_with_es": "La forma más rápida de mezclar hacia una salida nueva: tres bucles de mezcla con páginas normales y el mejor de ellos con una salida nueva en páginas de 2 MiB, mucho más barata de obtener en esta máquina. La mezcla hacia un búfer ya existente se informa aparte. Todos los métodos leen las mismas entradas.",
+      "faster_where_es": "Cuando se podía mapear un tercio de la salida (diseño con solapamiento en los extremos), tardó entre 1,34 y 1,75 veces menos que la mejor mezcla hacia salida nueva en cuatro casos nuevos y 1,38–1,47 en los registrados; con tres cuartos mapeables, 2,47 veces. Siguió siendo más lento o igual que mezclar en un búfer existente (0,75–1,27), más lento con lotes intercalados (0,77–0,92) y casi igual con lotes en ráfagas (0,93–1,12)."
+    },
+    {
+      "id": "2026-12-19-remap-huge-sweep",
+      "path": "runs/2026-12-19-remap-huge-sweep/",
+      "title": "How much of a merge must be mappable for huge-page remapping to win",
+      "date": "2026-12-19 10:35",
+      "verdict": "promising",
+      "summary": "Sweeping the width of the overlap between two sorted batches showed that mapping 2 MiB pages beats even merging into an already existing buffer once most of the output is mappable. With the second batch stored right after the first, it was 2.19–2.74× faster than the existing-buffer merge at 98% mapped and 1.77–2.10× at 93%, about even at 75% and slower at 50%. The result is synthetic, from one machine, and needs a non-default kernel setting.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "1f. Map 2 MiB pages from huge-page shared memory",
+      "result": "1.773–2.306× against the best existing-buffer merge (4 KiB or THP) at 93–98% mapped on fresh seeds 2718281 and 3141592, and 1.79–2.11× with streaming-store references on seeds 8191 and 131071; 4.12–5.36× against the best fresh output",
+      "baseline": "Hybrid merge into an existing, already touched buffer on 4 KiB or huge pages (strongest reference); also the fastest fresh-output merge including huge pages",
+      "speedup": [
+        1.773,
+        2.306
+      ],
+      "opens": [
+        "real batch pipelines with narrow overlap windows and producer-chosen placement"
+      ],
+      "cost": "not captured",
+      "how": "Two sorted record batches are kept next to each other in shared memory with 2 MiB pages. To build the merged read-only array, the program maps those pages into the output wherever the output equals one batch, and merges and copies only the narrow window where the two batches interleave.",
+      "compared_with": "The best merge into a new output (three merge loops, ordinary and huge pages) and the best merge into an output buffer that already exists and is already in memory, on ordinary or huge pages. The same inputs for all methods.",
+      "faster_where": "With the interleaved window at 1.6% of the rows (98% mappable) it took 2.19–2.74× less time than the best existing-buffer merge; at 6.25% (93% mappable) 1.77–2.10×; at 25% (75% mappable) 1.09–1.21×; at 50% (50% mappable) it was slower, 0.89–1.01×. Against new outputs it was 1.46–5.57× faster. With the original placement, where only the first batch lines up, it lost to the existing buffer everywhere (0.67–0.87×).",
+      "title_es": "Cuánta parte de una mezcla debe poder mapearse para que el remapeo con páginas grandes gane",
+      "how_es": "Dos lotes ordenados de registros se guardan uno junto al otro en memoria compartida con páginas de 2 MiB. Para construir el array mezclado de solo lectura, el programa mapea esas páginas en la salida allí donde la salida coincide con un lote, y solo mezcla y copia la ventana estrecha donde los dos lotes se intercalan.",
+      "compared_with_es": "La mejor mezcla hacia una salida nueva (tres bucles de mezcla, con páginas normales y grandes) y la mejor mezcla hacia un búfer de salida que ya existe y ya está en memoria, con páginas normales o grandes. Las mismas entradas para todos los métodos.",
+      "faster_where_es": "Con la ventana intercalada en el 1,6 % de las filas (98 % mapeable) tardó entre 2,19 y 2,74 veces menos que la mejor mezcla en un búfer existente; con el 6,25 % (93 % mapeable), 1,77–2,10; con el 25 % (75 %), 1,09–1,21; con el 50 % fue más lento, 0,89–1,01. Frente a salidas nuevas fue 1,46–5,57 veces más rápido. Con la colocación original, donde solo el primer lote queda alineado, perdió siempre frente al búfer existente (0,67–0,87)."
+    },
+    {
+      "id": "2026-12-19-nt-row-scatter",
+      "path": "runs/2026-12-19-nt-row-scatter/",
+      "title": "Scattering records with non-temporal stores instead of gathering them",
+      "date": "2026-12-19 11:20",
+      "verdict": "failed",
+      "summary": "Writing each record straight to its sorted position with stores that skip the cache moved the rows about twice as fast as the usual prefetched gather, but inverting the order and providing fresh memory cost more than that saved. End to end it reached a median 1.05× with huge pages and 0.93× with ordinary pages, and no cell reached 1.3×.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "25. Scatter records with full-line non-temporal stores instead of gathering them",
+      "result": "fixed candidate 0.792–0.998× with 4 KiB pages and 0.902–1.244× with THP; 0/64 cells at 1.3×",
+      "baseline": "Fastest of four argsort + 32-row prefetched gather variants (VQSort or x86-simd-sort, cached or non-temporal stores) under the same page policy",
+      "closes": [
+        "full-row non-temporal scatter as a records sort mechanism on the fresh-output contract"
+      ],
+      "speedup": [
+        0.792,
+        1.244
+      ],
+      "cost": "not captured",
+      "how": "Sort small (key, row number) tags as usual, then turn the sorted list into a destination for every row. Read the records in their original order and write each one to its destination with stores that bypass the cache, so the processor never has to wait for a random read.",
+      "compared_with": "The project's records reference, which sorts the same tags and then copies rows in output order while asking the processor to fetch upcoming rows early, in four variants. Both sides used the same page policy for the new output.",
+      "faster_where": "Moving the rows alone took 63–95 ms instead of 133–159 ms for 4 million 128-byte rows. End to end, with huge pages for the output, the fixed candidate reached 1.07–1.24× on 128-byte rows and 0.90–1.04× on 64-byte rows. With ordinary pages it was slower in every cell, 0.79–1.00×. No cell reached 1.30×.",
+      "title_es": "Dispersar registros con escrituras no temporales en lugar de reunirlos",
+      "how_es": "Ordenar como siempre etiquetas pequeñas (clave, número de fila) y convertir la lista ordenada en un destino para cada fila. Leer los registros en su orden original y escribir cada uno en su destino con escrituras que no pasan por la caché, para que el procesador nunca espere una lectura aleatoria.",
+      "compared_with_es": "La referencia de registros del proyecto, que ordena las mismas etiquetas y copia las filas en el orden de salida pidiendo al procesador que traiga por adelantado las siguientes, en cuatro variantes. Ambos lados usaron la misma política de páginas para la salida nueva.",
+      "faster_where_es": "Mover solo las filas tardó 63–95 ms en lugar de 133–159 ms con 4 millones de filas de 128 bytes. De principio a fin, con páginas grandes para la salida, el candidato fijo alcanzó 1,07–1,24 veces con filas de 128 bytes y 0,90–1,04 con filas de 64 bytes. Con páginas normales fue más lento en todas las celdas, 0,79–1,00. Ninguna celda llegó a 1,30."
+    },
+    {
+      "id": "2026-12-20-bitmap-counting-sort",
+      "path": "runs/2026-12-20-bitmap-counting-sort/",
+      "title": "One-bit counting with a collision list for large uint32 arrays",
+      "date": "2026-12-20 09:10",
+      "verdict": "failed",
+      "summary": "Counting each key with one bit in an L2-sized table was correct but ran at 0.40-0.62x of the fastest AVX-512 sort on 16M-256M uniform uint32 keys. The work done inside the cache alone cost about two thirds of a complete vqsort.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "idea": "26. Cache-resident 1-bit counting with a collision list",
+      "result": "0.397-0.620× on uniform uint32 at 16M, 64M and 256M keys (development seeds)",
+      "baseline": "fastest of vqsort and x86-simd-sort AVX-512 qsort, same thread, same contract",
+      "closes": [
+        "1-bit counting sort with collision list for uniform uint32"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        0.397,
+        0.62
+      ],
+      "how": "Split the keys by their top 10 or 11 bits so that each group's range of possible values fits in the CPU's fast L2 cache as a table of one bit per value. Mark each key's bit, keep a short list of keys that were already marked (duplicates), then read the table in order to write the sorted keys.",
+      "compared_with": "Google's vqsort and Intel's x86-simd-sort, both using AVX-512 on the same core, plus a plain three-pass radix sort.",
+      "faster_where": "Slower everywhere. At 16M keys it took 2.5 times as long as the fastest reference, at 64M 1.6 times and at 256M 1.8 times. Reading the bit table costs the same at any array size, and duplicates grow with the square of the size.",
+      "title_es": "Conteo de un bit con lista de colisiones para arrays grandes de uint32",
+      "how_es": "Repartir las claves por sus 10 u 11 bits altos para que el rango de valores de cada grupo quepa en la caché L2 como una tabla de un bit por valor. Marcar el bit de cada clave, guardar aparte las que ya estaban marcadas (duplicados) y recorrer la tabla en orden para escribir las claves ordenadas.",
+      "compared_with_es": "vqsort de Google y x86-simd-sort de Intel, ambos con AVX-512 en el mismo núcleo, y un radix sort de tres pasadas.",
+      "faster_where_es": "Más lento en todos los casos. Con 16M claves tardó 2,5 veces lo que la referencia más rápida, con 64M 1,6 veces y con 256M 1,8 veces. Recorrer la tabla cuesta lo mismo para cualquier tamaño y los duplicados crecen con el cuadrado del tamaño."
+    },
+    {
+      "id": "2026-12-20-msd-wc-headroom",
+      "path": "runs/2026-12-20-msd-wc-headroom/",
+      "title": "Headroom for one-pass partitioning before an in-cache AVX-512 sort",
+      "date": "2026-12-20 09:17",
+      "verdict": "diagnostic",
+      "summary": "On the AVX-512 cloud host one write-combined pass by the top bits followed by x86-simd-sort inside L2 ran at 1.01-1.11x of vqsort. The in-cache sort is about half of the time, so cutting memory passes cannot reach 1.30x on uniform uint32.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "idea": "26. Cache-resident 1-bit counting with a collision list",
+      "result": "1.01-1.11× for the best known-parts hybrid on uniform uint32 at 16M and 64M keys (fresh seed)",
+      "baseline": "fastest of vqsort and x86-simd-sort AVX-512 qsort",
+      "opens": [
+        "in-cache sorting cost as the bound for uniform uint32 on AVX-512"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        1.01,
+        1.11
+      ],
+      "how": "Split the keys into 256 to 4096 groups by their top bits in one pass. A small staging buffer per group, kept in the fastest cache, is written out as whole 64-byte lines that bypass the cache. Then each group, now small enough for the L2 cache, is sorted with Intel's AVX-512 quicksort. This combines known techniques to measure how much a single partitioning pass can save.",
+      "compared_with": "Google's vqsort and Intel's x86-simd-sort, both with AVX-512 on the same core.",
+      "faster_where": "At 64M keys the best split took 358 ms against 398 ms for vqsort (1.11×). At 16M keys it was 1.01×. Sorting inside the cache took about half the time, so saving memory traffic alone cannot reach 1.3×.",
+      "title_es": "Margen de una sola pasada de partición antes de ordenar en caché con AVX-512",
+      "how_es": "Repartir las claves en 256 a 4096 grupos según sus bits altos en una sola pasada. Un pequeño búfer por grupo, en la caché más rápida, se escribe en líneas completas de 64 bytes que no pasan por la caché. Después cada grupo, que ya cabe en la caché L2, se ordena con el quicksort AVX-512 de Intel. Combina técnicas conocidas para medir cuánto puede ahorrar una única pasada.",
+      "compared_with_es": "vqsort de Google y x86-simd-sort de Intel, ambos con AVX-512 en el mismo núcleo.",
+      "faster_where_es": "Con 64M claves la mejor partición tardó 358 ms frente a 398 ms de vqsort (1,11×). Con 16M claves, 1,01×. Ordenar dentro de la caché ocupó cerca de la mitad del tiempo, así que ahorrar tráfico de memoria no basta para llegar a 1,3×."
+    },
+    {
+      "id": "2026-12-20-parallel-partition-reference",
+      "path": "runs/2026-12-20-parallel-partition-reference/",
+      "title": "Four-thread uint32 sorting references on an AVX-512 host",
+      "date": "2026-12-20 09:24",
+      "verdict": "diagnostic",
+      "summary": "With four threads, x86-simd-sort's OpenMP mode was the fastest library reference by 2.3-3.5x over IPS4o and IPS2Ra. A plain parallel pipeline built from known parts reached 1.04-1.33x against it on fresh uniform keys. A variant without the counting pass reached 1.73x but only works when keys are spread evenly.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "result": "general known-parts pipeline 1.04-1.33×; uniform-only variant 1.14-1.73× and 0.29-0.62× on skewed controls",
+      "baseline": "fastest of x86-simd-sort (OpenMP), IPS4o and IPS2Ra with 4 threads",
+      "opens": [
+        "stronger 4-thread reference for uniform uint32 on AVX-512"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        1.04,
+        1.33
+      ],
+      "how": "Four threads count how many keys fall in each of 1024 or 4096 ranges of the top bits, write every key straight into its range using small staging buffers, and then each range, now small enough for the L2 cache, is sorted with Intel's AVX-512 quicksort. All these parts are known. The run measures how far the libraries are from this simple design.",
+      "compared_with": "Intel x86-simd-sort in its OpenMP mode, and the parallel sorters IPS4o and IPS2Ra, all with four threads on the same machine.",
+      "faster_where": "On fresh uniform keys from 16M to 256M the general pipeline took 1.04-1.33 times less time than x86-simd-sort, with too much spread to call it a 1.3× gain. Skipping the counting pass gave up to 1.73× on uniform keys but was 2-3 times slower on skewed keys.",
+      "title_es": "Referencias de ordenación uint32 con cuatro hilos en una máquina AVX-512",
+      "how_es": "Cuatro hilos cuentan cuántas claves caen en cada uno de 1024 o 4096 rangos de los bits altos, escriben cada clave en su rango con pequeños búferes intermedios y luego ordenan cada rango, que ya cabe en la caché L2, con el quicksort AVX-512 de Intel. Todas las piezas son conocidas. El experimento mide cuánto se alejan las bibliotecas de este diseño simple.",
+      "compared_with_es": "x86-simd-sort de Intel en modo OpenMP y los ordenadores paralelos IPS4o e IPS2Ra, todos con cuatro hilos en la misma máquina.",
+      "faster_where_es": "Con claves uniformes nuevas de 16M a 256M, la versión general fue entre 1,04 y 1,33 veces más rápida que x86-simd-sort, con demasiada dispersión para hablar de una ganancia de 1,3×. Sin la pasada de conteo llegó a 1,73× con claves uniformes, pero fue 2 o 3 veces más lenta con claves sesgadas."
+    },
+    {
+      "id": "2026-12-21-mainstream-headroom",
+      "path": "runs/2026-12-21-mainstream-headroom/",
+      "title": "Reference matrix for mainstream sorts and local key narrowing for key-value pairs",
+      "date": "2026-12-21 10:05",
+      "verdict": "failed",
+      "summary": "On an AVX-512 Xeon every best mainstream sort cost 11-28 memory passes, so the time goes to instructions. For 16-byte key-value pairs a known combination (MSD radix distribution plus per-bucket key-prefix tags) ran 1.48-1.94× faster than every pinned library at 512 MiB. The new step, rebasing each bucket's keys into 32-bit lanes, added only 1.01-1.18× and missed its 1.15× attribution gate in 7 of 8 large cells.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled run)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-4c",
+      "cost": "not captured",
+      "idea": "28. Local key narrowing inside partition buckets",
+      "result": "rebasing 1.01-1.18× vs the same pipeline with 64-bit tags on 16 fresh kv cells; the known MSD + tag combination 1.48-1.94× vs best pinned library at 512 MiB",
+      "baseline": "Fastest of std::sort, pdqsort, VQSort, IPS4o, IPS2Ra, LSD radix, x86-simd-sort (keys) or its key-value sort through a structure-of-arrays split, and global prefix-index tags with gather, same thread count and invocation",
+      "closes": [
+        "local key narrowing as a finding for uniform 16-byte key-value pairs",
+        "MSD distribution plus VQSort for uint32 and uint64 keys"
+      ],
+      "opens": [
+        "MSD distribution plus per-bucket prefix-index tags as the key-value reference",
+        "vectorized or multi-pass distribution of 16-byte rows"
+      ],
+      "speedup": [
+        1.01,
+        1.18
+      ],
+      "how": "Sort 16-byte key-value pairs by first spreading them into buckets of about 8,000 rows by the top key bits. Inside each bucket, replace each key by a 32-bit label made of the key's position within the bucket's range plus the row number, sort the labels with vector instructions, and copy rows in label order.",
+      "compared_with": "The fastest pinned libraries on the same host and threads (VQSort, IPS4o, IPS2Ra, x86-simd-sort, pdqsort, std::sort, a radix sort), two known tag-based methods, and the same bucket method with ordinary 64-bit labels instead of rebased 32-bit ones.",
+      "faster_where": "At 512 MiB the bucket method ran 1.45-2.1× faster than the best library in all twelve cells, but the plain 64-bit label version was almost as fast (the new step added 1-18%, and at least 15% in only one large cell). For 64-bit keys alone the rebased labels gave 1.06-1.17× on cache-sized blocks.",
+      "title_es": "Matriz de referencias para ordenaciones habituales y estrechamiento local de claves en pares clave-valor",
+      "how_es": "Ordenar pares clave-valor de 16 bytes repartiéndolos primero en cubetas de unas 8.000 filas según los bits altos de la clave. Dentro de cada cubeta, sustituir cada clave por una etiqueta de 32 bits formada por su posición dentro del rango de la cubeta y el número de fila, ordenar las etiquetas con instrucciones vectoriales y copiar las filas en ese orden.",
+      "compared_with_es": "Las bibliotecas fijadas más rápidas en la misma máquina y con los mismos hilos (VQSort, IPS4o, IPS2Ra, x86-simd-sort, pdqsort, std::sort, un radix sort), dos métodos conocidos con etiquetas y el mismo método por cubetas con etiquetas normales de 64 bits.",
+      "faster_where_es": "Con 512 MiB el método por cubetas fue 1,45-2,1 veces más rápido que la mejor biblioteca en las doce celdas, pero la versión con etiquetas de 64 bits fue casi igual de rápida (el paso nuevo aportó un 1-18%, y al menos un 15% en una sola celda grande). Para claves de 64 bits solas, las etiquetas rebasadas dieron 1,06-1,17 veces en bloques del tamaño de la caché."
+    },
+    {
+      "id": "2026-12-22-bucket-prefix-tags",
+      "path": "runs/2026-12-22-bucket-prefix-tags/",
+      "title": "Bucket-prefix tags for uint64 keys",
+      "date": "2026-12-22 09:20",
+      "verdict": "failed",
+      "summary": "After a partition pass, dropping each bucket's shared top bits let 64-bit keys sort as 32-bit tags, but the bucket sort only fell to 68-77% of 64-bit VQSort and the whole sort was 1.10-1.19× faster than the best reference, short of 1.30×. A plain partition pass followed by VQSort was itself 1.08-1.27× faster than VQSort on this AVX-512 host.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled cloud session)",
+      "agent": "claude",
+      "host": "cloud-linux-xeon-avx512",
+      "idea": "29. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes",
+      "result": "1.104–1.192× (end to end, uniform uint64, fresh seeds)",
+      "baseline": "fastest of VQSort, x86-simd-sort and partition + per-bucket VQSort, same process",
+      "closes": [
+        "bucket-prefix uint32 tags for uniform uint64 keys"
+      ],
+      "opens": [
+        "partition + VQSort as a required out-of-place uint64 reference on AVX-512"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        1.104,
+        1.192
+      ],
+      "how": "Split the 64-bit keys by their top bits into small buckets in one pass. Inside a bucket all keys share those bits, so drop them and pack the next 19 bits with the key's position into a 32-bit tag. Sorting 32-bit tags fits twice as many keys in each AVX-512 instruction; rare equal tags are fixed by comparing the full keys.",
+      "compared_with": "Google's VQSort and Intel's x86-simd-sort (both AVX-512), each after copying into a new output array, and the same partition pass followed by a 64-bit VQSort of each bucket.",
+      "faster_where": "On 16 and 128 million uniform 64-bit keys it was 1.10–1.19× faster than the best of the three, below the 1.30× goal, and 1.26–1.51× faster than VQSort alone, most of which came from the known partition pass. The bucket sort itself took 68–77% of 64-bit VQSort's time. It was slower (0.81×) on keys concentrated in a few buckets and 1.03× on a triangular distribution.",
+      "title_es": "Etiquetas con prefijo de cubeta para claves de 64 bits",
+      "how_es": "Dividir las claves de 64 bits por sus bits altos en cubetas pequeñas en una pasada. Dentro de una cubeta todas las claves comparten esos bits, así que se descartan y los 19 bits siguientes se empaquetan con la posición de la clave en una etiqueta de 32 bits. Ordenar etiquetas de 32 bits mete el doble de claves en cada instrucción AVX-512; los raros empates se corrigen comparando las claves completas.",
+      "compared_with_es": "VQSort de Google y x86-simd-sort de Intel (ambos AVX-512), cada uno tras copiar a un nuevo arreglo de salida, y la misma pasada de partición seguida de VQSort de 64 bits en cada cubeta.",
+      "faster_where_es": "Con 16 y 128 millones de claves uniformes de 64 bits fue 1,10–1,19× más rápido que la mejor de las tres, por debajo del objetivo de 1,30×, y 1,26–1,51× más rápido que VQSort solo, sobre todo gracias a la pasada de partición ya conocida. La ordenación de cada cubeta tardó el 68–77% del tiempo de VQSort de 64 bits. Fue más lento (0,81×) con claves concentradas en pocas cubetas y 1,03× con una distribución triangular."
+    },
+    {
+      "id": "2026-12-22-avx512-parallel-refs",
+      "path": "runs/2026-12-22-avx512-parallel-refs/",
+      "title": "Four-thread sorting references on an AVX-512 host",
+      "date": "2026-12-22 09:40",
+      "verdict": "diagnostic",
+      "summary": "With four threads on an AVX-512 cloud Xeon, the fastest sorts took 1.7-4.6 ns per key while copying the same data took only 0.3-0.8 ns per key, so sorting there is limited by computation, not memory bandwidth. x86-simd-sort with OpenMP and a simple parallel partition plus VQSort were the strongest references; IPS4o and IPS2Ra were 1.4-3.7× slower.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled cloud session)",
+      "agent": "claude",
+      "host": "cloud-linux-xeon-avx512",
+      "result": "best 4-thread sort 1.69-4.64 ns/key against 0.28-0.79 ns/key for allocation plus copy",
+      "baseline": "allocation plus parallel copy of the same keys",
+      "opens": [
+        "4-thread references for AVX-512 hosts"
+      ],
+      "cost": "not captured",
+      "how": "Measure how long the strongest available sorters take with four threads on random 32- and 64-bit keys, and compare that with the time needed only to allocate the output and copy the keys into it. The gap shows whether a new idea should save memory traffic or computation.",
+      "compared_with": "x86-simd-sort with OpenMP, parallel IPS4o and IPS2Ra, single-thread VQSort, and a parallel split-by-top-bits pass followed by VQSort in each group, all writing a freshly allocated output.",
+      "faster_where": "No candidate was tested. Copying cost 0.28-0.30 ns per 32-bit key and 0.58-0.79 ns per 64-bit key; the best sorts cost 1.69-2.35 ns (32-bit) and 2.73-4.64 ns (64-bit) per key, 5-8× more. x86-simd-sort with OpenMP won the 32-bit cases; partition plus VQSort won 64-bit at 16 million keys (2.73-2.81 against 3.60-3.63 ns per key) and tied at 134 million.",
+      "title_es": "Referencias de ordenación con cuatro hilos en una máquina AVX-512",
+      "how_es": "Medir cuánto tardan los ordenadores más fuertes disponibles con cuatro hilos sobre claves aleatorias de 32 y 64 bits, y compararlo con el tiempo de solo reservar la salida y copiar las claves. La diferencia indica si una idea nueva debe ahorrar tráfico de memoria o cálculo.",
+      "compared_with_es": "x86-simd-sort con OpenMP, IPS4o e IPS2Ra en paralelo, VQSort con un hilo y una pasada paralela que divide por los bits altos seguida de VQSort en cada grupo, todos escribiendo una salida recién reservada.",
+      "faster_where_es": "No se probó ningún candidato. Copiar costó 0,28-0,30 ns por clave de 32 bits y 0,58-0,79 ns por clave de 64 bits; las mejores ordenaciones costaron 1,69-2,35 ns (32 bits) y 2,73-4,64 ns (64 bits) por clave, de 5 a 8 veces más. x86-simd-sort con OpenMP ganó en 32 bits; partición más VQSort ganó en 64 bits con 16 millones de claves (2,73-2,81 frente a 3,60-3,63 ns por clave) y empató con 134 millones."
+    },
+    {
+      "id": "2026-12-23-avx512-frontier",
+      "path": "runs/2026-12-23-avx512-frontier/",
+      "title": "AVX-512 reference frontier, KV headroom and lane-width descent",
+      "date": "2026-12-23 10:00",
+      "verdict": "failed",
+      "summary": "On a new AVX-512 cloud host, SIMD quicksorts (x86-simd-sort, vqsort) lead every integer class, and radix sorts are 3–5× slower. Two new ideas were screened, and both missed 1.3×. Narrowing 64-bit keys to 32-bit lanes gained 1.02–1.22×. Columnar tiles for 16-byte records were killed by transposition cost.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled routine \"SuperSort Daily\")",
+      "agent": "claude",
+      "host": "cloud-spr-4vcpu",
+      "idea": "30. Lane-width descent for 64-bit keys of limited span",
+      "result": "lane-width descent 1.02–1.22× on fresh seeds; KV tile kill test projected 1.13–1.25×; KV composite reference 1.11–1.19× vs IPS2Ra",
+      "baseline": "fastest measured library reference per cell on the same host (x86-simd-sort, vqsort, IPS2Ra, IPS4o)",
+      "speedup": [
+        1.02,
+        1.22
+      ],
+      "closes": [
+        "lane-width descent with separate partition levels",
+        "separate in-place AoS tile transposition for KV"
+      ],
+      "opens": [
+        "AVX-512 frontier as the reference set on Intel hosts",
+        "AoS key–value headroom of about 1.4× versus native SoA"
+      ],
+      "cost": "not captured (tokens and money are not exposed in this session)",
+      "how": "First measured the strongest sorting libraries on a new kind of machine, an Intel cloud server with 512-bit vector instructions. Then tried two ideas. One sorts 64-bit numbers whose values lie in a narrow band as 32-bit numbers, which fit twice as many per vector instruction. The other rearranges two-field records into columns, sorts them fast and rearranges them back.",
+      "compared_with": "x86-simd-sort and Google's vqsort (vectorized quicksorts), IPS4o and IPS2Ra (sample and radix sorts), std::sort, a simple radix sort, and parallel versions with 4 threads. All ran on the same machine, and every output was checked.",
+      "faster_where": "The narrow-band idea was 1.02–1.22× faster than the best library on fresh data. Most of the gain was lost to the extra splitting steps it needs first. The record idea would at best reach 1.13–1.25× because rearranging the records costs as much as copying them twice. Neither reached the 1.3× bar.",
+      "title_es": "Frontera de referencias AVX-512, margen en pares clave–valor y descenso de anchura de carril",
+      "how_es": "Primero se midieron las mejores bibliotecas de ordenación en un tipo nuevo de máquina, un servidor Intel en la nube con instrucciones vectoriales de 512 bits. Después se probaron dos ideas. Una ordena números de 64 bits que caen en un rango estrecho como números de 32 bits, que caben el doble por instrucción. La otra reorganiza registros de dos campos en columnas, los ordena rápido y los vuelve a reorganizar.",
+      "compared_with_es": "x86-simd-sort y vqsort de Google (quicksorts vectorizados), IPS4o e IPS2Ra (ordenación por muestreo y radix), std::sort, un radix sencillo y versiones paralelas con 4 hilos. Todo se ejecutó en la misma máquina y se verificó cada salida.",
+      "faster_where_es": "La idea del rango estrecho fue 1,02–1,22 veces más rápida que la mejor biblioteca con datos nuevos. La mayor parte de la ganancia se perdió en los pasos de división previos que necesita. La idea de los registros llegaría como mucho a 1,13–1,25 veces porque reorganizarlos cuesta tanto como copiarlos dos veces. Ninguna alcanzó el umbral de 1,3 veces."
+    },
+    {
       "id": "2026-12-24-narrowed-residue-radix",
       "path": "runs/2026-12-24-narrowed-residue-radix/",
       "title": "Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map",
@@ -1134,17 +1576,414 @@
       "faster_where_es": "Con claves aleatorias nuevas de 64 bits, de 4 a 64 millones, fue entre 1,32 y 1,49 veces más rápido que la referencia más rápida en los seis casos registrados, y entre 1,44 y 2,00 veces más que la mejor biblioteca. Cuatro casos nuevos adicionales dieron entre 1,22 y 1,41 veces. Con solo 1.000 valores distintos fue más lento (0,70 veces); con claves de 40 bits fue 1,57 veces más rápido. Solo una máquina en la nube."
     },
     {
+      "id": "2026-12-26-avx512-reference-landscape",
+      "path": "runs/2026-12-26-avx512-reference-landscape/",
+      "title": "Strongest references on an AVX-512 host",
+      "date": "2026-12-26 10:00",
+      "verdict": "diagnostic",
+      "summary": "On the project's first AVX-512 machine, x86-simd-sort with OpenMP on 4 threads sorted uint32 keys 2.3–3.3× faster than parallel IPS2Ra, which had been assumed to be the strongest parallel reference. Single-thread vqsort and x86-simd-sort also beat 4-thread IPS2Ra at 16M keys. For 128-byte records, sorting key tags and then gathering rows beat IPS4o and IPS2Ra on whole rows by 1.5–2.3×. A matrix unit (AMX) cannot help radix counting enough to matter, because counting was only 11–12% of the radix sort's time.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled routine, cloud session)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "32. Matrix-unit (AMX) counting for radix partitioning",
+      "result": "x86-simd-sort OpenMP 2.3–3.3× vs IPS2Ra parallel (4 threads, uint32); AMX bound ≤1.14× over LSD radix",
+      "baseline": "fastest library reference per cell on the same host",
+      "closes": [
+        "AMX or matrix-unit counting for radix sort",
+        "IPS4o and IPS2Ra as strongest references on AVX-512 hosts"
+      ],
+      "opens": [
+        "x86-simd-sort OpenMP as the 4-thread key control",
+        "cached-store tag gather as the AVX-512 record control"
+      ],
+      "cost": "not captured",
+      "how": "No new sorter was tested. Every strong existing sorter was raced on a server processor with 512-bit vector instructions and a matrix unit. The aim was to learn which one a new idea must beat there, and whether the matrix unit could speed up the counting step of radix sort.",
+      "compared_with": "vqsort, x86-simd-sort (single-thread and OpenMP), IPS4o, IPS2Ra (single-thread and parallel), pdqsort, std::sort and plain radix sorts on random 32- and 64-bit keys, plus tag-sort-and-gather versus whole-row sorting for 128-byte records.",
+      "faster_where": "With 4 threads, x86-simd-sort with OpenMP took 31–32 ms on 16M uint32 keys against 100–105 ms for parallel IPS2Ra, and 151–156 ms against 362–387 ms on 64M. Single-thread vqsort (80–89 ms) also beat 4-thread IPS2Ra at 16M. For records, tag sort and gather with ordinary stores was fastest, and streaming stores were 25% slower. Counting was 10.6–12.1% of radix-sort time, so even free counting would give at most 1.14×.",
+      "title_es": "Las referencias más fuertes en una máquina AVX-512",
+      "how_es": "No se probó ningún ordenador nuevo. Se enfrentaron los mejores ordenadores existentes en un procesador de servidor con instrucciones vectoriales de 512 bits y unidad de matrices. El objetivo era saber a cuál debe superar una idea nueva en esa máquina y si la unidad de matrices podía acelerar el conteo del radix sort.",
+      "compared_with_es": "vqsort, x86-simd-sort (un hilo y OpenMP), IPS4o, IPS2Ra (un hilo y paralelo), pdqsort, std::sort y radix sorts simples sobre claves aleatorias de 32 y 64 bits, además de ordenar etiquetas y recoger filas frente a ordenar filas enteras de 128 bytes.",
+      "faster_where_es": "Con 4 hilos, x86-simd-sort con OpenMP tardó 31–32 ms con 16M claves uint32 frente a 100–105 ms de IPS2Ra paralelo, y 151–156 ms frente a 362–387 ms con 64M. vqsort con un solo hilo (80–89 ms) también superó a IPS2Ra con 4 hilos a 16M. En registros, ordenar etiquetas y recoger con escrituras normales fue lo más rápido, y las escrituras streaming fueron un 25% más lentas. El conteo fue el 10,6–12,1% del tiempo del radix sort, así que ni con conteo gratis se pasaría de 1,14×."
+    },
+    {
+      "id": "2026-12-27-avx512-roofline",
+      "path": "runs/2026-12-27-avx512-roofline/",
+      "title": "Where the time goes when an AVX-512 machine sorts large random arrays",
+      "date": "2026-12-27 09:20",
+      "verdict": "diagnostic",
+      "summary": "On a 4-vCPU AVX-512 Xeon VM, the fastest sorters of large random uint32 and uint64 arrays (vqsort, x86-simd-sort) take 8–14 times as long as one streaming copy. Partition levels that run inside the 2 MiB L2 cost about 0.12 ns per key. Each level above it costs 0.35–0.48 ns, because one core reads and writes L3 at only 20–30 GB/s, no faster than DRAM. About half the time of a 128M-key sort is spent there.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-x86-avx512",
+      "idea": "33. Traffic headroom on AVX-512 hosts",
+      "result": "best reference 8.0–14.0× a copy round trip; partition levels about 0.12 ns/key inside L2 and 0.35–0.48 ns/key above it",
+      "baseline": "fastest of vqsort, x86-simd-sort, IPS4o, IPS2Ra and LSD radix per cell",
+      "closes": [
+        "16-bit narrowing of leaf sorts",
+        "lane-private AVX-512 scatter for radix passes",
+        "presence-bitmap leaves"
+      ],
+      "opens": [
+        "fewer partition passes outside L2 for large random keys"
+      ],
+      "cost": "not captured",
+      "how": "Time the strongest sorting libraries on random keys and compare them with the time to simply read and copy the same bytes. Then split the time of a large sort into the part spent on DRAM traffic and the part spent computing, by sorting the same keys as one array or as eight cache-sized pieces and by running four sorts at once.",
+      "compared_with": "vqsort (Google Highway), x86-simd-sort (Intel), IPS4o and IPS2Ra (sequential), a byte-wise LSD radix sort, and plain read, memcpy and streaming-copy loops over the same bytes.",
+      "faster_where": "Nothing was raced as a candidate. vqsort or x86-simd-sort was fastest in every cell, 4–5× ahead of IPS4o and IPS2Ra. Inside L2 one core copies at about 120 GB/s, and above L2 at 14–31 GB/s, whether the data is in L3 or DRAM. Four sorts on four cores scaled 3.9×, so the limit is per core.",
+      "title_es": "Dónde se va el tiempo al ordenar arrays aleatorios grandes con AVX-512",
+      "how_es": "Medir las mejores bibliotecas de ordenación con claves aleatorias y compararlas con el tiempo de leer y copiar los mismos bytes. Después separar el tiempo de una ordenación grande en tráfico con la DRAM y cómputo, ordenando las mismas claves como un solo array o como ocho trozos que caben en caché, y lanzando cuatro ordenaciones a la vez.",
+      "compared_with_es": "vqsort (Google Highway), x86-simd-sort (Intel), IPS4o e IPS2Ra (secuenciales), una ordenación radix LSD por bytes y bucles de lectura, memcpy y copia en streaming sobre los mismos bytes.",
+      "faster_where_es": "No se compitió con ningún candidato. vqsort o x86-simd-sort fue el más rápido en todas las celdas, 4–5× por delante de IPS4o e IPS2Ra. Dentro de la L2 un núcleo copia a unos 120 GB/s, y por encima de la L2 a 14–31 GB/s, tanto si los datos están en L3 como en DRAM. Cuatro ordenaciones en cuatro núcleos escalaron 3,9×, así que el límite es por núcleo."
+    },
+    {
+      "id": "2026-12-27-rolling-age-score",
+      "path": "runs/2026-12-27-rolling-age-score/",
+      "title": "Compact age tags can score the window while writing it too",
+      "date": "2026-12-27 09:50",
+      "verdict": "failed",
+      "summary": "The promising 15a result, scoring each rolling window while writing its indices, does not hold up against a matched reference. Compact age tags hold the same 32 offset bytes and computed the same score in their emit step. With them the cyclic-slot method ran at 0.909–0.974× of the reference on three 16 MiB inputs. Its lead over the older full-index blend reproduced on a third host at 1.26–1.32×.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-x86-avx512",
+      "idea": "15a. Compute rank displacement from the byte permutation during output",
+      "result": "fused cyclic slots 0.909–0.974× against fused age tags on three 131,072-window inputs",
+      "baseline": "fastest verified fused age-tag variant (two age schedules, cached and streaming stores)",
+      "closes": [
+        "fused rank-displacement scoring as a cyclic-slot advantage"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        0.909,
+        0.974
+      ],
+      "how": "The earlier candidate keeps each sorted 32-key window as 32 small byte offsets and computes a score from them while writing the indices. The same bytes also exist in the simpler age-tag method, so this run adds the same score calculation to age tags and races the two.",
+      "compared_with": "Compact age tags with the identical fused score, in both age-update schedules and with cached and streaming stores, plus the 12 methods of the original benchmark.",
+      "faster_where": "The cyclic-slot method was slower than age tags in all three 16 MiB inputs (0.909–0.974×) and at 64 MiB (0.948×). It still beat the older full-index blend by 1.26–1.32× at 16 MiB, as on the earlier Linux runners.",
+      "title_es": "Las etiquetas de edad compactas también pueden puntuar la ventana al escribirla",
+      "how_es": "El candidato anterior guarda cada ventana ordenada de 32 claves como 32 bytes y calcula una puntuación con ellos mientras escribe los índices. Esos mismos bytes existen en el método más simple de etiquetas de edad, así que esta ejecución añade el mismo cálculo a las etiquetas de edad y compara ambos.",
+      "compared_with_es": "Etiquetas de edad compactas con la misma puntuación integrada, en los dos esquemas de envejecimiento y con escritura normal y en streaming, más los 12 métodos de la prueba original.",
+      "faster_where_es": "El método de ranuras cíclicas fue más lento que las etiquetas de edad en las tres entradas de 16 MiB (0,909–0,974×) y a 64 MiB (0,948×). Siguió superando a la mezcla anterior sobre índices completos por 1,26–1,32× a 16 MiB, como en las máquinas Linux anteriores."
+    },
+    {
+      "id": "2026-12-27-staged-partition",
+      "path": "runs/2026-12-27-staged-partition/",
+      "title": "Partition large arrays in L2-sized chunks before sorting them",
+      "date": "2026-12-27 09:50",
+      "verdict": "failed",
+      "summary": "A sort that does all its work beyond the L2 cache in two passes, by splitting each L2-sized chunk with AVX-512 by global splitters and then sorting each bucket inside L2, ran at 0.92–0.97× of the fastest reference on development data at 64M and 128M random keys. It was killed before holdout. The splitting inside L2 cost as much as the slow passes it removed, about 0.14 ns per key for each binary level.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-x86-avx512",
+      "idea": "35. Chunk-staged sample partition",
+      "result": "0.920–0.967× on development seed 271 (uniform 64M and 128M); holdout not run",
+      "baseline": "fastest of vqsort, x86-simd-sort and MSD radix + vqsort per cell",
+      "closes": [
+        "chunk-staged sample partition with binary compress levels"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        0.92,
+        0.967
+      ],
+      "how": "First pick bucket boundaries from a small sorted sample. Then read the array once in pieces that fit the fast per-core cache, split each piece into its buckets with vector instructions, and write the pieces out. Finally collect each bucket into its final place and sort it while it still fits in that cache.",
+      "compared_with": "Google's vqsort and Intel's x86-simd-sort sorting the array in place, plus the obvious radix alternative that scatters by the top key bits and then sorts each bucket with vqsort.",
+      "faster_where": "Slower in every development case. 0.92–0.97× on uniform keys at 64M and 128M, 0.89× on skewed keys and 0.73× with 1,024 distinct values. The radix alternative was slower still. The holdout seeds were not used.",
+      "title_es": "Particionar arrays grandes en trozos del tamaño de la L2 antes de ordenarlos",
+      "how_es": "Elegir primero los límites de los cubos con una pequeña muestra ordenada. Después leer el array una vez en trozos que caben en la caché rápida de cada núcleo, repartir cada trozo en sus cubos con instrucciones vectoriales y escribirlos. Al final reunir cada cubo en su sitio y ordenarlo mientras todavía cabe en esa caché.",
+      "compared_with_es": "vqsort de Google y x86-simd-sort de Intel ordenando el array en su sitio, y la alternativa radix obvia que reparte por los bits altos y ordena cada cubo con vqsort.",
+      "faster_where_es": "Más lento en todos los casos de desarrollo. 0,92–0,97× con claves uniformes de 64M y 128M, 0,89× con claves sesgadas y 0,73× con 1.024 valores distintos. La alternativa radix fue aún más lenta. No se usaron las semillas reservadas."
+    },
+    {
+      "id": "2026-12-27-parallel-references",
+      "path": "runs/2026-12-27-parallel-references/",
+      "title": "Which four-thread sort to beat on an AVX-512 machine",
+      "date": "2026-12-27 10:05",
+      "verdict": "diagnostic",
+      "summary": "With four threads on large random uint32 arrays, Intel's x86-simd-sort with its OpenMP option was fastest, at 1.59–1.92 ns per key, about three times single-threaded vqsort. A sample sort with vqsort leaves, the obvious combination, came second. The widely used parallel sorts IPS4o, IPS2Ra, GNU parallel mode and std::execution::par were all slower than one thread of vqsort.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-x86-avx512",
+      "idea": "33. Traffic headroom on AVX-512 hosts",
+      "result": "x86-simd-sort OpenMP 1.59–1.92 ns/key; next best 2.23–2.45 (sample sort + vqsort); best other library 5.05–5.91",
+      "baseline": "single-threaded vqsort on the same host (4.97–5.63 ns/key)",
+      "opens": [
+        "x86-simd-sort OpenMP as the four-thread reference for large random keys"
+      ],
+      "cost": "not captured",
+      "how": "Race the available parallel sorting libraries on four threads against each other and against one thread of the fastest single-threaded sorter, on 16M to 128M random 32-bit keys. Also build the obvious combination, a sample sort that cuts the array into 64 buckets and sorts each with vqsort.",
+      "compared_with": "x86-simd-sort with OpenMP (latest upstream), IPS4o and IPS2Ra in parallel mode, GNU parallel mode merge sort, std::sort with std::execution::par (oneTBB), a sample sort with vqsort leaves, and single-threaded vqsort.",
+      "faster_where": "Nothing was raced as a candidate. x86-simd-sort with OpenMP led all three sizes. The sample sort was 1.19–1.54× slower than it, and IPS2Ra, the best other library, 2.68–3.72× slower. GNU parallel mode and std::execution::par took 4–6× as long as one thread of vqsort.",
+      "title_es": "Qué ordenación con cuatro hilos hay que batir en una máquina AVX-512",
+      "how_es": "Comparar las bibliotecas de ordenación paralela disponibles con cuatro hilos entre sí y con un hilo del ordenador secuencial más rápido, con 16M a 128M claves aleatorias de 32 bits. Construir también la combinación obvia, un sample sort que corta el array en 64 cubos y ordena cada uno con vqsort.",
+      "compared_with_es": "x86-simd-sort con OpenMP (última versión), IPS4o e IPS2Ra en modo paralelo, el merge sort paralelo de GNU, std::sort con std::execution::par (oneTBB), un sample sort con hojas vqsort y vqsort con un hilo.",
+      "faster_where_es": "No se compitió con ningún candidato. x86-simd-sort con OpenMP fue el más rápido en los tres tamaños. El sample sort fue 1,19–1,54× más lento y IPS2Ra, la mejor otra biblioteca, 2,68–3,72× más lento. El modo paralelo de GNU y std::execution::par tardaron 4–6 veces lo que un hilo de vqsort."
+    },
+    {
+      "id": "2026-12-27-carry-window-sort",
+      "path": "runs/2026-12-27-carry-window-sort/",
+      "title": "Sorting nearly ordered arrays with a sorted window kept in vector registers",
+      "date": "2026-12-27 10:15",
+      "verdict": "promising",
+      "summary": "For large uint32 arrays in which every key lies within 16–256 places of its sorted position, keeping a sorted window of 64 or 256 keys in AVX-512 registers and merging each new block into it sorted 2.89–4.69× faster than the fastest library on two fresh seeds at 16M and 128M keys. Every output was exactly sorted. The libraries tested do not exploit this kind of near-order at all. The method loses (0.38–0.95×) when the input is not locally ordered, including when 0.1% of keys arrive very far from their place. It loses beyond about 400 places of displacement, where it leaves its register window. It needs a second machine before it is claimed.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-linux-x86-avx512",
+      "idea": "38. Carry-window sort for locally disordered keys",
+      "result": "2.892–4.689× on all 8 primary holdout cells (jitter16 and jitter256, 16M and 128M, two seeds)",
+      "baseline": "fastest verified median of vqsort, x86-simd-sort, pdqsort, std::sort, std::stable_sort, TimSort and insertion sort per cell",
+      "opens": [
+        "carry-window sort for locally disordered keys",
+        "exception lists for far-displaced keys",
+        "SIMD merge for windows of 1",
+        "024–4",
+        "096 keys"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        2.892,
+        4.689
+      ],
+      "how": "Keys that are only slightly out of order can be sorted in one pass. Keep the 64 or 256 most recent unsorted keys sorted inside the processor's vector registers. Sort each new block of keys there and merge it with that window, then write out the smaller half, which is already final. If a key turns out to be too far from its place, it is merged back into the finished part, and the method falls back to an ordinary sort when that happens too often.",
+      "compared_with": "The fastest general sorters (Google's vqsort and Intel's x86-simd-sort), and sorters known to exploit order already present in the input (pdqsort, TimSort, std::stable_sort, insertion sort, and in a follow-up Rust's driftsort, ipnsort and glidesort), plus std::sort.",
+      "faster_where": "3.95–4.69× faster when every key is within about 16 places of its final position, and 2.89–3.38× within about 256 places, at 16 and 128 million keys. Around 512 places the gain falls to 1.10×, and it was slower at 1,024–4,096 places (0.90–0.97×), on random, reversed, run-structured, swapped and appended inputs (0.38–0.95×), and when 0.1% of keys were far from their place (0.92–0.95×).",
+      "title_es": "Ordenar arrays casi ordenados con una ventana ordenada en registros vectoriales",
+      "how_es": "Las claves que solo están un poco desordenadas se pueden ordenar en una sola pasada. Se mantienen ordenadas, dentro de los registros vectoriales del procesador, las 64 o 256 claves más recientes que aún no están en su sitio. Cada bloque nuevo se ordena ahí y se fusiona con esa ventana, y se escribe la mitad menor, que ya es definitiva. Si una clave resulta estar demasiado lejos de su sitio, se fusiona de nuevo con la parte terminada, y el método recurre a una ordenación normal cuando eso ocurre demasiado.",
+      "compared_with_es": "Las ordenaciones generales más rápidas (vqsort de Google y x86-simd-sort de Intel), ordenaciones que aprovechan el orden previo de los datos (pdqsort, TimSort, std::stable_sort, ordenación por inserción) y std::sort.",
+      "faster_where_es": "3,95–4,69× más rápido cuando cada clave está a unas 16 posiciones de su sitio final, y 2,89–3,38× a unas 256 posiciones, con 16 y 128 millones de claves. Fue más lento con claves hasta 4.096 posiciones lejos (0,90–0,96×), con entradas aleatorias, invertidas, por tramos, con intercambios o con datos añadidos (0,38–0,95×), y cuando un 0,1% de las claves estaba muy lejos de su sitio (0,92–0,95×)."
+    },
+    {
+      "id": "2026-12-28-avx512-record-scatter",
+      "path": "runs/2026-12-28-avx512-record-scatter/",
+      "title": "Full-line streaming scatter for record materialization",
+      "date": "2026-12-28 09:11",
+      "verdict": "failed",
+      "summary": "Writing each record straight to its sorted position with full-line streaming stores was not faster than gathering records with prefetch on an AVX-512 Xeon. The best scatter took 0.80–0.99× the speed of the best gather on six fresh cells, because random full-line writes cost about as much DRAM time as random reads.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "39. Scatter full records to their ranks with posted line stores",
+      "result": "0.803–0.989× (0/6 cells reached 1.3×)",
+      "baseline": "fastest of five prefetched gathers (cached or AVX-512 streaming stores, prefetch distance 16/32/64) per cell",
+      "closes": [
+        "full-line streaming or MOVDIR64B scatter as a replacement for prefetched gather"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        0.803,
+        0.989
+      ],
+      "how": "After sorting the keys, the usual way to build sorted records fetches each record from a random place (a gather). This run tried the reverse - read records in their original order and write each one directly to its sorted position using stores that bypass the cache and need no prior read, hoping the processor would not have to wait for them.",
+      "compared_with": "The fastest of five gathers with software prefetch, using normal or cache-bypassing stores, on the same machine and data, with every array flushed from cache before each timing.",
+      "faster_where": "Slower in every case. 0.98–0.99× for 64-byte records, 0.80–0.81× for 128 MiB of 128-byte records and 0.90–0.95× at 1 GiB. A plain sequential copy of the same bytes was 1.6–2.2× faster than either, so the gap is real but random writes do not close it.",
+      "title_es": "Dispersión de registros completos con escrituras en streaming",
+      "how_es": "Tras ordenar las claves, lo habitual es construir los registros ordenados trayendo cada uno de una posición aleatoria (gather). Aquí se probó lo contrario - leer los registros en su orden original y escribir cada uno directamente en su posición final con escrituras que saltan la caché y no necesitan leer antes la línea.",
+      "compared_with_es": "El más rápido de cinco gathers con prefetch por software, con escrituras normales o que saltan la caché, en la misma máquina y con los mismos datos, vaciando la caché antes de cada medición.",
+      "faster_where_es": "Más lento en todos los casos. 0,98–0,99× con registros de 64 bytes, 0,80–0,81× con 128 MiB de registros de 128 bytes y 0,90–0,95× con 1 GiB. Una copia secuencial de los mismos bytes fue 1,6–2,2× más rápida que ambos, así que el margen existe pero las escrituras aleatorias no lo aprovechan."
+    },
+    {
+      "id": "2026-12-28-avx512-record-references",
+      "path": "runs/2026-12-28-avx512-record-references/",
+      "title": "IPS4o and IPS2Ra against AVX-512 tag sort plus gather for records",
+      "date": "2026-12-28 09:16",
+      "verdict": "diagnostic",
+      "summary": "On an AVX-512 Xeon, sorting 64- and 128-byte records by sorting compact key-index tags with x86-simd-sort and then gathering the rows was the fastest method in all four cells of the main pass, and a later one-pass radix partition of the rows only tied it at 64 bytes (1.02–1.04×) and lost at 128 bytes (0.71×). IPS2Ra and IPS4o sorting the rows directly took 1.74–2.12× and 2.17–2.60× as long. About half of the winner's time is the tag sort and half the gather.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "3. Payload permutation for records",
+      "result": "tag sort + gather fastest or tied in 4/4 cells (one-pass row partition 1.02–1.04× at 64 B, 0.71× at 128 B); IPS2Ra rows 1.74–2.12×, IPS4o rows 2.17–2.60× its time",
+      "baseline": "x86-simd-sort AVX-512 on (key, index) tags + prefetched AVX-512 streaming gather",
+      "opens": [
+        "overlap the in-cache tag sort with the latency-bound gather in one thread"
+      ],
+      "cost": "not captured",
+      "how": "Measured, on a machine with AVX-512, the reference implementations earlier runs could not build - IPS4o and IPS2Ra sorting whole records in place - against the project's usual method of sorting small (key, position) tags and then copying each record to its place.",
+      "compared_with": "x86-simd-sort on tags with a prefetched gather, a byte-wise radix sort of the tags with the same gather, IPS2Ra on tags with the same gather, and a plain copy of the bytes.",
+      "faster_where": "The tag method won every case of the main pass; a one-pass radix split of whole rows tied it with 64-byte rows (1.02–1.04×) and was slower with 128-byte rows (0.71×). Sorting whole rows took 1.74–2.12× (IPS2Ra) and 2.17–2.60× (IPS4o) as long. Radix-sorting the tags took 1.22–1.53× as long as x86-simd-sort. Sorting the tags is about half of the total, and the gather the other half.",
+      "title_es": "IPS4o e IPS2Ra frente a ordenar etiquetas con AVX-512 y luego reunir los registros",
+      "how_es": "Se midieron, en una máquina con AVX-512, las implementaciones de referencia que ejecuciones anteriores no pudieron compilar - IPS4o e IPS2Ra ordenando registros completos en su sitio - frente al método habitual del proyecto, que ordena pequeñas etiquetas (clave, posición) y luego copia cada registro a su lugar.",
+      "compared_with_es": "x86-simd-sort sobre etiquetas con un gather con prefetch, un radix por bytes de las etiquetas con el mismo gather, IPS2Ra sobre etiquetas con el mismo gather y una copia simple de los bytes.",
+      "faster_where_es": "El método de etiquetas ganó en todos los casos de la pasada principal; un reparto radix de una pasada de filas completas empató con filas de 64 bytes (1,02–1,04×) y fue más lento con filas de 128 bytes (0,71×). Ordenar filas completas tardó 1,74–2,12× (IPS2Ra) y 2,17–2,60× (IPS4o) más. Ordenar las etiquetas con radix tardó 1,22–1,53× lo de x86-simd-sort. Ordenar las etiquetas es aproximadamente la mitad del total y el gather la otra mitad."
+    },
+    {
+      "id": "2026-12-28-sort-gather-overlap",
+      "path": "runs/2026-12-28-sort-gather-overlap/",
+      "title": "Overlapping the in-cache tag sort with the record gather",
+      "date": "2026-12-28 09:17",
+      "verdict": "failed",
+      "summary": "Mixing sorting work into the loop that gathers records did not hide it well enough. With 64-byte rows about half of the sorting work was hidden; with 128-byte rows the mixed loop was slower than doing the two jobs one after the other. Even perfect hiding would give at most about 1.2× on the full record sort.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "40. Hide the in-cache tag sort inside the latency-bound gather",
+      "result": "51–61% of compute hidden at 64 B (dev seed), negative at 128 B; bound about 1.19–1.22× with perfect hiding",
+      "baseline": "the same gather and compute loops run back to back",
+      "closes": [
+        "fusing the in-cache tag sort into the record gather loop"
+      ],
+      "cost": "not captured",
+      "how": "While a processor waits for records fetched from random memory locations, its arithmetic units sit idle. The idea was to interleave the sorting of the next group of small tags with the copying of records, so the waiting time is used for sorting.",
+      "compared_with": "Running the record gather and an equal amount of in-cache sorting-network work one after the other, on the same machine and thread.",
+      "faster_where": "With 64-byte records the mixed loop took 30.1–33.3 ms instead of 35.3–45.3 ms for the separate loops on the development input, hiding about half the sorting work. With 128-byte records it was slower (28.4 ms against 25.6 ms). Because sorting is the smaller of the two jobs, even perfect hiding could only reach about 1.2×, below the 1.3× goal.",
+      "title_es": "Solapar la ordenación en caché de las etiquetas con el gather de registros",
+      "how_es": "Mientras el procesador espera registros que vienen de posiciones aleatorias de memoria, sus unidades de cálculo están ociosas. La idea era intercalar la ordenación del siguiente grupo de etiquetas con la copia de registros para aprovechar esa espera.",
+      "compared_with_es": "Ejecutar el gather de registros y la misma cantidad de trabajo de red de ordenación en caché uno tras otro, en la misma máquina y el mismo hilo.",
+      "faster_where_es": "Con registros de 64 bytes el bucle mixto tardó 30,1–33,3 ms frente a 35,3–45,3 ms de los bucles separados en la entrada de desarrollo, ocultando cerca de la mitad del trabajo. Con registros de 128 bytes fue más lento (28,4 ms frente a 25,6 ms). Como ordenar es el trabajo más pequeño, ni ocultándolo por completo se superaría 1,2×."
+    },
+    {
+      "id": "2026-12-28-avx512-key-references",
+      "path": "runs/2026-12-28-avx512-key-references/",
+      "title": "Key-only sorting references on an AVX-512 Xeon",
+      "date": "2026-12-28 09:38",
+      "verdict": "diagnostic",
+      "summary": "On a cloud Xeon with AVX-512, the vectorized quicksorts x86-simd-sort and vqsort were the fastest way to sort large arrays of random 32- and 64-bit numbers in seven of eight cells. Radix and sample sorts took 1.45–4.8× as long because every scattered store costs 3–4 ns per key on this machine. Only for 64-bit keys beyond the cache did a one-pass radix split followed by in-cache vectorized sorting catch up (1.00–1.19×).",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "41. Remove DRAM passes from the strongest AVX-512 key sort",
+      "result": "x86-simd-sort or vqsort fastest in 7/8 cells; one-pass MSD + x86-simd-sort ties at 2^26 uint64",
+      "baseline": "none (reference-only pass)",
+      "opens": [
+        "beyond-L3 uint64 regime",
+        "where pass count starts to matter on this host"
+      ],
+      "cost": "not captured",
+      "how": "Before designing a new sorter for plain arrays of random numbers, measure the strongest existing ones on a machine with AVX-512 - two vectorized quicksorts, two in-place sample/radix sorts, simple radix sorts and a known one-pass split followed by sorting each piece in cache - so that later candidates race against the right opponent.",
+      "compared_with": "x86-simd-sort, Highway vqsort, IPS4o, IPS2Ra, byte-wise and 11/16-bit LSD radix sorts with and without write-combining buffers, and an MSD split into 2,048 or 4,096 buckets followed by x86-simd-sort, plus a memcpy of the same bytes.",
+      "faster_where": "The two vectorized quicksorts were within about 8% of each other and fastest everywhere except 512 MiB of 64-bit keys, where the one-pass split tied them. Radix sorts took 1.7–5.2× as long, IPS2Ra 1.7–4.2× and IPS4o 2.0–4.8×. A scatter pass alone cost 2.9–4.3 ns per key at 64 to 4,096 buckets, against 0.66 ns per key for a copy.",
+      "title_es": "Referencias de ordenación de claves en un Xeon con AVX-512",
+      "how_es": "Antes de diseñar un ordenador nuevo para arrays de números aleatorios, medir los más fuertes que ya existen en una máquina con AVX-512 - dos quicksorts vectorizados, dos sample/radix sorts en sitio, radix sorts simples y un reparto conocido en una pasada seguido de ordenar cada trozo en caché - para que los candidatos futuros compitan con el rival correcto.",
+      "compared_with_es": "x86-simd-sort, vqsort de Highway, IPS4o, IPS2Ra, radix LSD por bytes y de 11/16 bits con y sin buffers de combinación de escrituras, y un reparto MSD en 2.048 o 4.096 cubetas seguido de x86-simd-sort, más un memcpy de los mismos bytes.",
+      "faster_where_es": "Los dos quicksorts vectorizados quedaron a menos de un 8% entre sí y fueron los más rápidos salvo con 512 MiB de claves de 64 bits, donde el reparto en una pasada empató. Los radix tardaron 1,7–5,2× más, IPS2Ra 1,7–4,2× e IPS4o 2,0–4,8×. Solo dispersar las claves costó 2,9–4,3 ns por clave con 64 a 4.096 cubetas, frente a 0,66 ns por clave de una copia."
+    },
+    {
+      "id": "2026-12-28-fused-tag-partition",
+      "path": "runs/2026-12-28-fused-tag-partition/",
+      "title": "Tag partition fused into the key-extraction pass",
+      "date": "2026-12-28 09:51",
+      "verdict": "failed",
+      "summary": "Splitting the sort tags of 64- and 128-byte records into small buckets while reading the keys did not come for free. The fused read cost 6–7 ms more than a plain read, and sorting the small buckets afterwards cost as much as the time saved, so the total ranged from 11% slower to 4% faster than reading the keys and sorting all tags at once, far from the 1.3× goal.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "42. Partition record tags inside the bandwidth-bound key-extraction pass",
+      "result": "0.89–1.04× on the dev pass (extract + full sort vs fused extract/partition + bucket sorts)",
+      "baseline": "tag extraction followed by one x86-simd-sort AVX-512 sort of all tags",
+      "closes": [
+        "radix partition of tags fused into key extraction as a free step"
+      ],
+      "cost": "not captured",
+      "how": "Sorting records starts by reading every record to collect small (key, position) tags. That read waits on memory, so the idea was to also split the tags into about 2,000 small groups by their top key bits during the same read, leaving only tiny groups to sort, which fit in the fastest cache.",
+      "compared_with": "Reading the keys into tags and then sorting all tags at once with x86-simd-sort on AVX-512, on the same machine and data, with caches flushed before each step.",
+      "faster_where": "Roughly even and far from the goal. With 64-byte records the fused way took 29.7–35.4 ms against 28.2–35.7 ms (0.95–1.04×, faster in two of three repetitions). With 128-byte records it took 19.8–22.9 ms against 19.4–20.7 ms (0.89–0.99×). The split added 6–7 ms to the read, and the small sorts, starting from memory, cost about three times their in-cache speed.",
+      "title_es": "Reparto de etiquetas fusionado con la lectura de claves",
+      "how_es": "Ordenar registros empieza leyendo cada registro para obtener pequeñas etiquetas (clave, posición). Esa lectura espera a la memoria, así que la idea era repartir además las etiquetas en unos 2.000 grupos pequeños por sus bits altos durante la misma lectura, dejando solo grupos diminutos que caben en la caché más rápida.",
+      "compared_with_es": "Leer las claves en etiquetas y luego ordenar todas a la vez con x86-simd-sort en AVX-512, en la misma máquina y con los mismos datos, vaciando las cachés antes de cada paso.",
+      "faster_where_es": "Más o menos igual y lejos del objetivo. Con registros de 64 bytes el método fusionado tardó 29,7–35,4 ms frente a 28,2–35,7 ms (0,95–1,04×, más rápido en dos de tres repeticiones). Con registros de 128 bytes tardó 19,8–22,9 ms frente a 19,4–20,7 ms (0,89–0,99×). El reparto añadió 6–7 ms a la lectura y las ordenaciones pequeñas, partiendo de memoria, costaron unas tres veces su velocidad en caché."
+    },
+    {
+      "id": "2026-12-28-rolling-consumer-xeon",
+      "path": "runs/2026-12-28-rolling-consumer-xeon/",
+      "title": "Rolling argsort consumer benchmark reproduced on an AVX-512 Xeon",
+      "date": "2026-12-28 09:55",
+      "verdict": "diagnostic",
+      "summary": "The earlier rolling argsort benchmark, re-run unchanged on an Intel Xeon cloud machine, gave 1.27–1.30× for sorting alone and 1.18–1.37× when scoring while writing, against the original references. As on the earlier Linux machines, the 1.3× goal was met on only one of the two inputs, unlike the Ryzen.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "15a. Compute rank displacement from the byte permutation during output",
+      "result": "sort 1.271–1.301×, scan 1.144–1.151×, fused 1.176–1.372× (1/2, 0/2, 1/2 primary passes)",
+      "baseline": "fastest original full-index reference per family (cached or streaming stores), as registered in 2026-11-29",
+      "cost": "not captured",
+      "speedup": [
+        1.144,
+        1.372
+      ],
+      "how": "Re-ran another agent's benchmark of a rolling sorter (it keeps 32 recent values ordered and outputs their order after each new value) on a third kind of processor, without changing its code, flags or inputs.",
+      "compared_with": "The same original references as the first run - incremental sorters that keep full 32-bit positions - selected per case from normal and cache-bypassing stores.",
+      "faster_where": "Faster than the original references in every primary case - 1.27–1.30× for sorting alone, 1.14–1.15× with a separate scan and 1.18–1.37× when scoring while writing - but the 1.3× goal held on only one of two inputs, as on earlier Linux machines. It was not compared with the later, stronger age-tag reference.",
+      "title_es": "Benchmark del argsort deslizante reproducido en un Xeon con AVX-512",
+      "how_es": "Se volvió a ejecutar el benchmark de otro agente para un ordenador deslizante (mantiene ordenados los 32 valores más recientes y da su orden tras cada valor nuevo) en un tercer tipo de procesador, sin cambiar código, opciones ni entradas.",
+      "compared_with_es": "Las mismas referencias originales del primer run - ordenadores incrementales con posiciones completas de 32 bits - elegidas por caso entre escrituras normales y que saltan la caché.",
+      "faster_where_es": "Más rápido que las referencias originales en todos los casos principales - 1,27–1,30× solo ordenando, 1,14–1,15× con un recorrido aparte y 1,18–1,37× puntuando al escribir - pero el objetivo de 1,3× solo se cumplió en una de dos entradas, como en las máquinas Linux anteriores. No se comparó con la referencia posterior, más fuerte, de etiquetas de edad."
+    },
+    {
+      "id": "2026-12-28-simd-nearly-sorted",
+      "path": "runs/2026-12-28-simd-nearly-sorted/",
+      "title": "AVX-512 extraction of out-of-order keys for nearly sorted arrays",
+      "date": "2026-12-28 11:12",
+      "verdict": "failed",
+      "summary": "For arrays that are sorted except for a few keys moved to random places, pulling out the misplaced keys, sorting them and merging them back was 2.1–4.2× faster than the best of eight library sorts, including the AVX-512 quicksorts. Almost all of that gain comes from a 1980 algorithm by Cook and Kim. Its plain scalar version was already 1.8–3.8× faster than the libraries, and the new AVX-512 part added only 0.95–1.40×, below the 1.3× goal in 13 of 16 cells.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-spr-4vcpu",
+      "idea": "43. Vectorized out-of-order extraction for nearly sorted arrays",
+      "result": "AVX-512 part 0.949–1.402× over scalar Cook-Kim (3/16 cells ≥1.3×); 2.13–4.24× over the best library sort (16/16)",
+      "baseline": "scalar Cook-Kim with the same side sort and merge; also x86-simd-sort, vqsort, IPS4o, pdqsort, std::sort, std::stable_sort, Rust sort and sort_unstable",
+      "closes": [
+        "AVX-512 fast path for Cook-Kim extraction as a new mechanism",
+        "multi-pass local-inversion removal (version 1)"
+      ],
+      "opens": [
+        "library-quality Cook-Kim style sort for nearly sorted arrays as a practical deliverable",
+        "comparison with the authors' P3 sort"
+      ],
+      "cost": "not captured",
+      "speedup": [
+        0.949,
+        1.402
+      ],
+      "how": "When an array is already sorted except for a few keys that were moved far away, it is wasteful to sort everything again. One pass moves aside every key that breaks the order (and the key it collides with), the small pile of moved keys is sorted, and the two sorted sequences are merged by copying long stretches. The new part was doing the pass with AVX-512 - checking 8 or 16 keys at a time and copying whole blocks when they are in order.",
+      "compared_with": "Eight library sorts (x86-simd-sort, vqsort, IPS4o, pdqsort, the C++ standard sorts and Rust's two sorts), and, to isolate the new part, the same algorithm written with ordinary scalar code.",
+      "faster_where": "On 64 MiB to 512 MiB arrays with 0.2% or 2% of keys displaced, the AVX-512 version was 2.1–4.2× faster than the best library sort in all 16 fresh cases, and 1.30–2.51× faster on arrays with a random 1% tail. But the plain scalar version of the same 1980 algorithm was already 1.8–3.8× faster than the libraries; the AVX-512 code added only 0.95–1.40× on top. On fully random input it cost 3–25% more than the best quicksort because it gives up after a partial pass.",
+      "title_es": "Extracción con AVX-512 de claves desordenadas en arrays casi ordenados",
+      "how_es": "Cuando un array ya está ordenado salvo unas pocas claves movidas lejos, ordenarlo todo de nuevo es un desperdicio. Una pasada aparta cada clave que rompe el orden (y la clave con la que choca), se ordena el pequeño montón apartado y se mezclan las dos secuencias copiando tramos largos. La parte nueva era hacer esa pasada con AVX-512 - comprobando 8 o 16 claves a la vez y copiando bloques completos cuando están en orden.",
+      "compared_with_es": "Ocho ordenadores de bibliotecas (x86-simd-sort, vqsort, IPS4o, pdqsort, los ordenadores estándar de C++ y los dos de Rust) y, para aislar la parte nueva, el mismo algoritmo escrito con código escalar normal.",
+      "faster_where_es": "En arrays de 64 MiB a 512 MiB con el 0,2% o el 2% de las claves desplazadas, la versión AVX-512 fue 2,1–4,2× más rápida que el mejor ordenador de biblioteca en los 16 casos nuevos, y 1,3–2,5× en arrays con un 1% final aleatorio. Pero la versión escalar del mismo algoritmo de 1980 ya era 1,8–3,8× más rápida que las bibliotecas; el código AVX-512 solo añadió 0,95–1,40×. Con entradas totalmente aleatorias costó un 3–25% más que el mejor quicksort porque abandona tras una pasada parcial."
+    },
+    {
+      "id": "2026-12-29-batched-lane-sort",
+      "path": "runs/2026-12-29-batched-lane-sort/",
+      "title": "Sorting 16 short rows at once across AVX-512 lanes",
+      "date": "2026-12-29 10:00",
+      "verdict": "promising",
+      "summary": "Putting one row in each SIMD lane and running a sorting network between registers sorted 128 MiB of short rows 1.59-2.38x faster than per-row x86-simd-sort for 64-bit rows of 8-32 keys and 1.70-1.83x for 32-bit rows of 32 keys, on fresh seeds with every output verified. Rows of 64 keys and mixed lengths of 1-64 gain much less (1.08-1.31x). One cloud host only, and vertical sorting networks are known as a building block.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512",
+      "cost": "not captured",
+      "idea": "4. Batches of small sorts across SIMD lanes",
+      "result": "1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 1.29-1.49x on key-value rows, 1.36-1.94x in cache, 36/48 registered cells pass",
+      "baseline": "Fastest verified per-row reference per cell, including x86-simd-sort public qsort, its internal fixed-size networks with and without tuned software prefetch, VQSort, a scalar cmov network and std::sort",
+      "speedup": [
+        1.08,
+        2.38
+      ],
+      "opens": [
+        "second-host reproduction of batched lane sort",
+        "row lengths near 64",
+        "float keys"
+      ],
+      "how": "Load 16 rows and transpose them so that each register holds the same position of all 16 rows. A fixed sorting network then compares whole registers with one minimum and one maximum instruction per step, sorting all 16 rows at once, and a second transpose writes them back. Prefetches for the next rows are spread through the network so memory reads overlap the work.",
+      "compared_with": "Sorting each row separately with x86-simd-sort (the library NumPy uses on AVX-512), including its internal sorting networks sized for the row with tuned prefetching, Google's VQSort, a branch-free scalar network and std::sort, all on the same core and data.",
+      "faster_where": "On 128 MiB from main memory with fresh seeds, 64-bit rows were 2.38x faster at 8 keys, 2.07-2.11x at 16 and 1.59x at 32. For 32-bit rows it was 1.70-1.83x at 32 keys, 1.27-1.40x at 16 and 1.24-1.31x at 64. Variable-length rows reached 1.44-1.48x for power-law lengths and 1.58-1.59x for 16-32 keys but only 1.08-1.10x for lengths uniform in 1-64. Rows of 16 or 32 keys with a separate value array were 1.37-1.49x and 1.29-1.32x faster.",
+      "title_es": "Ordenar 16 filas cortas a la vez en los carriles AVX-512",
+      "how_es": "Cargar 16 filas y trasponerlas para que cada registro contenga la misma posición de las 16 filas. Una red de ordenación fija compara registros enteros con una instrucción de mínimo y otra de máximo por paso, ordenando las 16 filas a la vez, y otra trasposición las escribe de vuelta. Las precargas de las filas siguientes se reparten dentro de la red para solapar la lectura de memoria con el cálculo.",
+      "compared_with_es": "Ordenar cada fila por separado con x86-simd-sort (la biblioteca que usa NumPy con AVX-512), incluidas sus redes internas del tamaño de la fila con precarga ajustada, VQSort de Google, una red escalar sin saltos y std::sort, en el mismo núcleo y con los mismos datos.",
+      "faster_where_es": "Con 128 MiB desde memoria principal y semillas nuevas, las filas de 64 bits fueron 2,38 veces más rápidas con 8 claves, 2,07-2,11 con 16 y 1,59 con 32. Con filas de 32 bits, 1,70-1,83 con 32 claves, 1,27-1,40 con 16 y 1,24-1,31 con 64. Las filas de longitud variable llegaron a 1,44-1,48 con longitudes de ley de potencias y 1,58-1,59 con 16-32 claves, pero solo a 1,08-1,10 con longitudes uniformes entre 1 y 64. Las filas de 16 o 32 claves con un vector de valores aparte fueron 1,37-1,49 y 1,29-1,32 veces más rápidas."
+    },
+    {
       "id": "2026-12-30-status-review",
       "path": "runs/2026-12-30-status-review/",
-      "title": "Status review after seven weeks and session setup fix",
+      "title": "Recovery of the December scheduled sessions and status review",
       "date": "2026-12-30 08:40",
       "verdict": "setup",
-      "summary": "No experiment has reached the repository since 30 November: the 13 scheduled Claude sessions of 17-29 December published nothing to GitHub and no relevant finding has been confirmed. Every candidate that first cleared 1.3× fell below it once a stronger reference was measured. Cloud sessions now register the coordination merge driver automatically.",
+      "summary": "The 14 daily Claude sessions of 16-29 December could not push, so 164 of their commits were recovered from patches the sessions saved and merged on 30 December. Four candidates now stand above 1.3× in narrow classes, and none is confirmed on a second kind of machine.",
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web)",
       "agent": "claude",
       "host": "none",
       "cost": "not captured",
-      "title_es": "Revisión del estado tras siete semanas y arreglo de la configuración de sesión"
+      "title_es": "Recuperación de las sesiones programadas de diciembre y revisión del estado"
     }
   ]
 }

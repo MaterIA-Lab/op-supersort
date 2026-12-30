@@ -1,0 +1,12 @@
+xss-net-pf 134.3831 xss-net8-pf 104.6903 lane-stream8 49.4713 c4
+xss-net-pf 67.0679 xss-net8-pf 21.6810 lane-stream8 24.4976 c8
+xss-net-pf 45.5731 xss-net8-pf 45.5465 lane-stream8 20.9804 c12
+xss-net-pf 23.0896 xss-net8-pf 23.0599 lane-stream8 15.1233 c16
+xss-net-pf 40.3136 xss-net8-pf 40.2539 lane-stream8 19.9480 c20
+xss-net-pf 33.3638 xss-net8-pf 33.4108 lane-stream8 16.7646 c24
+xss-net-pf 28.9914 xss-net8-pf 28.9476 lane-stream8 16.9219 c28
+xss-net-pf 18.8743 xss-net8-pf 18.9145 lane-stream8 14.4349 c32
+xss-net-pf 33.0473 xss-net8-pf 33.0659 lane-stream8 19.1316 c40
+xss-net-pf 26.0353 xss-net8-pf 26.0543 lane-stream8 21.0134 c48
+xss-net-pf 24.0019 xss-net8-pf 24.0645 lane-stream8 22.6585 c56
+xss-net-pf 18.4050 xss-net8-pf 18.4976 lane-stream8 22.7202 c64

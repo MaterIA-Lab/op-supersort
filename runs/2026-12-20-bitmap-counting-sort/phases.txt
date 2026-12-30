@@ -1,0 +1,10 @@
+xss finisher 49.0 sorted=1
+n=16777216 hist 28.2 scatter 105.0 set 27.0 decode 115.8 splice 4.7 total 280.9 dups 32691 sorted=1
+xss finisher 58.1 sorted=1
+n=16777216 hist 26.9 scatter 119.9 set 32.5 decode 143.4 splice 5.2 total 327.9 dups 32691 sorted=1
+xss finisher 225.7 sorted=1
+n=67108864 hist 97.3 scatter 331.5 set 84.9 decode 146.9 splice 50.2 total 710.9 dups 522023 sorted=1
+xss finisher 225.4 sorted=1
+n=67108864 hist 99.1 scatter 404.3 set 96.0 decode 152.5 splice 56.1 total 808.1 dups 522023 sorted=1
+n=268435456 hist 454.8 scatter 1452.0 set 379.6 decode 306.2 splice 776.1 total 3369.1 dups 8213441 sorted=1
+n=268435456 hist 450.9 scatter 1727.5 set 379.9 decode 310.4 splice 773.9 total 3642.9 dups 8213441 sorted=1

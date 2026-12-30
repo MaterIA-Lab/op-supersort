@@ -1,0 +1,12 @@
+kernel=6.18.44-fc-v3140
+processor=Intel(R) Xeon(R) Processor @ 2.10GHz
+compiler=13.3.0
+flags=-O3 -DNDEBUG -std=c++20 -march=native
+affinity=taskset -c 3
+thp_enabled=always [madvise] never
+thp_shmem_enabled=always within_size [advise] never deny force
+thp_defrag=always defer defer+madvise [madvise] never
+thp_2048kB_shmem_enabled=always [inherit] within_size advise never
+note=shmem_enabled was changed from never to advise by this session before both runs
+candidate_peak_rss_kib=1647952
+bench_huge_sha256(registered run, before SEEDS/PMD_DEBUG additions)=see git history; current=763273ad2ea352dc80427b37d3881467189e06c848dda139c5aaaf68095c5f1d

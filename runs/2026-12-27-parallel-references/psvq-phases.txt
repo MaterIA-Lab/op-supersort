@@ -1,0 +1,9 @@
+psvq phases ns/key: classify 0.583 scatter 0.793 sort+copy 1.070
+psvq phases ns/key: classify 0.772 scatter 0.620 sort+copy 1.071
+psvq phases ns/key: classify 0.545 scatter 0.679 sort+copy 1.101
+psvq phases ns/key: classify 0.541 scatter 0.670 sort+copy 1.169
+psvq phases ns/key: classify 0.539 scatter 0.588 sort+copy 1.099
+psvq phases ns/key: classify 0.561 scatter 0.612 sort+copy 1.213
+psvq phases ns/key: classify 0.521 scatter 0.572 sort+copy 1.131
+psvq phases ns/key: classify 0.529 scatter 0.582 sort+copy 1.131
+psvq phases ns/key: classify 0.518 scatter 0.580 sort+copy 1.132

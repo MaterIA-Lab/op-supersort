@@ -1,0 +1,10 @@
+rows=2^21/1 cand=17.818 best_ref=25.851 speedup=1.451
+rows=2^21/2 cand=8.671 best_ref=12.896 speedup=1.487
+rows=2^21/4 cand=4.603 best_ref=6.659 speedup=1.447
+rows=2^21/8 cand=2.204 best_ref=3.219 speedup=1.461
+rows=2^21/16 cand=1.140 best_ref=1.631 speedup=1.430
+warm rows=2^21/1 cand=17.684 best_ref=25.772 speedup=1.457
+warm rows=2^21/4 cand=3.405 best_ref=3.997 speedup=1.174
+warm rows=2^21/8 cand=1.597 best_ref=1.854 speedup=1.161
+warm rows=2^21/16 cand=0.760 best_ref=0.927 speedup=1.220
+warm rows=2^21/64 cand=0.183 best_ref=0.229 speedup=1.249

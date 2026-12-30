@@ -1,0 +1,4 @@
+b6efb00743f70bdc33b77b0224e8943658ff58cc2379516f1edf2e7221ba041d  prototypes/agents/avx512-roofline/cws.hpp
+ded6a623a463f1b7d8c65e7fd80cc3457e2b9d35c871b2ee8248e480693829e9  prototypes/agents/avx512-roofline/bitonic512.hpp
+a93ac755873f875862112980ae7175feb47d60eadab587ea4240fac8a2be66ba  prototypes/agents/avx512-roofline/presort.cpp
+42dda639fc0e1795beb67e1172f6cbe3cbeacbc539b7cc07cdd37b2b2c565b06  lab/presort

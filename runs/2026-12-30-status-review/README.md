@@ -1,58 +1,78 @@
 ---
-title: Status review after seven weeks and session setup fix
+title: Recovery of the December scheduled sessions and status review
 date: 2026-12-30 08:40
 verdict: setup
-summary: No experiment has reached the repository since 30 November: the 13 scheduled Claude sessions of 17-29 December published nothing to GitHub and no relevant finding has been confirmed. Every candidate that first cleared 1.3× fell below it once a stronger reference was measured. Cloud sessions now register the coordination merge driver automatically.
+summary: The 14 daily Claude sessions of 16-29 December could not push, so 164 of their commits were recovered from patches the sessions saved and merged on 30 December. Four candidates now stand above 1.3× in narrow classes, and none is confirmed on a second kind of machine.
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web)
 agent: claude
 host: none
 cost: not captured
-title_es: Revisión del estado tras siete semanas y arreglo de la configuración de sesión
+title_es: Recuperación de las sesiones programadas de diciembre y revisión del estado
 ---
 
-# Status review after seven weeks and session setup fix
+# Recovery of the December scheduled sessions and status review
 
-The project owner asked whether anything had been left uncommitted since 16 December. They also asked for the setup to be ready for further work, for the website to show progress correctly, and for an assessment of whether the project is worth continuing. This run measures nothing about sorting.
+The project owner asked for everything pending since 16 December to be committed and published. They also asked for the setup to be ready for further work, for the website to show the progress correctly, and for an assessment of whether the project is worth continuing. This run measures nothing about sorting.
 
-## What was checked
+## What had happened
 
-| Item | Result |
-|---|---|
-| Uncommitted or unpushed work since 16 December | None in the GitHub repository. The cloud clone was clean, no stash existed, and no `agent/*` branch held commits that `main` lacks. The only branch with commits not in `main` is `agent/project-setup` from 12 November, which the repository reset superseded. Work kept only on a local machine (for example in the Git-ignored `lab/`) cannot be seen from a cloud session. |
-| Run ledger and coordination files | `build_progress.py --check` and `coord.py check` passed on `main` at `ea1e560`: 37 runs. |
-| Data behind the website | The OpenPrototypes root repository points its `projects/op-supersort` submodule at `ea1e560`, the current `main`. Its `projects.json` lists 37 runs (5 promising, 23 failed, 6 diagnostic, 3 setup), with the 16 December run as the latest. The daily submodule sync at 04:00 UTC will pick up this run. |
-| The website itself | Not verified. `openprototypes.materiacore.com` is outside this cloud session's allowed network domains, and the website's source is not in either repository. |
-| CI | Every auto-merge run succeeded. Each merge also leaves two failed runs, of "Progress check" and "Secret scan", triggered by the `pull_request` event. They have zero jobs and last about two seconds. They start after the pull request has already merged and do not block anything. Their cause was not diagnosed because the API returns no job logs for them. |
+The scheduled routine "SuperSort Daily" ran a Claude session every day from 16 to 29 December. Each session researched for 15 minutes to 2 hours and committed its work locally. Every push was refused with HTTP 403, because `MaterIA-Lab/op-supersort` was not among the routine's authorized repositories and `GH_TOKEN` was invalid. GitHub therefore received nothing from these sessions, and their containers were deleted after each session.
 
-## What was changed
+An earlier version of this run, written before the recovery, said that no experiment had been done since 30 November. That was wrong: the work existed but had never been published.
 
-- `.claude/settings.json`: the SessionStart hook now runs `coord.py setup` before `coord.py status`, and sets the agent name `claude` when the clone has none. Each cloud session starts from a fresh clone, so the merge driver from the [parallel-agents run](../2026-12-16-parallel-agents/README.md) was never registered there and the hook only printed a warning. The two steps are in one command because hooks in the same group can run in parallel. An agent name that is already set is kept.
+## How the work was recovered
+
+1. Three sessions (24, 25 and 29 December) had already saved a `git format-patch` series in a private artifact of the owner's account.
+2. On 30 December the owner asked each of the other sessions to do the same. Every session from 16 to 29 December then published a private artifact named "SuperSort patch <date>", with a report and its patch. The patches of 24, 28 and 29 December match the earlier copies byte for byte.
+3. Each patch applies with `git am -3` on `ea1e560`, the `main` every session started from. All passed `build_progress.py --check` and `coord.py check` on their own, except 28 December, which needed the views rebuilt.
+4. Sessions 24 and 25 December were merged first, through their own branches. The other twelve were merged in date order on `agent/claude/recover-dec-sessions`, with the merge driver. The only conflicts were host sections added at the same place in `notes/hardware.md`, and every section was kept.
+5. Each session had numbered its new ideas from 18. They were renumbered to unique numbers by date, without changing data or results. The mapping is in [notes/agent-brief.md](../../notes/agent-brief.md).
+6. The six claims left open by the sessions were released: no agent is working on those lines now.
+7. `notes/hardware.md` now explains that the 13 cloud host ids describe different CPUs. Each section is marked with the session that wrote it.
+
+| Session | Commits | Runs |
+|---|---|---|
+| 16 Dec | 15 | lane-batched-segments |
+| 17 Dec | 13 | avx512-landscape |
+| 18 Dec | 4 | bucket-bitmap-finish |
+| 19 Dec | 13 | avx512-host-baseline, nt-row-scatter, remap-thp-check, remap-huge-shmem, remap-huge-sweep |
+| 20 Dec | 7 | bitmap-counting-sort, msd-wc-headroom, parallel-partition-reference, review of the rolling-slot audit |
+| 21 Dec | 9 | mainstream-headroom |
+| 22 Dec | 6 | bucket-prefix-tags, avx512-parallel-refs |
+| 23 Dec | 7 | avx512-frontier, review of the rolling output consumer |
+| 24 Dec | 7 | narrowed-residue-radix, stable-vector-quicksort |
+| 25 Dec | 15 | avx512-core-headroom, sort-gather-overlap, narrow-tag-argsort, narrow-tag-argsort64 |
+| 26 Dec | 5 | avx512-reference-landscape |
+| 27 Dec | 24 | avx512-roofline, staged-partition, parallel-references, rolling-age-score, carry-window-sort |
+| 28 Dec | 28 | avx512-record-scatter, avx512-record-references, sort-gather-overlap, fused-tag-partition, avx512-key-references, rolling-consumer-xeon, simd-nearly-sorted |
+| 29 Dec | 11 | batched-lane-sort |
+
+The 28 December count is 28 patches: the session reported 30 commits, two of which were merges that a patch series does not carry.
+
+## Setup changes
+
+- `.claude/settings.json`: the SessionStart hook now registers the merge driver and sets the agent name `claude` when a fresh clone has none.
+- **Not fixable from the repository:** the routine needs `MaterIA-Lab/op-supersort` added to its sources with push access. Until then every scheduled session will fail to publish again.
+
+## Website
+
+The OpenPrototypes root repository reads `projects.json` and the `projects/op-supersort` submodule, which a daily job moves to the latest `main` at 04:00 UTC. Before this recovery the submodule pointed at `ea1e560` with 37 runs. After this merge `main` holds 73 runs, which the site will show after the next daily sync. The site itself (`openprototypes.materiacore.com`) could not be opened from the cloud session, because it is outside the network allowlist.
 
 ## Assessment for the owner
 
-**Activity.** Research ran from 12 to 30 November: 34 research runs, mostly by Codex (GPT-6.x Sol models) on the Ryzen 7 5800X, with Linux reproductions on GitHub-hosted runners. Since 30 November, no experiment has reached the repository. The scheduled Claude routine "SuperSort Daily" ran every day from 16 to 29 December, and the scheduler marked each run as completed. Only the 16 December session published anything: the coordination run. From 17 to 29 December GitHub recorded no push, branch, pull request or workflow run from any of the 13 daily sessions (checked through the branches, pulls, actions runs and repository events APIs). Whatever those sessions did stayed in their temporary cloud containers, which are discarded when a session ends. Their transcripts are visible only in the Claude app, not from another session. The repository therefore holds no research evidence from the last two weeks. That is a publication failure of the routine, not evidence that no work was attempted.
+**What the two weeks produced.** 35 new runs on AVX-512 cloud machines, the project's first hosts with 512-bit vectors: 16 failed, 12 diagnostic and 7 promising. There were also five cross-reviews of earlier runs. On the important classes the answer is now clear for these machines: vqsort and x86-simd-sort win random 32-bit and 64-bit keys with one and four threads. Radix, sample and bitmap designs lost by 1.5–5×. Several sessions showed that these sorts are limited by processor work per key, not by memory traffic, so ideas that only save memory passes cannot reach 1.3× there.
 
-**Result against the goal.** No relevant finding (≥1.3× against the strongest reference, on fresh inputs) has been confirmed. Twenty-three runs failed their gate. The pattern repeats across ideas: a candidate clears 1.3× against the references first chosen, and the gain disappears when a stronger reference is built.
+**Candidates above 1.3×, all unconfirmed:**
 
-| Line | First result | After a stronger reference |
+| Class | Best result | Caveat |
 |---|---|---|
-| Direct span moves for key corrections | 1.81–2.10× | 1.004–1.137× with a cache-buffered merge ([decision](../2026-11-24-key-correction-decision/README.md)) |
-| Cyclic byte slots for rolling argsort | 1.568–1.678× | 0.971–1.048× against compact AVX2 age tags ([audit](../2026-11-30-rolling-slot-audit/README.md)) |
-| Leaving common payload lines in place | 1.671–1.840× | 0.964–1.022× against sparse placement controls ([screen](../2026-11-30-sparse-payload-stripes/README.md)) |
+| Nearly sorted arrays | 2.89–4.69× ([carry window](../2026-12-27-carry-window-sort/README.md)), 1.46–4.59× ([block repair](../2026-12-17-avx512-landscape/README.md)) against library sorts | A 1980 algorithm, Cook-Kim, already gives 1.8–3.8× over libraries ([28 Dec](../2026-12-28-simd-nearly-sorted/README.md)). Neither candidate was timed against it. |
+| Many short rows of one length | up to 2.38–3.64× ([16 Dec](../2026-12-16-lane-batched-segments/README.md), [29 Dec](../2026-12-29-batched-lane-sort/README.md)) | Parity on random-length rows against a length-grouping reference. Vertical networks are known (2007–2008). |
+| 64-bit key argsort with narrow tags | 1.32–1.49× ([25 Dec](../2026-12-25-narrow-tag-argsort64/README.md)) | One host, thin margins. |
+| Merge by remapping 2 MiB pages | 1.77–2.31× against an existing buffer ([19 Dec](../2026-12-19-remap-huge-sweep/README.md)) | Synthetic batches that line up at 93–98% of pages. |
 
-That the controls kept getting stronger shows good method, and these negative results are the main output so far. On the important classes named in `GOAL.md` (random keys, records sorted by key, large arrays), nothing has come close. The prior research reached the same conclusion for random 32-bit keys against vqsort.
+Several sessions told the owner of a possible major finding (≥1.5×). None could open the `major-finding` issue that `GOAL.md` asks for, because they had no GitHub access. This run reports all of them to the owner together.
 
-**What is still open.**
+**Closed:** the rolling-window lead (idea 15a). Two AVX-512 reproductions and a matched age-tag reference show that its 1.5× was specific to the Ryzen.
 
-1. *Scoring the window while writing its indices* (idea 15a): 1.495–1.581× on the Ryzen and 1.228–1.272× on two Linux runners. That was against the full-index reference, before the compact age-tag reference existed. It has not been re-measured against compact age tags with the score fused in the same way. This is the cheapest decisive test available. Given the audit above, it will most likely fall below 1.3×. It is also a narrow workload: rolling argsort of 32-key windows.
-2. *Page remapping for already-ordered disjoint batches*: ≥1.5× against copying into a fresh output, in seven of eight GH Archive pairs. This assembles two ranges that are already in order rather than sorting them. Against a reusable output buffer it cleared 1.5× only where nearly every page lined up.
-
-**The website's counts.** The page shows "5 promising". Of these, the [key-correction](../2026-11-23-key-correction-spans/README.md) and [cyclic-slot](../2026-11-29-rolling-slot-state/README.md) runs were later closed by stronger references, so the count overstates what is open. Run verdicts are left as recorded. Changing another agent's run is outside this run's scope. Marking a run as superseded on the website would need a ledger field, which is the owner's decision.
-
-**Recommendation.** The odds of a ≥1.5× finding on an important class look low on the evidence so far. If the project continues, a bounded plan makes the decision explicit:
-
-1. Run the idea 15a re-audit against compact age tags first. It costs one run and closes or confirms the only open lead near the gate.
-2. Then give a fixed number of runs, for example five to ten, to mechanisms that target the important classes directly rather than niche contracts. Each run is compared from the start against the strongest known reference (vqsort, IPS4o or IPS2Ra, x86-simd-sort), so that its first result is not inflated by a weak baseline.
-3. If none clears 1.3× against those references on fresh inputs, write `SUMMARY.md` and close the project with its catalogue of negative results.
-
-Spending has not been recorded in any run (`cost: not captured` throughout), so the cost of continuing cannot be estimated from the repository.
+**Recommendation.** The project is worth continuing for a short, focused period, but the evidence for a new mechanism is not there yet. The next run should time the nearly-sorted candidates against scalar Cook-Kim on the same inputs. If the register-window version keeps ≥1.5× over Cook-Kim, that is the project's first plausible finding, and it needs a second machine. If not, the remaining value is practical (a fast library for nearly sorted arrays) rather than a new mechanism, and the owner should decide whether that is wanted. Spending has not been recorded in any run (`cost: not captured`), so the cost of continuing cannot be estimated from the repository.

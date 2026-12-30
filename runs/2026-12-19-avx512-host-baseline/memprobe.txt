@@ -1,0 +1,42 @@
+huge=0 memcpy64MiB ms=14.31 GBps=4.69
+huge=0 read64MiB ms=5.95 GBps=11.27 (1)
+huge=0 scatter bits=6 ms=75.22 ns/key=4.48
+huge=0 scatter bits=8 ms=103.50 ns/key=6.17
+huge=0 scatter bits=10 ms=268.88 ns/key=16.03
+huge=0 scatter bits=11 ms=225.89 ns/key=13.46
+huge=0 scatter bits=12 ms=203.00 ns/key=12.10
+huge=0 memcpy64MiB ms=10.63 GBps=6.31
+huge=0 read64MiB ms=5.14 GBps=13.06 (1)
+huge=0 scatter bits=6 ms=68.07 ns/key=4.06
+huge=0 scatter bits=8 ms=93.62 ns/key=5.58
+huge=0 scatter bits=10 ms=248.19 ns/key=14.79
+huge=0 scatter bits=11 ms=201.87 ns/key=12.03
+huge=0 scatter bits=12 ms=187.04 ns/key=11.15
+huge=0 memcpy64MiB ms=10.26 GBps=6.54
+huge=0 read64MiB ms=5.15 GBps=13.04 (1)
+huge=0 scatter bits=6 ms=65.19 ns/key=3.89
+huge=0 scatter bits=8 ms=96.04 ns/key=5.72
+huge=0 scatter bits=10 ms=226.12 ns/key=13.48
+huge=0 scatter bits=11 ms=198.93 ns/key=11.86
+huge=0 scatter bits=12 ms=193.03 ns/key=11.51
+huge=1 memcpy64MiB ms=11.18 GBps=6.00
+huge=1 read64MiB ms=4.62 GBps=14.53 (1)
+huge=1 scatter bits=6 ms=65.17 ns/key=3.88
+huge=1 scatter bits=8 ms=87.98 ns/key=5.24
+huge=1 scatter bits=10 ms=232.67 ns/key=13.87
+huge=1 scatter bits=11 ms=193.58 ns/key=11.54
+huge=1 scatter bits=12 ms=184.06 ns/key=10.97
+huge=1 memcpy64MiB ms=9.58 GBps=7.01
+huge=1 read64MiB ms=4.19 GBps=16.03 (1)
+huge=1 scatter bits=6 ms=66.85 ns/key=3.98
+huge=1 scatter bits=8 ms=92.76 ns/key=5.53
+huge=1 scatter bits=10 ms=228.73 ns/key=13.63
+huge=1 scatter bits=11 ms=203.50 ns/key=12.13
+huge=1 scatter bits=12 ms=183.61 ns/key=10.94
+huge=1 memcpy64MiB ms=10.34 GBps=6.49
+huge=1 read64MiB ms=4.21 GBps=15.93 (1)
+huge=1 scatter bits=6 ms=69.84 ns/key=4.16
+huge=1 scatter bits=8 ms=90.02 ns/key=5.37
+huge=1 scatter bits=10 ms=232.07 ns/key=13.83
+huge=1 scatter bits=11 ms=194.77 ns/key=11.61
+huge=1 scatter bits=12 ms=182.26 ns/key=10.86
