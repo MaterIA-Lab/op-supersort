@@ -16,6 +16,12 @@ also 1.41–1.88× faster than sorting blocks and merging them, the
 classical method for such inputs. The gain comes from keeping a sorted
 window of 64 or 256 keys in the processor's vector registers.
 
+The closest known method, replacement selection (used for logs with
+bounded disorder since at least 2014), was 8.5–10.9× slower than the
+carry window even when carefully tuned, and slower than x86-simd-sort.
+So the gain comes from the vectorized design, not from the old principle.
+[Replacement-selection run](runs/2026-12-30-replacement-selection/README.md)
+
 The limits matter: it is 2.3–4× slower when a few keys are far from
 place, it handles only 32-bit keys on one thread, and it has been tested
 only on synthetic inputs. The owner now decides whether to dedicate the
@@ -494,7 +500,7 @@ The caveats matter:
 1. **Owner decision:** whether to dedicate the project to sorting nearly sorted arrays. Under the project's rules, broad exploration pauses until then. [Decision run](runs/2026-12-30-nearly-sorted-decision/README.md)
 2. **Make the carry-window sort safe on every input:** send keys that are far from place to an exception list, so that random swaps or a random tail no longer cost 2.3–4×.
 3. **Test it on real data and wider keys:** event-time traces, 64-bit keys and key-value records.
-4. **Get an independent review** of novelty and a reproduction on a non-cloud machine.
+4. **Get an independent review** of novelty (read the ICDE 2018 "Impatience" paper first) and a reproduction on a non-cloud machine. Replacement selection is already ruled out as the explanation. [Replacement-selection run](runs/2026-12-30-replacement-selection/README.md)
 5. Still open, lower priority: [short rows across vector lanes](runs/2026-12-29-batched-lane-sort/README.md), [64-bit narrow-tag argsort](runs/2026-12-25-narrow-tag-argsort64/README.md) and [huge-page remap](runs/2026-12-19-remap-huge-sweep/README.md), each needing a second machine.
 
 ## All experiments
@@ -502,10 +508,11 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-74 runs: 1 works, 12 promising, 39 failed, 18 diagnostic, 4 setup.
+75 runs: 2 works, 12 promising, 39 failed, 18 diagnostic, 4 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-30 11:40 | [Carry-window sort against a tuned replacement-selection reference](runs/2026-12-30-replacement-selection/) | ✅ works | carry window vs best replacement selection 9.31–10.87× (jitter16) and 8.46–10.93× (jitter256); vs all references 3.93–5.37× and 2.73–4.04× | Replacement selection, the known single-pass method for logs with bounded disorder and the closest prior work, was 8.5–10.9× slower than the carry-window sort in all 8 registered cells, even with an oracle choice of heap and window. It was 2–3× slower than x86-simd-sort, so the carry window's gain comes from holding the window in vector registers, not from the replacement-selection principle. |
 | 2026-12-30 10:20 | [Decisive comparison of the nearly-sorted candidates against Cook-Kim](runs/2026-12-30-nearly-sorted-decision/) | ✅ works | carry-window 3.62–5.21× (jitter16) and 2.63–3.76× (jitter256), 8/8 cells ≥1.5×; block sort with repair 1.58–3.04× (ts100), 1.45–1.94× (ts1000), fails on tsheavy and tslate | On large uint32 arrays where every key is within about 16–256 places of its sorted position, the carry-window sort ran 2.63–5.21× faster than the fastest of the library sorts, Cook-Kim and a P3-style sort, in all 8 registered fresh cells on a second CPU type. It is 1.41–1.88× faster than the classical block-sort-and-merge approach, but 2.3–4× slower when a few keys are far from place. |
 | 2026-12-30 08:40 | [Recovery of the December scheduled sessions and status review](runs/2026-12-30-status-review/) | ⚙️ setup | — | The 14 daily Claude sessions of 16-29 December could not push, so 164 of their commits were recovered from patches the sessions saved and merged on 30 December. Four candidates now stand above 1.3× in narrow classes, and none is confirmed on a second kind of machine. |
 | 2026-12-29 10:00 | [Sorting 16 short rows at once across AVX-512 lanes](runs/2026-12-29-batched-lane-sort/) | 🟡 promising | 1.59-2.38x on 64-bit rows of 8-32 keys, 1.70-1.83x on 32-bit rows of 32 keys, 1.29-1.49x on key-value rows, 1.36-1.94x in cache, 36/48 registered cells pass | Putting one row in each SIMD lane and running a sorting network between registers sorted 128 MiB of short rows 1.59-2.38x faster than per-row x86-simd-sort for 64-bit rows of 8-32 keys and 1.70-1.83x for 32-bit rows of 32 keys, on fresh seeds with every output verified. Rows of 64 keys and mixed lengths of 1-64 gain much less (1.08-1.31x). One cloud host only, and vertical sorting networks are known as a building block. |

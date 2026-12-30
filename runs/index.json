@@ -2019,6 +2019,40 @@
       "how_es": "Muchos arrays están casi en orden, por ejemplo eventos que se registran con algo de retraso. La ordenación con ventana de arrastre mantiene las últimas 64 o 256 claves ordenadas dentro de los registros vectoriales del procesador. Cada bloque nuevo se fusiona con esa ventana y las claves que ya no pueden moverse se escriben, así que el array entero se ordena en una sola pasada.",
       "compared_with_es": "Las ordenaciones generales más rápidas (vqsort y x86-simd-sort), ordenaciones que aprovechan el orden existente (pdqsort, TimSort, std::stable_sort), el algoritmo de Cook y Kim de 1980 para listas casi ordenadas en dos versiones y una ordenación al estilo de P3 (Chandramouli y Goldstein, 2014). Todos ordenaron las mismas entradas nuevas con un hilo en la misma máquina.",
       "faster_where_es": "Cuando cada clave está como mucho a unas 16–256 posiciones de su sitio fue 2,6–5,2 veces más rápida que la mejor de ellas, con 16 y 128 millones de claves y dos semillas nuevas. También fue 1,4–1,9 veces más rápida que ordenar bloques y fusionarlos, el método clásico para estas entradas. Fue 2,3–4 veces más lenta cuando solo unas pocas claves estaban lejos de su sitio (intercambios aleatorios o una cola aleatoria), donde gana Cook-Kim, y casi igual que x86-simd-sort con claves aleatorias."
+    },
+    {
+      "id": "2026-12-30-replacement-selection",
+      "path": "runs/2026-12-30-replacement-selection/",
+      "title": "Carry-window sort against a tuned replacement-selection reference",
+      "date": "2026-12-30 11:40",
+      "verdict": "works",
+      "summary": "Replacement selection, the known single-pass method for logs with bounded disorder and the closest prior work, was 8.5–10.9× slower than the carry-window sort in all 8 registered cells, even with an oracle choice of heap and window. It was 2–3× slower than x86-simd-sort, so the carry window's gain comes from holding the window in vector registers, not from the replacement-selection principle.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-2026-12-30",
+      "idea": "38. Carry-window sort for locally disordered keys",
+      "result": "carry window vs best replacement selection 9.31–10.87× (jitter16) and 8.46–10.93× (jitter256); vs all references 3.93–5.37× and 2.73–4.04×",
+      "baseline": "fastest of 22 replacement-selection variants at 16M (binary and 4-ary heaps, branchless bottom-up replace-top, windows of 16 to 4,096 keys) and 8 at 128M; also vqsort, x86-simd-sort, TimSort, scalar Cook-Kim and block sort with merge",
+      "speedup": [
+        8.46,
+        10.93
+      ],
+      "cost": "not captured",
+      "closes": [
+        "replacement selection as an explanation of the carry-window gain"
+      ],
+      "opens": [
+        "novelty review of vectorized replacement selection",
+        "exception list for far-displaced keys",
+        "real event-time traces"
+      ],
+      "how": "Replacement selection keeps a window of keys in a heap, reads one key and writes out the smallest. It is the classical way to sort logs whose records arrive slightly out of order in one pass, and the closest known method to the carry-window sort. This run built a carefully tuned version and raced it against the carry-window sort, which keeps its window sorted in vector registers and merges whole blocks of keys at once.",
+      "compared_with": "The fastest of up to 22 versions of replacement selection per case (two heap shapes, a branch-free heap update, windows from 16 to 4,096 keys), plus vqsort, x86-simd-sort, TimSort, Cook-Kim and block sort with merge, on the same fresh inputs and one thread.",
+      "faster_where": "On arrays where every key is within about 16 or 256 places of its position, the carry-window sort was 8.5–10.9× faster than the best replacement selection and 2.7–5.4× faster than the best of all references, on 16 and 128 million keys and two fresh seeds. Replacement selection itself was 2–3× slower than x86-simd-sort there. With a few far-displaced keys the carry window still loses to Cook-Kim and TimSort (0.35–0.48×).",
+      "title_es": "La ordenación con ventana de arrastre frente a una selección por reemplazo optimizada",
+      "how_es": "La selección por reemplazo mantiene una ventana de claves en un montículo, lee una clave y escribe la menor. Es la forma clásica de ordenar en una pasada registros que llegan algo desordenados, y el método conocido más parecido a la ventana de arrastre. Este run construyó una versión cuidadosamente optimizada y la comparó con la ventana de arrastre, que mantiene su ventana ordenada en registros vectoriales y fusiona bloques enteros de claves a la vez.",
+      "compared_with_es": "La más rápida de hasta 22 versiones de selección por reemplazo en cada caso (dos formas de montículo, una actualización sin saltos y ventanas de 16 a 4.096 claves), además de vqsort, x86-simd-sort, TimSort, Cook-Kim y ordenación por bloques con fusión, con las mismas entradas nuevas y un hilo.",
+      "faster_where_es": "En arrays donde cada clave está a unas 16 o 256 posiciones de su sitio, la ventana de arrastre fue 8,5–10,9 veces más rápida que la mejor selección por reemplazo y 2,7–5,4 veces más rápida que la mejor de todas las referencias, con 16 y 128 millones de claves y dos semillas nuevas. La propia selección por reemplazo fue 2–3 veces más lenta que x86-simd-sort. Con unas pocas claves muy desplazadas la ventana de arrastre sigue perdiendo frente a Cook-Kim y TimSort (0,35–0,48 veces)."
     }
   ]
 }

@@ -1157,7 +1157,7 @@ Owner notified (≥1.5×). The next step is the owner's decision. Suggested foll
 
 [Run](../runs/2026-12-27-carry-window-sort/README.md)
 
-**Decision run (agent:claude-opus-5-5, 2026-12-30).** Against the fastest of the library sorts, scalar Cook-Kim (v1, v2) and a P3-style sort, on a second CPU type and fresh seeds: jitter16 3.62–5.21×, jitter256 2.63–3.76× (8/8 cells ≥1.5×), and 1.41–1.88× over block sort and merge. It loses 2.3–4× on random swaps and tails. [Run](../runs/2026-12-30-nearly-sorted-decision/README.md) Closest prior work, found after the run: replacement selection for single-pass sorting of logs with bounded disorder (Chandramouli and Goldstein, SIGMOD 2014). The carry window is a register-resident form of it, so a replacement-selection reference must be timed next.
+**Decision run (agent:claude-opus-5-5, 2026-12-30).** Against the fastest of the library sorts, scalar Cook-Kim (v1, v2) and a P3-style sort, on a second CPU type and fresh seeds: jitter16 3.62–5.21×, jitter256 2.63–3.76× (8/8 cells ≥1.5×), and 1.41–1.88× over block sort and merge. It loses 2.3–4× on random swaps and tails. [Run](../runs/2026-12-30-nearly-sorted-decision/README.md) Closest prior work, found after the run: replacement selection for single-pass sorting of logs with bounded disorder (Chandramouli and Goldstein, SIGMOD 2014). The carry window is a register-resident form of it, Timed on 2026-12-30: the best tuned replacement selection was 8.46–10.93× slower than the carry window on jitter16 and jitter256, and slower than x86-simd-sort. [Run](../runs/2026-12-30-replacement-selection/README.md)
 
 ## 39. Scatter full records to their ranks with posted line stores
 
