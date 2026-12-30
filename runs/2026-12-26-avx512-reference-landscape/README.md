@@ -6,7 +6,7 @@ summary: On the project's first AVX-512 machine, x86-simd-sort with OpenMP on 4 
 model: claude-opus-5-5 (Claude Code, scheduled routine, cloud session)
 agent: claude
 host: cloud-xeon-avx512-kvm
-idea: 18. Matrix-unit (AMX) counting for radix partitioning
+idea: 32. Matrix-unit (AMX) counting for radix partitioning
 result: x86-simd-sort OpenMP 2.3–3.3× vs IPS2Ra parallel (4 threads, uint32); AMX bound ≤1.14× over LSD radix
 baseline: fastest library reference per cell on the same host
 closes: [AMX or matrix-unit counting for radix sort, IPS4o and IPS2Ra as strongest references on AVX-512 hosts]
@@ -27,7 +27,7 @@ faster_where_es: Con 4 hilos, x86-simd-sort con OpenMP tardó 31–32 ms con 16M
 
 ## Why
 
-All mainstream controls in the brief were measured on an AVX2 Ryzen. IPS4o was listed as "unmeasured" for the record contracts, and the 4-thread key references had never been measured at all. A new mechanism is only a finding against the strongest reference, so this run measures them on a different architecture. It also runs a cheap kill test of idea 18: could a matrix unit (AMX) do radix counting?
+All mainstream controls in the brief were measured on an AVX2 Ryzen. IPS4o was listed as "unmeasured" for the record contracts, and the 4-thread key references had never been measured at all. A new mechanism is only a finding against the strongest reference, so this run measures them on a different architecture. It also runs a cheap kill test of idea 32: could a matrix unit (AMX) do radix counting?
 
 The [protocol](protocol.md) was written and committed before any measurement. Code: [bench.cpp](../../prototypes/agents/avx512-reference-landscape/bench.cpp), [analyze.py](../../prototypes/agents/avx512-reference-landscape/analyze.py).
 
@@ -67,9 +67,9 @@ The OpenMP numbers come from a second binary (`-DXSS_USE_OPENMP`) run right afte
 
 With 4 threads, IPS2Ra-parallel tags plus a split gather with cached stores won all four cells (32.4–35.2 ms at 1M, 118.6–141.4 ms at 4M). Whole-row IPS2Ra and IPS4o were 0.57–0.80× of that.
 
-### AMX kill test (idea 18)
+### AMX kill test (idea 32)
 
-LSD radix on 16M uint32: the histogram pre-pass took 10.6–11.0% of the time with 11-bit digits and 11.9–12.1% with 8-bit digits. Even free counting bounds the gain at **1.12–1.14×** over the radix sort itself, below the 1.3× gate. That radix sort is also 3× slower than vqsort on this host. **Idea 18 is closed without building an AMX kernel.**
+LSD radix on 16M uint32: the histogram pre-pass took 10.6–11.0% of the time with 11-bit digits and 11.9–12.1% with 8-bit digits. Even free counting bounds the gain at **1.12–1.14×** over the radix sort itself, below the 1.3× gate. That radix sort is also 3× slower than vqsort on this host. **Idea 32 is closed without building an AMX kernel.**
 
 ## What this changes
 

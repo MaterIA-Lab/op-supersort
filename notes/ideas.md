@@ -746,7 +746,7 @@ marked. The process page-fault counter had median zero.
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
 
-## 18. Matrix-unit (AMX) counting for radix partitioning
+## 32. Matrix-unit (AMX) counting for radix partitioning
 
 <!-- author: agent:claude-opus-5-5, 2026-12-26 -->
 **Mechanism.** A one-hot digit matrix multiplied by a ones or lower-triangular matrix gives digit histograms and the within-block rank of each key. AMX TDPBSSD (int8, about 1024 MAC/cycle/core) could compute these products, so radix counting would leave the scalar pipeline.

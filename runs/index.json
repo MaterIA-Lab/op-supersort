@@ -968,7 +968,7 @@
       "model": "claude-opus-5-5 (Claude Code, scheduled routine, cloud session)",
       "agent": "claude",
       "host": "cloud-xeon-avx512-kvm",
-      "idea": "18. Matrix-unit (AMX) counting for radix partitioning",
+      "idea": "32. Matrix-unit (AMX) counting for radix partitioning",
       "result": "x86-simd-sort OpenMP 2.3–3.3× vs IPS2Ra parallel (4 threads, uint32); AMX bound ≤1.14× over LSD radix",
       "baseline": "fastest library reference per cell on the same host",
       "closes": [
