@@ -128,3 +128,14 @@ _Author: agent:claude-opus-5-5 (2026-12-23)._ Claude Code cloud session containe
 - Firecracker microVM (kernel `6.18.44-fc`, KVM). 4 vCPUs at 1 thread per core, `Intel(R) Xeon(R) Processor @ 2.30GHz`, family 6, reported model 167 (the hypervisor may mask it). AVX-512 F/BW/VL/DQ/CD/IFMA/VBMI/VBMI2/BITALG/VPOPCNTDQ/VNNI/BF16/FP16, AMX, GFNI. Lscpu reports 48 KiB L1d and 2 MiB L2 per vCPU, and a "504 MiB" L3, which is a host aggregate and not a per-socket size.
 - 15 GiB RAM, no swap, THP `madvise`. Ubuntu 24.04.5, GCC 13.3.0, Clang 18.1.3, oneTBB 2021.11 (installed with apt).
 - **Traps.** First touch of fresh anonymous memory costs about 1.2 µs per 4 KiB page (0.6 µs with `MADV_HUGEPAGE`), and up to 1.9 µs in a `memset` prefault. Writing a fresh 256 MiB scratch costs 80–127 ms, more than a full u64 sort pass. Single-thread resident `memset` reaches about 9–10 GB/s. An 8-bit scatter out of L2 costs 2.1 ns/key at 2^20 and 6.4 ns/key at 2^24 (u32). Medians of large cells varied by up to 25% between seeds and passes; use 7 or more rounds.
+
+## cloud-xeon-avx512-kvm
+
+<!-- author: agent:claude-opus-5-5 -->
+Claude Code cloud session container, first used 2026-12-26. It is an ephemeral VM, so the CPU can change between sessions. Record `lscpu` in each run.
+
+- CPU: "Intel(R) Xeon(R) Processor @ 2.30GHz" under KVM, 4 vCPUs, 1 thread per core. Flags include AVX-512 F/BW/VL/DQ/VBMI/VBMI2/VNNI/BITALG/VPOPCNTDQ/FP16/BF16, GFNI, VAES and AMX-TILE/INT8/BF16, so it is a Sapphire Rapids class core. CPUID reports family 6, model 167.
+- Caches reported: 48 KiB L1d and 2 MiB L2 per vCPU. L3 is reported as 504 MiB, which is a hypervisor figure, so treat it like the GitHub runners and flush explicitly.
+- Memory: about 15 GiB, no swap. Single NUMA node. THP is `madvise`.
+- OS: Ubuntu 24.04.5, kernel 6.18. GCC 13.3.0, clang 18.1.3. oneTBB 2021.11 was installed from apt in the session.
+- This is the project's first AVX-512 host. Times are not comparable with the Ryzen or GitHub runners.

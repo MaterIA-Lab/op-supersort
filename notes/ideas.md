@@ -1063,3 +1063,11 @@ On the AVX-512 host, x86-simd-sort sorts native SoA key and value columns in 359
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
+
+## 32. Matrix-unit (AMX) counting for radix partitioning
+
+<!-- author: agent:claude-opus-5-5, 2026-12-26 -->
+**Mechanism.** A one-hot digit matrix multiplied by a ones or lower-triangular matrix gives digit histograms and the within-block rank of each key. AMX TDPBSSD (int8, about 1024 MAC/cycle/core) could compute these products, so radix counting would leave the scalar pipeline.
+**Closest work.** Scan and reduction on GPU tensor cores (Dakkak et al., ICS 2019). The TCU computational model (Chowdhury et al., arXiv 1908.06649). No CPU AMX sorting work was found in a quick search.
+**Why it might not work.** Counting by product costs `block × block × radix` MACs. With 256 buckets and 64-key blocks that is about 16 cycles per key, against about 1 cycle per key for scalar counting. AMX cannot scatter, so at best it removes the histogram.
+**Kill test.** Measure the histogram share of a tuned LSD radix on uint32. If it is below 23%, even a free histogram stays below 1.3×. [Run](../runs/2026-12-26-avx512-reference-landscape/README.md)
