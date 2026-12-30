@@ -101,3 +101,13 @@ Claude Code on the web container (Firecracker VM, kernel 6.18.44), used by `clau
 - Measured single-thread `memcpy` of 64 MiB: about 5.6 GB/s once warm (1.7 GB/s on first touch). A 4M-key scatter into 256 or 2048 buckets cost about 6 ns/key, and into 64 buckets 2 ns/key.
 - Timing noise is large: repeated calls of the same method varied by 10–50% (for example vqsort at 256M keys: 1.68–2.59 s across runs). Use several rounds and report the range.
 - Ubuntu 24.04, GCC 13.3.0, clang 18.1.3, CMake 3.28.3, Python 3.13.
+
+## cloud-xeon-avx512-4c
+
+Ephemeral Claude Code cloud container used by scheduled Claude runs from 2026-12-21. Each session may land on a different physical node: record the CPU line and flags in every run, and treat a different CPU model as a different host.
+
+- CPU (2026-12-21): `Intel(R) Xeon(R) Processor @ 2.30GHz` under KVM, CPUID family 6 model 167 as exposed by the hypervisor, 4 vCPUs (1 thread per core as exposed), 1 NUMA node. Flags include AVX2, AVX-512 F/DQ/BW/VL/VBMI2/VNNI/BF16/FP16, AMX and GFNI, which match a Sapphire Rapids-class server part.
+- Caches reported by the guest: L1d 48 KiB and L2 2 MiB per vCPU, L3 504 MiB "1 instance" (a virtualised value; do not use it to size working sets).
+- Memory: 15.7 GiB. Transparent huge pages: `madvise`.
+- OS: Ubuntu 24.04.5 LTS, kernel 6.18.44. GCC 13.3.0, Clang 18.1.3, libtbb-dev 2021.11.
+- Other tenants may share the node; repeat the measured cells and report spread.

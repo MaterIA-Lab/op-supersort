@@ -1,0 +1,26 @@
+| class | log2 n | threads | seed | best reference | ns/key | 2nd best | best/2nd | floor_rw passes |
+|---|---|---|---|---|---|---|---|---|
+| kv | 19 | 1 | 20261221 | tag_gather 9.89 ms | 18.87 | ips2ra 10.16 ms | 1.03× | 18.4 |
+| kv | 19 | 1 | 9001 | tag_gather 7.96 ms | 15.19 | ips2ra 9.38 ms | 1.18× | 17.0 |
+| kv | 19 | 4 | 20261221 | tag_gather 2.96 ms | 5.65 | ips2ra_par 3.11 ms | 1.05× | 28.2 |
+| kv | 19 | 4 | 9001 | tag_gather 2.93 ms | 5.58 | xss_soa_kv 3.16 ms | 1.08× | 26.4 |
+| kv | 25 | 1 | 20261221 | ips2ra 971.57 ms | 28.95 | xss_soa_kv 1015.44 ms | 1.05× | 21.4 |
+| kv | 25 | 1 | 9001 | ips2ra 885.07 ms | 26.38 | tag_gather 979.36 ms | 1.11× | 18.5 |
+| kv | 25 | 4 | 20261221 | ips2ra_par 277.21 ms | 8.26 | msd_vqsort 324.77 ms | 1.17× | 16.3 |
+| kv | 25 | 4 | 9001 | ips2ra_par 253.51 ms | 7.56 | xss_soa_kv 310.62 ms | 1.23× | 16.0 |
+| u32 | 20 | 1 | 20261221 | vqsort 3.20 ms | 3.05 | xss_avx512 3.31 ms | 1.04× | 23.0 |
+| u32 | 20 | 1 | 9001 | vqsort 3.17 ms | 3.02 | xss_avx512 3.37 ms | 1.07× | 23.5 |
+| u32 | 20 | 4 | 20261221 | xss_avx512_omp 1.12 ms | 1.07 | msd_vqsort 3.23 ms | 2.87× | 16.1 |
+| u32 | 20 | 4 | 9001 | xss_avx512_omp 1.25 ms | 1.20 | msd_vqsort 3.36 ms | 2.68× | 13.6 |
+| u32 | 27 | 1 | 20261221 | vqsort 743.76 ms | 5.54 | xss_avx512 832.23 ms | 1.12× | 18.4 |
+| u32 | 27 | 1 | 9001 | vqsort 777.99 ms | 5.80 | xss_avx512 901.98 ms | 1.16× | 17.6 |
+| u32 | 27 | 4 | 20261221 | xss_avx512_omp 300.49 ms | 2.24 | msd_vqsort 362.66 ms | 1.21× | 21.5 |
+| u32 | 27 | 4 | 9001 | xss_avx512_omp 310.52 ms | 2.31 | msd_vqsort 391.77 ms | 1.26× | 20.0 |
+| u64 | 20 | 1 | 20261221 | xss_avx512 6.93 ms | 6.61 | vqsort 7.08 ms | 1.02× | 17.4 |
+| u64 | 20 | 1 | 9001 | vqsort 7.04 ms | 6.72 | xss_avx512 8.01 ms | 1.14× | 15.6 |
+| u64 | 20 | 4 | 20261221 | xss_avx512_omp 2.36 ms | 2.25 | ips2ra_par 5.15 ms | 2.18× | 24.3 |
+| u64 | 20 | 4 | 9001 | xss_avx512_omp 2.49 ms | 2.38 | ips2ra_par 5.29 ms | 2.12× | 23.3 |
+| u64 | 26 | 1 | 20261221 | vqsort 734.94 ms | 10.95 | xss_avx512 766.28 ms | 1.04× | 17.7 |
+| u64 | 26 | 1 | 9001 | vqsort 758.57 ms | 11.30 | xss_avx512 769.71 ms | 1.01× | 21.8 |
+| u64 | 26 | 4 | 20261221 | xss_avx512_omp 278.21 ms | 4.15 | msd_vqsort 356.26 ms | 1.28× | 17.0 |
+| u64 | 26 | 4 | 9001 | xss_avx512_omp 266.87 ms | 3.98 | msd_vqsort 274.38 ms | 1.03× | 18.3 |

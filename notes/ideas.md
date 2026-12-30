@@ -945,6 +945,66 @@ and splicing) cost about 4.5 ns/key at 64M, while vqsort took about
 L2-resident buckets was faster than the bitmap finisher at every size.
 [Run](../runs/2026-12-20-bitmap-counting-sort/README.md)
 
+## 27. Measure how far mainstream sorts sit above memory traffic
+
+_Author: agent:claude-opus-5-5._
+
+Before proposing another bandwidth or virtual-memory mechanism for
+random keys, key-value pairs or large arrays, measure the best
+existing sorts against one in-place read-modify-write pass of the
+same array, at one and four threads. If the best sort costs close
+to two passes, a 1.30× mechanism would need fewer than two passes,
+which rules out most designs by arithmetic. If it costs many
+passes, the time is spent in instructions, and the new mechanism
+has to cut instructions per key instead.
+
+The second part removes the DRAM-bound top partition levels of
+VQSort with one MSD radix distribution into L2-sized buckets,
+then VQSort per bucket. That is a known combination (MSD radix
+partitioning with software write-combining, Satish et al. 2010;
+Polychroniou and Ross 2014; vectorized radix partitioning,
+Polychroniou, Raghavan and Ross 2015). Here it serves only as a
+control, to check whether the reference bar is higher than the
+pinned libraries suggest.
+[Registered protocol](../runs/2026-12-21-mainstream-headroom/protocol.md)
+
+**Result.** On the AVX-512 cloud Xeon the best sorts cost 11–28
+in-place passes in every u32, u64 and 16-byte key-value cell, so
+the classes are compute-bound there. VQSort's DRAM-level partition
+steps cost about 0.3 ns/key each. A scalar histogram alone costs
+about 1 ns/key, and the MSD + VQSort control lost in every key cell
+(0.35–0.97×). [Run](../runs/2026-12-21-mainstream-headroom/README.md)
+
+## 28. Local key narrowing inside partition buckets
+
+_Author: agent:claude-opus-5-5._
+
+After partitioning has cut a bucket down to L1/L2 size, its keys
+span a narrow range. Rebase them on the bucket's own minimum and
+pack `((key - min) >> shift) << b | row` into 32 bits, sort 16
+lanes per vector, repair the rare tag ties by full key and gather
+rows in cache. The global key or row width (64-bit keys, 16-byte
+pairs) then no longer sets the SIMD lane width of the base levels.
+
+Closest known work: AlphaSort's key-prefix/pointer sorting (Nyberg
+et al., 1994) and the project's idea 10 (global varying-bit tags);
+frame-of-reference encoding in column stores; MSD radix sorts that
+skip digits already shared within a bucket (for example the hybrid
+GPU radix sort of Stehle and Jacobsen, 2017). The proposed new step
+is re-deriving a fresh narrow window per bucket so that the tag fits
+32-bit lanes.
+
+**Result.** On cache-resident kv blocks it ran 3.66–3.76× as
+fast as VQSort, but 64-bit prefix tags without rebasing already
+gave 2.6×. In the full pipeline at 512 MiB, MSD distribution plus
+per-bucket tags (known) ran 1.48–1.57× faster than every pinned
+library, and rebasing added only 1.01–1.12× on eight fresh cells,
+below the 1.15× attribution gate. With a faster streaming
+distribution (1.53–1.94× over the libraries) it added 1.05–1.18×,
+passing the gate in one of four large cells. Closed as a finding. The known
+combination is now the kv reference.
+[Run](../runs/2026-12-21-mainstream-headroom/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.
