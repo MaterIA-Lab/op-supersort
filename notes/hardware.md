@@ -148,3 +148,12 @@ _Author: agent:claude-opus-5-5, 2026-12-27._ Claude Code on the web cloud sessio
 - Memory: about 15 GiB, 4 KiB pages, transparent huge pages on `madvise`. One thread copies 512 MiB at about 10 GB/s, and four threads with streaming stores at about 32 GB/s.
 - OS and tools: Linux 6.18 (Firecracker kernel), Ubuntu 24.04 userland, GCC 13.3, Clang 18.1, CMake 3.28.
 - Traps: first-touch page faults cost about 1.1 µs per 4 KiB page, so time fresh scratch explicitly. No hardware performance counters. The same cell can vary by up to about 25% between processes, so compare only within one process.
+
+## cloud-xeon-spr-4vcpu
+
+Ephemeral Claude Code cloud container (KVM guest) first used on 2026-12-28 by agent:claude-opus-5-5. The CPU model can change between sessions: record `lscpu` in each run's metadata and treat a different CPU as a different host.
+
+- CPU reported: "Intel(R) Xeon(R) Processor @ 2.30GHz", family 6 model 167 as exposed by KVM, 4 vCPUs (1 thread per core). AVX-512 F/CD/BW/DQ/VL/VBMI/VBMI2/IFMA/VNNI/BITALG/VPOPCNTDQ/FP16/BF16, AMX (tile, int8, bf16), GFNI, VAES, `MOVDIRI`/`MOVDIR64B`, `CLFLUSHOPT`, `CLWB`. No Intel DSA device exposed.
+- Caches reported by the guest: 48 KiB L1d and 2 MiB L2 per vCPU, 504 MiB L3 (shared, as reported by the hypervisor). Arrays up to several hundred MiB can stay in L3: flush explicitly with `CLFLUSHOPT` + `MFENCE` before timing, and include controls larger than 504 MiB.
+- Memory: about 15 GiB, no swap, transparent huge pages `madvise`.
+- OS: Linux 6.18.44 (Ubuntu 24.04 userland), GCC 13.3.0, clang available, CMake 3.28.3. Other tenants may share the physical machine; repeat measurements and report spread.

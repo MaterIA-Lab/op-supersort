@@ -1,0 +1,7 @@
+tag,row_bytes,rows,seed,best_gather,ms,best_scatter,ms,copy_nt_ms,scatter_speedup
+holdout,64,2097152,2027,gather_nt_d16,29.79,scatter_nt,30.30,13.22,0.983
+holdout,64,2097152,4049,gather_nt_d16,31.13,scatter_movdir64b,31.49,14.67,0.989
+holdout,128,1048576,2027,gather_nt_d16,18.13,scatter_nt,22.42,14.54,0.809
+holdout,128,1048576,4049,gather_nt_d64,28.68,scatter_nt,35.74,18.74,0.803
+holdout1g,128,8388608,2027,gather_nt_d16,222.82,scatter_movdir64b,235.90,118.93,0.945
+holdout1g,128,8388608,4049,gather_cached_d32,254.62,scatter_movdir64b,282.76,144.06,0.901

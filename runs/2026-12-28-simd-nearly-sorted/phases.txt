@@ -1,0 +1,6 @@
+u32 swaps100 simd=1 check 0.00 extract 18.18 side_sort(659928=3.93%) 2.25 merge 17.49 total 37.92 ok=1 sorted=1
+u32 swaps100 simd=0 check 0.00 extract 21.39 side_sort(659928=3.93%) 2.22 merge 17.25 total 40.86 ok=1 sorted=1
+u32 swaps1000 simd=1 check 0.00 extract 9.40 side_sort(66984=0.40%) 0.18 merge 11.14 total 20.73 ok=1 sorted=1
+u32 swaps1000 simd=0 check 0.00 extract 19.36 side_sort(66984=0.40%) 0.20 merge 12.94 total 32.50 ok=1 sorted=1
+u64 swaps100 simd=1 check 0.00 extract 25.72 side_sort(659928=3.93%) 4.50 merge 28.69 total 58.92 ok=1 sorted=1
+u64 swaps100 simd=0 check 0.00 extract 37.92 side_sort(659928=3.93%) 7.52 merge 38.21 total 83.65 ok=1 sorted=1
