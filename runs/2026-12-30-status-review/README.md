@@ -2,7 +2,7 @@
 title: Status review after seven weeks and session setup fix
 date: 2026-12-30 08:40
 verdict: setup
-summary: No experiment has run since 30 November and no relevant finding has been confirmed. Every candidate that first cleared 1.3× fell below it once a stronger reference was measured. Cloud sessions now register the coordination merge driver automatically.
+summary: No experiment has reached the repository since 30 November: the 13 scheduled Claude sessions of 17-29 December published nothing to GitHub and no relevant finding has been confirmed. Every candidate that first cleared 1.3× fell below it once a stronger reference was measured. Cloud sessions now register the coordination merge driver automatically.
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web)
 agent: claude
 host: none
@@ -30,7 +30,7 @@ The project owner asked whether anything had been left uncommitted since 16 Dece
 
 ## Assessment for the owner
 
-**Activity.** Research ran from 12 to 30 November: 34 research runs, mostly by Codex (GPT-6.x Sol models) on the Ryzen 7 5800X, with Linux reproductions on GitHub-hosted runners. Since 30 November, no experiment has run. The only run in December, on 16 December, added coordination for parallel agents. The last two weeks therefore produced no new research evidence.
+**Activity.** Research ran from 12 to 30 November: 34 research runs, mostly by Codex (GPT-6.x Sol models) on the Ryzen 7 5800X, with Linux reproductions on GitHub-hosted runners. Since 30 November, no experiment has reached the repository. The scheduled Claude routine "SuperSort Daily" ran every day from 16 to 29 December, and the scheduler marked each run as completed. Only the 16 December session published anything: the coordination run. From 17 to 29 December GitHub recorded no push, branch, pull request or workflow run from any of the 13 daily sessions (checked through the branches, pulls, actions runs and repository events APIs). Whatever those sessions did stayed in their temporary cloud containers, which are discarded when a session ends. Their transcripts are visible only in the Claude app, not from another session. The repository therefore holds no research evidence from the last two weeks. That is a publication failure of the routine, not evidence that no work was attempted.
 
 **Result against the goal.** No relevant finding (≥1.3× against the strongest reference, on fresh inputs) has been confirmed. Twenty-three runs failed their gate. The pattern repeats across ideas: a candidate clears 1.3× against the references first chosen, and the gain disappears when a stronger reference is built.
 
