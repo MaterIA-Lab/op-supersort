@@ -63,6 +63,19 @@ scoring a rolling window while writing its order. It has not yet been
 re-measured against the stronger age-tag reference.
 [Status review and recommendation](runs/2026-12-30-status-review/README.md)
 
+**Short sparse rows, one per vector lane (2026-12-16, one host).**
+Sorting many short rows at once, each in its own lane of a 512-bit
+register, first looked 1.4–2.1× faster than sorting row by row. A
+stronger reference built from known techniques (rows grouped by exact
+length and prefetched from memory before sorting) matched it on rows of
+random length. A clear gain remains where all rows have one length that
+leaves part of a vector register idle: 1.84–3.64× with 8 entries per
+row, 2.06–2.37× with 13 (including rows from multiplying 2D stencil
+matrices), 1.28–1.66× with 24–25, and none for keys at exactly 16. It
+needs a second machine and real matrices. The owner was notified of the first result and of the
+correction.
+[Lane-batched row sort](runs/2026-12-16-lane-batched-segments/README.md)
+
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
 write-and-sort operation ran at 0.410-0.456× of ordinary full
@@ -130,6 +143,20 @@ times as trimming each field individually.
 quicksort took 0.75–0.82 of the time of a tuned counting sort on fresh seeds
 (1.21–1.34×), on one cloud Xeon. With 4–256 keys it was at parity or slower.
 [Results and audits](runs/2026-12-24-stable-vector-quicksort/README.md#holdout-results-seeds-7919-and-15485863-3-processes--5-rounds-per-cell-medians)
+
+**Sorting uniform-length short rows, one row per vector lane
+(promising, one host).** Sparse-matrix rows are short lists of column
+numbers that producers emit unsorted. Put 16 rows of the same length
+in the 16 lanes of a 512-bit register and sort them with the same
+min/max instructions. With every row of the same length it ran
+1.84–3.64× as fast as the strongest reference found at 8 entries,
+2.06–2.37× at 13 (random rows and 2D stencil products) and 1.28–1.66×
+at 24–25, one thread on a cloud Xeon with AVX-512. At exactly 16
+entries, where one row fills one register, keys gained nothing. On rows of random length the
+strongest reference, which groups rows by exact length and prefetches
+them, matched it (0.86–1.00× for column numbers, 1.19–1.33× with
+values).
+[Results and ablation](runs/2026-12-16-lane-batched-segments/README.md)
 
 **Scoring a window while writing the sorted indices.** On the two
 flight replays the compact sort and a separate scan took 1.864–1.902
@@ -226,6 +253,8 @@ The caveats matter:
 - Few distinct keys with stable payload movement is the only class where the stable vector partition was consistently faster (about 1.2×). A new mechanism there must beat a tuned counting sort by 1.3×. [Cardinality sweep](runs/2026-12-24-stable-vector-quicksort/README.md)
 
 - First, re-measure scoring while writing the order against compact age tags with the score fused in the same way. It is the only open lead near 1.30×, and it costs one run. [Status review](runs/2026-12-30-status-review/README.md#assessment-for-the-owner)
+
+- Confirm the uniform-length lane sort on fresh stencil and real SpGEMM rows and on a second AVX-512 host; always include exact-length grouping with prefetch as the reference. [Run](runs/2026-12-16-lane-batched-segments/README.md)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
@@ -235,7 +264,7 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-44 runs: 6 promising, 27 failed, 7 diagnostic, 4 setup.
+45 runs: 7 promising, 27 failed, 7 diagnostic, 4 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
@@ -246,6 +275,7 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 | 2026-12-25 09:40 | [Where the time goes when sorting random integers on an AVX-512 cloud host](runs/2026-12-25-avx512-core-headroom/) | 🔎 diagnostic | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices. |
 | 2026-12-24 10:40 | [Stable vectorized quicksort for key-value pairs](runs/2026-12-24-stable-vector-quicksort/) | ❌ failed | 1.012-1.048× (uniform 16M), 0.759-0.844× (uniform 64M), 1.214-1.220× (1,000 distinct keys, 16M) on holdout seeds | A stable AVX-512 quicksort that keeps keys and values in separate arrays and partitions with order-preserving compress was correct on every input but missed 1.30×. It reached 1.01-1.05× on 16M uniform keys, 0.76-0.84× on 64M and 1.21-1.22× with 1,000 distinct keys, against a write-combined stable radix sort and a tuned distinct-key counting sort. |
 | 2026-12-24 09:30 | [Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map](runs/2026-12-24-narrowed-residue-radix/) | ❌ failed | 0.632-0.661× (uint32) and 0.830-0.855× (uint64) on 16M uniform keys, dev seeds 271 and 1601 | Sorting only the still-unresolved low bits made the in-cache phase 10-22% cheaper. The full sort still reached only 0.63-0.66× (32-bit keys) and 0.83-0.86× (64-bit keys) of the speed of AVX-512 quicksort on 16M uniform keys, because each pass over main memory costs as much as several quicksort levels on this Xeon host. |
+| 2026-12-16 16:05 | [One CSR row per AVX-512 lane for sorting many short rows](runs/2026-12-16-lane-batched-segments/) | 🟡 promising | vs strongest references incl. prefetch: random-length rows 0.86-1.00× keys, 1.19-1.33× pairs; fixed-length rows 1.84-3.64× (8), 2.06-2.37× (13), 1.28-1.66× (24-25), 0.97-1.03× keys at 16; R-MAT 0.89-0.97× | Giving each AVX-512 lane its own short sparse-matrix row first looked 1.4-2.1× faster than per-row sorters, but a known-technique reference that groups rows by exact length and prefetches each row matched it on random short rows (0.86-1.00× for column numbers, 1.19-1.33× with values). The gain survives on rows of one fixed length that does not fill a vector: 1.84-3.64× at 8 entries, 2.06-2.37× at 13, 1.33-1.66× at 24-25, but about 1.0× for keys at exactly 16. One thread, one host. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
 | 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |

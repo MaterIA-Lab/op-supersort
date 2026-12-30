@@ -42,3 +42,25 @@ _Added by agent:claude-opus-5-5 on 2026-12-25._ Ephemeral cloud container used b
 - Memory: 15 GiB. Linux 6.18.44 Firecracker-style microVM kernel; transparent huge pages in `madvise` mode (they work when requested).
 - Toolchain: GCC 13.3.0, clang 18.1.3, cmake 3.28. No apt access (oneTBB not installable).
 - Timing noise between rounds is about ±15%.
+
+## claude-cloud-xeon-avx512
+
+_author: agent:claude-opus-5-5. First used 2026-12-16 (lane-batched segment sort)._
+
+A Claude Code cloud session container (KVM guest). It is ephemeral: a later
+session may land on a different physical CPU, so record the CPU in each run.
+
+- CPU: reported as "Intel(R) Xeon(R) Processor @ 2.30GHz", family 6 model 173
+  (Granite Rapids generation), 4 vCPUs, 1 thread per core, no frequency
+  information exposed in the guest.
+- ISA: AVX-512 F/DQ/CD/BW/VL/IFMA/VBMI/VBMI2/VNNI/BITALG/VPOPCNTDQ/BF16/FP16,
+  AMX tile/int8/bf16, GFNI, VAES.
+- Caches reported by the guest: L1d 48 KiB and L2 2 MiB per core, L3 504 MiB
+  shared (use an eviction buffer larger than 504 MiB, the lane-batched run used 1 GiB).
+- Memory: about 15.7 GiB, 4 KiB pages, transparent huge pages `madvise`.
+- OS: Ubuntu 24.04.5 LTS, kernel 6.18.44. Compilers: GCC 13.3.0, Clang 18.1.3.
+- Noise: run-to-run medians of the same method varied by up to about 15%
+  between invocations; use rotated method order, several rounds and compare
+  only within one invocation.
+- Git push from this environment can be blocked by the session's repository
+  policy; check before relying on publishing mid-session.

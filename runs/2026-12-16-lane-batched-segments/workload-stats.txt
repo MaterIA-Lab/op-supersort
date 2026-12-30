@@ -1,0 +1,8 @@
+# P seed=104723 rows=1048576 nnz=6617600 mean_len=6.31 max_len=512 nnz_in_rows_le32=0.800
+# P seed=7919 rows=1048576 nnz=6614018 mean_len=6.31 max_len=512 nnz_in_rows_le32=0.801
+# RMAT seed=104723 rows=1048576 nnz=16085038 mean_len=15.34 max_len=39383 nnz_in_rows_le32=0.189
+# RMAT seed=7919 rows=1048576 nnz=16087889 mean_len=15.34 max_len=39504 nnz_in_rows_le32=0.189
+# U16 seed=104723 rows=2097152 nnz=17836255 mean_len=8.50 max_len=16 nnz_in_rows_le32=1.000
+# U16 seed=7919 rows=2097152 nnz=17828204 mean_len=8.50 max_len=16 nnz_in_rows_le32=1.000
+# U32 seed=104723 rows=1048576 nnz=17310582 mean_len=16.51 max_len=32 nnz_in_rows_le32=1.000
+# U32 seed=7919 rows=1048576 nnz=17294097 mean_len=16.49 max_len=32 nnz_in_rows_le32=1.000

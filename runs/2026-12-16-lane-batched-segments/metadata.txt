@@ -1,0 +1,16 @@
+f06353ccbd3cb2fc013d18db63f4117003d2ad6509447a07f31bfd22f799655e  bench_csr_clang++
+945c1bb2b79613c0ec3806920d08ee5c1965f649be5cd9c2fe2e0ed7c05d6649  bench_csr_g++
+
+host: claude-cloud-xeon-avx512 (see notes/hardware.md)
+Linux vm 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64 x86_64 x86_64 GNU/Linux
+Ubuntu clang version 18.1.3 (1ubuntu1)
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+flags: -O3 -march=native -std=c++20
+x86-simd-sort 6e059b14975df2e3c74260ec905167a1be5a34ca
+highway a3f6f68fcc368e5e3025ca25805eabda9d8a456f (static libhwy + libhwy_contrib, -march=native, Release)
+source commit of frozen candidate: 8dee50e (local; see git log of agent/claude/lane-batched-segments)
+77d6086934f1c7713ff5eb4944ed9fb79a835afb39214a3ee3e976289e2a8a42  prototypes/agents/lane-batched-segments/lanesort.hpp
+9bb98d321d3c0c4fa24e436fea952101db406ab28a4211a5be9b99cff3850381  prototypes/agents/lane-batched-segments/lanesort_csr.hpp
+44aa3e6d158ebb114450bbbf97edd879bc62debe4bfe1b641298b9ba7297d2b8  prototypes/agents/lane-batched-segments/bench_csr.cpp
+bc705c4a49da83d6952c222a3b238ae044aa261fec6c93bdcbabf372e95ee874  prototypes/agents/lane-batched-segments/bench_fixed.cpp
+8495437a4c8c027ebb1dad69d07c4bd12989d08d67e9f5d95bd3eb15ee5d5d31  prototypes/agents/lane-batched-segments/test_csr.cpp
