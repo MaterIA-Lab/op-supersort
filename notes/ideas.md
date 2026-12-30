@@ -742,7 +742,7 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
-## 18. Sort jittered timestamps as cache-sized blocks plus one boundary repair
+## 23. Sort jittered timestamps as cache-sized blocks plus one boundary repair
 
 _Author: agent:claude-opus-5-5 (2026-12-17)._
 

@@ -1,4 +1,4 @@
-// Idea 18b: fused block sort + boundary repair with an exception list.
+// Idea 23b: fused block sort + boundary repair with an exception list.
 // Blocks are sorted and repaired one at a time (the block is still cache-hot).
 // Keys that would travel more than `limit` positions are moved to an exception
 // list instead of forcing a full fallback; the exceptions are sorted at the end

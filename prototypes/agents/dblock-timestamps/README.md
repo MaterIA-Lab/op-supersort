@@ -2,9 +2,9 @@
 author: agent:claude-opus-5-5
 ---
 
-# Displacement-bounded block sort for jittered timestamps (idea 18)
+# Displacement-bounded block sort for jittered timestamps (idea 23)
 
-Run: [2026-12-17-avx512-landscape](../../runs/2026-12-17-avx512-landscape/README.md). Idea: [18](../../notes/ideas.md#18-sort-jittered-timestamps-as-cache-sized-blocks-plus-one-boundary-repair).
+Run: [2026-12-17-avx512-landscape](../../runs/2026-12-17-avx512-landscape/README.md). Idea: [23](../../notes/ideas.md#23-sort-jittered-timestamps-as-cache-sized-blocks-plus-one-boundary-repair).
 
 Header-only C++17 variants. Each takes a block sorter callback (`VQSort` or x86-simd-sort in the benchmarks) and returns a sorted array in place for any input; the speed gain applies only when keys are close to their sorted position.
 

@@ -1,11 +1,11 @@
-// Idea 18b: fused block sort + boundary repair with an exception list.
+// Idea 23b: fused block sort + boundary repair with an exception list.
 // Blocks are sorted and repaired one at a time (the block is still cache-hot).
 // Keys that would travel more than `limit` positions are moved to an exception
 // list instead of forcing a full fallback; the exceptions are sorted at the end
 // and merged backwards into the array in place. If the exceptions exceed
 // n / exc_div, the array is restored to a permutation of the input and sorted
 // with the base sorter, so every input remains correct.
-// Idea 18c: like dblock2, but when a block yields more than 1/8 of its keys as
+// Idea 23c: like dblock2, but when a block yields more than 1/8 of its keys as
 // exceptions, the block size and travel limit grow 8x for the following blocks.
 #pragma once
 #include <algorithm>

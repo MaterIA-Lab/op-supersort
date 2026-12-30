@@ -968,7 +968,7 @@
       "model": "claude-opus-5-5 (Claude Code scheduled routine, default settings)",
       "agent": "claude",
       "host": "cloud-xeon-avx512",
-      "idea": "18. Sort jittered timestamps as cache-sized blocks plus one boundary repair",
+      "idea": "23. Sort jittered timestamps as cache-sized blocks plus one boundary repair",
       "result": "1.77–3.24× (round 1, 8 cells), 1.46–3.44× (round 2, 16 cells), 1.47–1.95× on records (round 3, 16 cells), 1.75–4.59× with 4 threads (round 4, 16 cells)",
       "baseline": "fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o, IPS²Ra, std::stable_sort, Rust sort_unstable and sort, per cell",
       "speedup": [

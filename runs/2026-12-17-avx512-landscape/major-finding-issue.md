@@ -10,7 +10,7 @@ The 2026-12-17 scheduled session had no GitHub write access, so it could not ope
 
 **Body:**
 
-On `cloud-xeon-avx512` (Granite Rapids class Xeon VM, AVX-512, one thread), sorting 2,048-key blocks with VQSort and repairing only the block boundaries (idea 18) sorted jittered 64-bit timestamps faster than the fastest of VQSort, x86-simd-sort, LearnedSort 2.0, pdqsort, IPS⁴o, IPS²Ra, `std::stable_sort` and Rust `sort_unstable`/`sort`:
+On `cloud-xeon-avx512` (Granite Rapids class Xeon VM, AVX-512, one thread), sorting 2,048-key blocks with VQSort and repairing only the block boundaries (idea 23) sorted jittered 64-bit timestamps faster than the fastest of VQSort, x86-simd-sort, LearnedSort 2.0, pdqsort, IPS⁴o, IPS²Ra, `std::stable_sort` and Rust `sort_unstable`/`sort`:
 
 - Round 1 (`dblock`, seeds 130363/271828): 1.77–3.24× on 8 cells (16M and 64M, about 100 and 1,000 positions of disorder).
 - Round 2 (fused `dblock2` with an exception list, seeds 314159/161803): 2.12–3.44× on the same classes and 1.46–2.03× with 1% of keys up to 100,000 positions early or late (16 cells, gate ≥ 1.30× met in all).

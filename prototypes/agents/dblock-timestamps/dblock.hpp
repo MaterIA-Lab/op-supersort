@@ -1,4 +1,4 @@
-// Displacement-bounded block sort (candidate, idea 18).
+// Displacement-bounded block sort (candidate, idea 23).
 // 1. Sort fixed blocks of B keys in place with an AVX-512 sorter (cache resident).
 // 2. Left-to-right boundary repair: keep a[0..end_i) sorted; merge the part of the
 //    sorted prefix greater than first(block i+1) with the part of block i+1 smaller

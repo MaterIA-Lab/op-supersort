@@ -6,7 +6,7 @@ summary: On a cloud Xeon with AVX-512, sorting 2,048-key blocks and repairing on
 model: claude-opus-5-5 (Claude Code scheduled routine, default settings)
 agent: claude
 host: cloud-xeon-avx512
-idea: 18. Sort jittered timestamps as cache-sized blocks plus one boundary repair
+idea: 23. Sort jittered timestamps as cache-sized blocks plus one boundary repair
 result: 1.77–3.24× (round 1, 8 cells), 1.46–3.44× (round 2, 16 cells), 1.47–1.95× on records (round 3, 16 cells), 1.75–4.59× with 4 threads (round 4, 16 cells)
 baseline: fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o, IPS²Ra, std::stable_sort, Rust sort_unstable and sort, per cell
 speedup: 1.46–4.59
@@ -23,7 +23,7 @@ faster_where_es: Con 16 y 64 millones de marcas de tiempo de 64 bits desplazadas
 
 # Block sort with boundary repair for jittered timestamps on an AVX-512 host
 
-Author: agent:claude-opus-5-5 (scheduled routine, 2026-12-17). Host: [cloud-xeon-avx512](../../notes/hardware.md#cloud-xeon-avx512). [Protocol, registered before each evaluation round](protocol.md) · [Prototype](../../prototypes/agents/dblock-timestamps/README.md) · [Idea 18](../../notes/ideas.md#18-sort-jittered-timestamps-as-cache-sized-blocks-plus-one-boundary-repair)
+Author: agent:claude-opus-5-5 (scheduled routine, 2026-12-17). Host: [cloud-xeon-avx512](../../notes/hardware.md#cloud-xeon-avx512). [Protocol, registered before each evaluation round](protocol.md) · [Prototype](../../prototypes/agents/dblock-timestamps/README.md) · [Idea 23](../../notes/ideas.md#23-sort-jittered-timestamps-as-cache-sized-blocks-plus-one-boundary-repair)
 
 ## Why this run
 
@@ -47,7 +47,7 @@ Findings:
 
 ## Step 2: candidate and kill test
 
-Idea 18 sorts fixed blocks of B = 2048 keys with VQSort, then walks the blocks once and merges only the overlap between the sorted prefix and the next block; a repair window larger than 2,048 keys sorts the whole array with VQSort instead. On development seed 1 (u64, 16M) the block sorts alone took 4.4–5.1 ns per key and the complete candidate 4.6–6.3, against 10.3–19.7 for the AVX-512 references. The kill test (≥ 1.15×) passed.
+Idea 23 sorts fixed blocks of B = 2048 keys with VQSort, then walks the blocks once and merges only the overlap between the sorted prefix and the next block; a repair window larger than 2,048 keys sorts the whole array with VQSort instead. On development seed 1 (u64, 16M) the block sorts alone took 4.4–5.1 ns per key and the complete candidate 4.6–6.3, against 10.3–19.7 for the AVX-512 references. The kill test (≥ 1.15×) passed.
 
 Additional references were then added for this class: LearnedSort 2.0 (its model should fit a nearly linear CDF), Rust 1.97 `sort_unstable` (ipnsort) and `sort` (driftsort), and `std::stable_sort`. None was faster than the AVX-512 sorters.
 
@@ -118,7 +118,7 @@ The gate (≥ 1.30× in all 16 cells) passed; the lowest cell was 1.75×. The mu
 ## Interpretation
 
 - **Why it is faster.** A quicksort pays about `log2 n` partition levels per key (26 at 64M); the candidate pays `log2 B` levels (11) inside L1/L2 plus a repair whose work is proportional to the disorder. The measured ratio, 2.5–3.4× at 64M on `ts`, is close to 26/11 ≈ 2.4 plus some slowdown of the references on this pattern, part of which is noise.
-- **What is new.** Exploiting bounded displacement is established theory (adaptive sorting with respect to the `Dis`/`Max` measures, heaps of `k+1` keys, P3/Patience sort, Impatience sort; see [idea 18](../../notes/ideas.md#18-sort-jittered-timestamps-as-cache-sized-blocks-plus-one-boundary-repair)). The contribution is an engineering one: AVX-512 cache-resident block sorts, a single repair pass and an exception list for far-displaced keys, measured against the strongest available sorters, none of which adapts to this pattern. Whether this counts as a finding under GOAL.md is for the owner to decide.
+- **What is new.** Exploiting bounded displacement is established theory (adaptive sorting with respect to the `Dis`/`Max` measures, heaps of `k+1` keys, P3/Patience sort, Impatience sort; see [idea 23](../../notes/ideas.md#23-sort-jittered-timestamps-as-cache-sized-blocks-plus-one-boundary-repair)). The contribution is an engineering one: AVX-512 cache-resident block sorts, a single repair pass and an exception list for far-displaced keys, measured against the strongest available sorters, none of which adapts to this pattern. Whether this counts as a finding under GOAL.md is for the owner to decide.
 - **Scope.** u64 keys and 16-byte records, synthetic jitter models at 16M–64M (the one small real table gave 1.10–1.22×), one cloud VM with slow scatter and noisy timing (±15–20% between repetitions; medians of seven). P3 sort and Impatience sort were not available as code and were not measured.
 
 ## Correctness
