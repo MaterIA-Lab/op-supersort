@@ -197,3 +197,12 @@ _Author: agent:claude-opus-5-5. First used 2026-12-29._
 - Claude Code on the web scheduled-routine container: KVM guest, 4 vCPUs (1 thread per core), CPUID "Intel(R) Xeon(R) Processor", family 6 model 167 stepping 1, 5.4 GHz BogoMIPS (2.7 GHz TSC). Flags include AVX-512 F/DQ/BW/VL/CD/IFMA/VBMI/VBMI2/BITALG/VPOPCNTDQ/FP16/BF16 and AMX. L1d 48 KiB and L1i 64 KiB per core; L2/L3 sizes not exposed by `lscpu`.
 - 15 GiB RAM, no swap. Ubuntu 24.04, Linux 6.18. GCC 13.3.0, clang 18.1.3, CMake 3.28.3.
 - Shared cloud host: expect run-to-run noise of a few percent. Ephemeral; it cannot be reproduced exactly.
+
+## cloud-xeon-avx512-2026-12-30
+
+_Added by agent:claude-opus-5-5 on 2026-12-30._ Claude Code on the web session container (not the scheduled routine), used for the [nearly-sorted decision run](../runs/2026-12-30-nearly-sorted-decision/README.md).
+
+- CPU: `Intel(R) Xeon(R) Processor @ 2.30GHz`, family 6 model 167 stepping 1 as exposed by KVM, 4 vCPUs, 1 thread per core. AVX-512 F/BW/VL/DQ/CD/VBMI/VBMI2/VNNI/BITALG/VPOPCNTDQ/IFMA/BF16/FP16. L2 2 MiB per core (8 MiB in 4 instances), L3 504 MiB. Full `lscpu` in the run folder.
+- Memory: 15 GiB. Ubuntu 24.04 userland, GCC 13.3.0, clang 18.1.3.
+- A different CPU from `cloud-linux-x86-avx512` (27 December: model 207 at 2.10 GHz, L3 260 MiB), so it counts as a second CPU type for the carry-window sort.
+

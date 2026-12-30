@@ -1984,6 +1984,41 @@
       "host": "none",
       "cost": "not captured",
       "title_es": "Recuperación de las sesiones programadas de diciembre y revisión del estado"
+    },
+    {
+      "id": "2026-12-30-nearly-sorted-decision",
+      "path": "runs/2026-12-30-nearly-sorted-decision/",
+      "title": "Decisive comparison of the nearly-sorted candidates against Cook-Kim",
+      "date": "2026-12-30 10:20",
+      "verdict": "works",
+      "summary": "On large uint32 arrays where every key is within about 16–256 places of its sorted position, the carry-window sort ran 2.63–5.21× faster than the fastest of the library sorts, Cook-Kim and a P3-style sort, in all 8 registered fresh cells on a second CPU type. It is 1.41–1.88× faster than the classical block-sort-and-merge approach, but 2.3–4× slower when a few keys are far from place.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-2026-12-30",
+      "idea": "38. Carry-window sort for locally disordered keys",
+      "result": "carry-window 3.62–5.21× (jitter16) and 2.63–3.76× (jitter256), 8/8 cells ≥1.5×; block sort with repair 1.58–3.04× (ts100), 1.45–1.94× (ts1000), fails on tsheavy and tslate",
+      "baseline": "fastest median per cell of vqsort, x86-simd-sort, pdqsort, TimSort, std::sort, std::stable_sort, scalar Cook-Kim (two versions) and a P3-style sort",
+      "speedup": [
+        2.63,
+        5.21
+      ],
+      "cost": "not captured",
+      "closes": [
+        "Cook-Kim as an explanation of the bounded-displacement gains"
+      ],
+      "opens": [
+        "carry-window sort as a practical sorter with a guard for far-displaced keys",
+        "real event-time traces",
+        "a uint64 and key-value carry window",
+        "owner decision on dedicating the project to bounded-displacement sorting"
+      ],
+      "how": "Many arrays are almost in order, for example events logged slightly late. The carry-window sort keeps the last 64 or 256 keys in sorted order inside the processor's vector registers. Each new block of keys is merged into that window, and the keys that can no longer move are written out, so the whole array is sorted in one pass.",
+      "compared_with": "The fastest general sorters (vqsort and x86-simd-sort), sorters that exploit existing order (pdqsort, TimSort, std::stable_sort), the 1980 Cook-Kim algorithm for nearly sorted lists in two versions, and a P3-style sort by the same authors. Every method sorted the same fresh inputs on one thread of the same machine.",
+      "faster_where": "When every key is at most about 16–256 places from its final position it was 2.6–5.2× faster than the best of them, on 16 and 128 million keys and two fresh seeds. It was also 1.4–1.9× faster than sorting blocks and merging them, the classical approach for such inputs. It was 2.3–4× slower when only a few keys were far from place (random swaps or a random tail), where Cook-Kim wins, and about as fast as x86-simd-sort on random keys.",
+      "title_es": "Comparación decisiva de los candidatos para arrays casi ordenados frente a Cook-Kim",
+      "how_es": "Muchos arrays están casi en orden, por ejemplo eventos que se registran con algo de retraso. La ordenación con ventana de arrastre mantiene las últimas 64 o 256 claves ordenadas dentro de los registros vectoriales del procesador. Cada bloque nuevo se fusiona con esa ventana y las claves que ya no pueden moverse se escriben, así que el array entero se ordena en una sola pasada.",
+      "compared_with_es": "Las ordenaciones generales más rápidas (vqsort y x86-simd-sort), ordenaciones que aprovechan el orden existente (pdqsort, TimSort, std::stable_sort), el algoritmo de Cook y Kim de 1980 para listas casi ordenadas en dos versiones y una ordenación estilo P3 de los mismos autores. Todos ordenaron las mismas entradas nuevas con un hilo en la misma máquina.",
+      "faster_where_es": "Cuando cada clave está como mucho a unas 16–256 posiciones de su sitio fue 2,6–5,2 veces más rápida que la mejor de ellas, con 16 y 128 millones de claves y dos semillas nuevas. También fue 1,4–1,9 veces más rápida que ordenar bloques y fusionarlos, el método clásico para estas entradas. Fue 2,3–4 veces más lenta cuando solo unas pocas claves estaban lejos de su sitio (intercambios aleatorios o una cola aleatoria), donde gana Cook-Kim, y casi igual que x86-simd-sort con claves aleatorias."
     }
   ]
 }

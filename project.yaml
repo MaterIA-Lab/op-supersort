@@ -12,6 +12,10 @@ budget:
   limit: null # No fixed project cap.
 tags: [performance, sorting, cpu, algorithms]
 results:
+  - metric: Sorting uint32 arrays whose keys lie within 16-256 places of their sorted position (carry-window sort)
+    value: 2.63-5.21x
+    baseline: Fastest of vqsort, x86-simd-sort, pdqsort, TimSort, std sorts, scalar Cook-Kim and a P3-style sort, 16M and 128M keys, one thread, two fresh seeds
+    link: runs/2026-12-30-nearly-sorted-decision/README.md
   - metric: Carry-window sort of 16M and 128M uint32 keys each within about 16 or 256 ranks of their sorted position (two holdout seeds, one AVX-512 cloud VM thread, single host)
     value: 2.892-4.689x
     baseline: Fastest of vqsort, x86-simd-sort, pdqsort, std::sort, std::stable_sort, TimSort and insertion sort per cell
