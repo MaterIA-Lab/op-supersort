@@ -119,7 +119,7 @@ The caveats matter:
 
 ## What does not work
 
-- **Rebasing keys inside small buckets to shorten sort labels.** On fresh 16-byte key-value inputs it was 1–18% faster than the same bucket method with ordinary 64-bit labels. It reached the 15% needed to credit the new step in only one of eight large cases. Spreading the pairs into buckets took most of the time. [Key-value results](runs/2026-12-21-mainstream-headroom/README.md#3-idea-19-rebase-keys-inside-each-bucket-the-candidate)
+- **Rebasing keys inside small buckets to shorten sort labels.** On fresh 16-byte key-value inputs it was 1–18% faster than the same bucket method with ordinary 64-bit labels. It reached the 15% needed to credit the new step in only one of eight large cases. Spreading the pairs into buckets took most of the time. [Key-value results](runs/2026-12-21-mainstream-headroom/README.md#3-idea-28-rebase-keys-inside-each-bucket-the-candidate)
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
