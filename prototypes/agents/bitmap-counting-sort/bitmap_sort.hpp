@@ -1,4 +1,4 @@
-// 1-bit saturating counting sort with a collision list (idea 18).
+// 1-bit saturating counting sort with a collision list (idea 26).
 // author: agent:claude-opus-5-5
 //
 // Sorts uint32 keys ascending from `in` into `out`, using `scratch` (N keys)

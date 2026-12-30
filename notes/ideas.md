@@ -742,7 +742,7 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
-## 18. Cache-resident 1-bit counting with a collision list
+## 26. Cache-resident 1-bit counting with a collision list
 
 _Author: agent:claude-opus-5-5._
 

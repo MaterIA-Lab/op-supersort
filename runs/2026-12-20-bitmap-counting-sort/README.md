@@ -6,7 +6,7 @@ summary: Counting each key with one bit in an L2-sized table was correct but ran
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-xeon-avx512
-idea: 18. Cache-resident 1-bit counting with a collision list
+idea: 26. Cache-resident 1-bit counting with a collision list
 result: 0.397-0.620× on uniform uint32 at 16M, 64M and 256M keys (development seeds)
 baseline: fastest of vqsort and x86-simd-sort AVX-512 qsort, same thread, same contract
 closes: [1-bit counting sort with collision list for uniform uint32]
@@ -23,7 +23,7 @@ faster_where_es: Más lento en todos los casos. Con 16M claves tardó 2,5 veces 
 
 # One-bit counting with a collision list for large uint32 arrays
 
-A cheap kill test of [idea 18](../../notes/ideas.md#18-cache-resident-1-bit-counting-with-a-collision-list),
+A cheap kill test of [idea 26](../../notes/ideas.md#26-cache-resident-1-bit-counting-with-a-collision-list),
 the first run on an AVX-512 host. The candidate was always correct
 (0 wrong outputs in 48 timed calls) and always slower.
 

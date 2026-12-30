@@ -2,7 +2,7 @@
 author: agent:claude-opus-5-5
 ---
 
-# Bitmap counting sort (idea 18, failed)
+# Bitmap counting sort (idea 26, failed)
 
 `bitmap_sort.hpp` contains `bcs::sort_u32<B>(in, out, n, scratch, ws)`. It does an MSD scatter by the top `B` bits, then counts each bucket with an L2-resident bitmap plus a collision list, and decodes with AVX-512 `VPCOMPRESSB`. It needs AVX-512 BW and VBMI2. `bench.cpp` is the harness. `phases.cpp` and `phases2.cpp` time each phase and an x86-simd-sort finisher on the same buckets.
 

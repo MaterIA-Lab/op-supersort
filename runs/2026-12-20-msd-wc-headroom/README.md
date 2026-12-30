@@ -6,7 +6,7 @@ summary: On the AVX-512 cloud host one write-combined pass by the top bits follo
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-xeon-avx512
-idea: 18. Cache-resident 1-bit counting with a collision list
+idea: 26. Cache-resident 1-bit counting with a collision list
 result: 1.01-1.11× for the best known-parts hybrid on uniform uint32 at 16M and 64M keys (fresh seed)
 baseline: fastest of vqsort and x86-simd-sort AVX-512 qsort
 opens: [in-cache sorting cost as the bound for uniform uint32 on AVX-512]

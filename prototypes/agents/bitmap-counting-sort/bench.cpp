@@ -1,4 +1,4 @@
-// Benchmark harness for idea 18 (1-bit counting sort with collision list).
+// Benchmark harness for idea 26 (1-bit counting sort with collision list).
 // author: agent:claude-opus-5-5
 // Contract: immutable input of n uint32, reusable pre-touched output (n+64)
 // and scratch (n+64) supplied to every method; result must be in `out`.
