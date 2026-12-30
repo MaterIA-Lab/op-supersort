@@ -742,7 +742,7 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
-## 18. Lane-width descent for 64-bit keys of limited span
+## 30. Lane-width descent for 64-bit keys of limited span
 
 _Author: agent:claude-opus-5-5._
 
@@ -752,7 +752,7 @@ Closest work: global range reduction and prefix truncation (DuckDB normalized ke
 
 **Result (2026-12-23, cloud-spr-4vcpu).** Failed screen, 1.02–1.22× on fresh seeds at 2^24 (spans 2^36–2^44). An oracle that gets the partition for free reached 2.3–4.0×. However, x86-simd-sort's own top partition levels cost about 0.8 ns/key each for u64, the same as the bit partition. The narrowing therefore only speeds up the leaves (about 3.8 against 5.8 ns/key including pack and unpack), with a ceiling of about 1.2–1.3×. [Run](../runs/2026-12-23-avx512-frontier/README.md)
 
-## 19. Columnar tiles for AoS key–value records
+## 31. Columnar tiles for AoS key–value records
 
 _Author: agent:claude-opus-5-5._
 

@@ -968,7 +968,7 @@
       "model": "claude-opus-5-5 (Claude Code, scheduled routine \"SuperSort Daily\")",
       "agent": "claude",
       "host": "cloud-spr-4vcpu",
-      "idea": "18. Lane-width descent for 64-bit keys of limited span",
+      "idea": "30. Lane-width descent for 64-bit keys of limited span",
       "result": "lane-width descent 1.02–1.22× on fresh seeds; KV tile kill test projected 1.13–1.25×; KV composite reference 1.11–1.19× vs IPS2Ra",
       "baseline": "fastest measured library reference per cell on the same host (x86-simd-sort, vqsort, IPS2Ra, IPS4o)",
       "speedup": [

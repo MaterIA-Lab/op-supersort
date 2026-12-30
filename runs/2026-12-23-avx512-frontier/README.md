@@ -6,7 +6,7 @@ summary: On a new AVX-512 cloud host, SIMD quicksorts (x86-simd-sort, vqsort) le
 model: claude-opus-5-5 (Claude Code, scheduled routine "SuperSort Daily")
 agent: claude
 host: cloud-spr-4vcpu
-idea: 18. Lane-width descent for 64-bit keys of limited span
+idea: 30. Lane-width descent for 64-bit keys of limited span
 result: lane-width descent 1.02–1.22× on fresh seeds; KV tile kill test projected 1.13–1.25×; KV composite reference 1.11–1.19× vs IPS2Ra
 baseline: fastest measured library reference per cell on the same host (x86-simd-sort, vqsort, IPS2Ra, IPS4o)
 speedup: 1.02-1.22
@@ -55,11 +55,11 @@ What this changes:
 
 `msd_tag` uses one equi-depth bucket scatter, then an in-cache tag sort and gather per bucket. At 2^24 uniform it took 430.2 and 458.0 ms against IPS2Ra's 510.5 and 508.2 ms (1.19× and 1.11×, time ratios 0.84 and 0.90). **The 0.77 gate failed.** At 2^20 it lost (27.2–28.0 against 24.3–24.7 ms). Phase times at 2^24 were histogram 45 ms, scatter 178–188 ms (about 80 ms of it page first-touch, 115 ms when prefaulted), tag sort 82–87 ms and gather 60–69 ms. The global `tag_gather` lost everywhere (730–755 ms at 2^24), because random 16-byte gathers out of L2 are expensive on this host. Both composites are kept as references.
 
-## 3. Kill test: columnar tiles for AoS KV (idea 19)
+## 3. Kill test: columnar tiles for AoS KV (idea 31)
 
 In-place AVX-512 tile transposition of 512 records per tile took 39.2 ms (AoS to tiles) plus 41.5 ms (back) at 2^24, against a 23–31 ms budget. That is the same cost as one resident `memcpy` of the bytes (38.5 ms) per direction. The best possible projection was 1.13–1.15× at 2^24 and 1.15–1.25× at 2^20. **Killed.** The only remaining route is to fuse the layout change into the sort's own first and last passes, which is an AoS-native SIMD key–value quicksort, a known family (vqsort `K64V64`).
 
-## 4. Screen: lane-width descent for limited-span u64 keys (idea 18)
+## 4. Screen: lane-width descent for limited-span u64 keys (idea 30)
 
 Declared class: u64 keys = random base + uniform offset in `[0, 2^S)`, S ∈ {36, 40, 44}, 2^24 keys, 1 thread. Gate: at least 1.3× over the best reference. Development used seed 271; the fresh seeds were 524287 and 6700417.
 
