@@ -1,0 +1,4 @@
+cws delayexp8: repairs 0 moved 0 W 256 fallback 0
+cws delayexp32: repairs 0 moved 0 W 1024 fallback 0
+cws delayexp8: repairs 0 moved 0 W 256 fallback 0
+cws delayexp32: repairs 0 moved 0 W 1024 fallback 0

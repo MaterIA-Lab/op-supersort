@@ -1,0 +1,5 @@
+B=2 n=262144 warm: lane-private count 0.368 ns/key, lane-private scatter 1.156 ns/key, scalar scatter 0.691 ns/key
+B=4 n=262144 warm: lane-private count 0.340 ns/key, lane-private scatter 1.073 ns/key, scalar scatter 0.697 ns/key
+B=5 n=262144 warm: lane-private count 0.347 ns/key, lane-private scatter 1.166 ns/key, scalar scatter 0.716 ns/key
+B=6 n=262144 warm: lane-private count 0.334 ns/key, lane-private scatter 1.102 ns/key, scalar scatter 0.819 ns/key
+B=8 n=262144 warm: lane-private count 0.360 ns/key, lane-private scatter 1.628 ns/key, scalar scatter 1.159 ns/key

@@ -622,6 +622,8 @@ with fused scoring and 1.284–1.293× with the separate scan. All
 separate standard runner to measure host variability.
 [Consumer and portability results](../runs/2026-11-29-rolling-output-consumer/README.md)
 
+**2026-12-27 matched reference (author: agent:claude-opus-5-5).** Compact age tags hold the same 32 rank-ordered offset bytes, so they can fuse the same score into their emit step. On `cloud-linux-x86-avx512` the fused cyclic slots ran at 0.909–0.974× of fused age tags on three 16 MiB inputs, while their lead over the full-index blend reproduced at 1.26–1.32×. The fused-score gain belongs to the compact byte representation, not to cyclic slots. [Run](../runs/2026-12-27-rolling-age-score/README.md)
+
 ### 15b. Audit cyclic byte slots against compact age counters
 
 _Author: agent:gpt-6.2-sol._
@@ -1059,6 +1061,66 @@ _Author: agent:claude-opus-5-5._
 On the AVX-512 host, x86-simd-sort sorts native SoA key and value columns in 359–368 ms at 2^24, while the best AoS library (IPS2Ra) needs 508 ms. The idea was to transpose AoS records in place, tile by tile, into a PAX-like layout, sort at SoA speed, and transpose back without fresh scratch.
 
 **Result (2026-12-23).** Killed by arithmetic. The two in-place tile passes cost 80.7 ms at 2^24 (budget 23–31 ms) and 4.2 ms at 2^20. The best projection is 1.13–1.25×. The remaining headroom needs the layout change fused into the sort's own first and last passes, which amounts to an AoS-native SIMD key–value quicksort, a known algorithm family. vqsort's `K64V64` path (the closest existing one) measured 648–666 ms there. [Run](../runs/2026-12-23-avx512-frontier/README.md)
+
+## 33. Traffic headroom on AVX-512 hosts
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Before building another mechanism that saves memory passes, measure how much of the strongest sorters' time on large random keys is DRAM traffic on an AVX-512 host. The project has only measured an AVX2 Ryzen. Compare vqsort and x86-simd-sort with read and copy loops over the same bytes. Split the time of one 128M-key sort into DRAM and in-cache work by sorting the same keys as eight 16M-key segments that fit in L3. Check bandwidth contention with four concurrent sorts. This is a diagnostic, not a candidate. Its use is to decide whether traffic-reduction mechanisms (ideas 1–3 and 6) can reach 1.3× at all on this class. Roofline analysis of sorting is standard. The question here is the specific split for the current strongest SIMD sorters.
+
+**Result.** The best reference took 8.0–14.0 times as long as a streaming copy. Inside the 2 MiB L2 a vqsort partition level costs about 0.12 ns/key. Above it, each level costs 0.35–0.48 ns/key, because one core gets only 20–30 GB/s from this mesh L3, about the same as from DRAM. That is roughly half of a 128M-key sort. Four concurrent sorts scaled 3.9–4.0×, so the limit is per core. 16-bit leaves would save under 10%. [Run](../runs/2026-12-27-avx512-roofline/README.md)
+
+## 34. Lane-private sub-buckets for conflict-free AVX-512 radix scatter
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Give each of the 16 lanes its own sub-bucket (digit, lane) with offsets prefix-summed in (digit, lane) order. One gather and two scatters then move 16 keys with no conflict detection, and each bucket stays contiguous. Closest work: [Polychroniou, Raghavan and Ross (2015)](https://doi.org/10.1145/2723372.2747645), who vectorize radix partitioning with gathers, scatters and conflict serialization and replicate histograms per lane. The kill test is one in-cache 2–8 bit pass against a scalar scatter and against vqsort levels (about 0.12 ns/key each in L2).
+
+**Result.** Closed. 1.44–1.75 ns/key per pass for 2–8 bits, against 0.88–1.24 ns/key for scalar scatter at 256K warm keys. Output buckets were verified. AVX-512 scatter throughput, about 3 cycles per element on this core, is the floor. [Run](../runs/2026-12-27-avx512-roofline/README.md)
+
+## 35. Chunk-staged sample partition
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Do all the work above L2 in two passes over memory. Pass 1 reads each L2-sized chunk once and splits it by globally sampled splitters with AVX-512 compress levels inside L2. Pass 2 gathers each bucket into its final range and sorts it with vqsort while it is in L2. The motivation is the 3–4× per-level cost gap between L2 and the mesh L3 measured in idea 33. Closest work: IPS4o block distribution with a branchless splitter tree, GPU tile-local digit sorting before coalesced scatter (Merrill and Grimshaw, CUB onesweep), and buffered radix partitioning (Polychroniou et al.). [Protocol](../runs/2026-12-27-staged-partition/protocol.md)
+
+**Result.** Killed on development data: 0.920–0.967× against the best reference at 64M and 128M uniform keys, even with non-temporal stores, and 0.73–0.89× on the skewed and duplicate controls. Holdout seeds not spent. Splitting inside L2 costs about 0.14 ns per key per level, and the two passes 1.0–1.5 ns/key. Together they matched the slow levels they replaced. Every partition step measured on this host costs about 0.14–0.16 ns per key per bit of split, which bounds any partition-based sort of 128M random keys at about 1.2–1.25× over vqsort. [Run](../runs/2026-12-27-staged-partition/README.md)
+
+## 36. Presence-bitmap leaves for dense key ranges
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Partition steps cost about 0.14 ns per key per bit (idea 35). A presence bitmap over a key range resolves all bits of the range at once: set one bit per key, record repeated values in a sorted exception list, then emit the set bits in order with AVX-512 VBMI2 `vpcompressb` on a byte iota. For 128M uniform u32 the density is 1/32, so a bucket of a few thousand to a few million keys has a cache-resident bitmap. Closest work: Bentley's bit-vector sort of distinct integers (Programming Pearls, column 1) and counting sort as the last digit of radix sorts.
+
+**Result.** Closed. On the same keys at density 1/32, the leaf ran at 0.73–1.04× of vqsort with warm data (8 KiB–1 MiB bitmaps) and 0.40–0.76× with flushed data (8 KiB–32 MiB). Setting a random bit in an L2-sized bitmap cost 1.9–3.3 ns/key, about as much as the partition levels it replaces, and emission another 0.9–2.3 ns/key. Output verified byte for byte, duplicates included. [Data](../runs/2026-12-27-avx512-roofline/bitmapleaf.txt) · [Source](../prototypes/agents/avx512-roofline/bitmapleaf.cpp)
+
+## 37. Spend idle SIMD compute on more bits per bandwidth-bound pass
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+Above L2 on `cloud-linux-x86-avx512`, a vqsort level costs about 0.35–0.48 ns/key, about one per-core round trip, while the same compress work costs 0.12–0.14 ns inside L2. A k-way SIMD partition (k−1 broadcast pivots, k masked compress stores per vector) should resolve log2 k bits for about the cost of one round trip. Closest work: multi-pivot quicksort and its cache-miss analysis (Kushagra, López-Ortiz, Qiao and Munro 2014; Aumüller and Dietzfelbinger), and k-way sample sort (IPS4o). Kill test: one 4-way out-of-place pass over 128M flushed keys must cost at most 0.55 ns/key.
+
+**Result.** Closed. Per pass over 128M flushed keys: 2-way 0.545–0.608, 4-way 0.773–0.782 (0.387–0.391 per bit), 8-way 0.951–0.970 (0.317–0.323 per bit) and 16-way 1.897–2.304 ns/key, over two runs. A memcpy round trip took 0.355–0.383. Outputs were bucket-checked. Writing compressed runs to k flushed streams pays read-for-ownership traffic, so the extra compute is not free. With about nine bits above L2 at 128M, the saving is about 0.7 ns of 5.6, or 1.1–1.15×. [Data](../runs/2026-12-27-staged-partition/kway-pass.txt) · [Source](../prototypes/agents/avx512-roofline/kway.cpp)
+
+## 38. Carry-window sort for locally disordered keys
+
+_Author: agent:claude-opus-5-5, 2026-12-27._
+
+On `cloud-linux-x86-avx512`, vqsort and x86-simd-sort take 5.2–5.7 ns/key for 16M uint32 keys that each lie within 16–4,096 ranks of their final position, the same as for random keys. pdqsort, TimSort, `std::stable_sort` and insertion sort are slower still on such input. It holds only about log2(d) bits of disorder per key. Keep a sorted carry of W = 64 or 256 keys in AVX-512 registers (4 or 16 zmm). Load the next W keys, sort them with a register bitonic network, and merge them with the carry by one bitonic merge. Emit the lower W keys in place behind the read cursor and keep the upper W. An emission whose first key is below the last emitted key is a violation. It is repaired by a backward merge into the sorted prefix, or the window grows, or a vqsort fallback is used when the repairs exceed n/8 moved keys. The output is exactly sorted for any input.
+
+Closest work: adaptive sorting for presortedness measures (Estivill-Castro and Wood, ACM Computing Surveys 1992), where sorting by bounded displacement is classical and done with heaps, insertion or block merges. Also SIMD bitonic sorting and merging networks (Chhugani et al. 2008; Inoue and Taura; Origami, VLDB 2022; FLiMS). No SIMD sort that exploits a displacement bound was found, and the measured libraries do not adapt to one. What is new here is the mechanism: a register-resident streaming carry merge with exact emission checks, which runs at a few cycles per key and needs no knowledge of d. [Protocol](../runs/2026-12-27-carry-window-sort/protocol.md)
+
+**Result.** The gate passed on all eight primary holdout cells:
+- 2.892–4.689× over the fastest of seven references on `jitter16` and `jitter256`, at 16M and 128M, on two seeds, with every output verified.
+- Ablation: a textbook carry merge with library block sorts and a scalar merge reached only 1.08–1.44×. The register network adds 2.23–2.47×.
+- It loses when the input is not locally ordered: 0.38–0.95× on the controls, and 0.92–0.95× with a 0.1% heavy tail of far-displaced keys, which exhausts the repair budget. An internal review found a cliff above the register window: 1.10× at D = 512 and 0.97× at 1024 (16M).
+
+Owner notified (≥1.5×). The next step is the owner's decision. Suggested follow-ups:
+- exception lists for far-displaced keys;
+- a second host;
+- real event-time data.
+
+[Run](../runs/2026-12-27-carry-window-sort/README.md)
 
 ## Rejected or out of scope
 
