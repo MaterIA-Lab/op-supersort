@@ -1,4 +1,4 @@
-// Kill test for idea 21: presence-bitmap leaf sort over a key range of R = 2^k values.
+// Kill test for idea 36: presence-bitmap leaf sort over a key range of R = 2^k values.
 // Keys in [lo, lo + R). Set one bit per key in an R-bit bitmap, record repeated values in an
 // exception list, then emit set bits in increasing order with AVX-512 VBMI2 vpcompressb and
 // merge the (sorted) exceptions. Compared with vqsort on the same keys.

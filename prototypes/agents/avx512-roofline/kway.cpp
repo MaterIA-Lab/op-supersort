@@ -1,4 +1,4 @@
-// Kill test (idea 22): when a partition pass is bound by per-core memory bandwidth, does a k-way
+// Kill test (idea 37): when a partition pass is bound by per-core memory bandwidth, does a k-way
 // SIMD compress partition resolve log2(k) bits for about the cost of one round trip?
 // One out-of-place pass over a flushed array; bucket sizes precomputed outside the timer.
 // author: agent:claude-opus-5-5

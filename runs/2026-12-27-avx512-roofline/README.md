@@ -6,7 +6,7 @@ summary: On a 4-vCPU AVX-512 Xeon VM, the fastest sorters of large random uint32
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-linux-x86-avx512
-idea: 18. Traffic headroom on AVX-512 hosts
+idea: 33. Traffic headroom on AVX-512 hosts
 result: best reference 8.0–14.0× a copy round trip; partition levels about 0.12 ns/key inside L2 and 0.35–0.48 ns/key above it
 baseline: fastest of vqsort, x86-simd-sort, IPS4o, IPS2Ra and LSD radix per cell
 closes: [16-bit narrowing of leaf sorts, lane-private AVX-512 scatter for radix passes, presence-bitmap leaves]
@@ -75,7 +75,7 @@ The kill test passes trivially: the best reference is 8–14 times one copy roun
 
 ## Conclusion
 
-On this AVX-512 host, the strongest sorters of large random keys spend about half their time on partition levels above L2. Each such level is limited by the 20–30 GB/s that one core gets from L3 or DRAM, not by instructions. The other half is the in-L2 work, which costs about 2.4–2.6 ns/key for the leaf sorts and the levels below L2 size. The traffic lever is therefore real, but on this host it means **fewer passes over data outside L2**, not fewer DRAM passes specifically. A design that did all its above-L2 work in two round trips would save at most about 1.4–1.7× at 64–128M keys, before charging its own computation. Two cheaper levers were closed. 16-bit leaves would save under 10%. Lane-private AVX-512 scatter costs 1.44–1.75 ns/key per radix pass at 2–8 bits ([`lanescatter.txt`](lanescatter.txt)), slower than scalar scatter at 0.88–1.24 ns/key. That is because AVX-512 scatter throughput on this core is about 3 cycles per element. A presence-bitmap leaf (idea 21), which sets one bit per key and emits set bits with `vpcompressb`, ran at 0.73–1.04× of vqsort on the same keys with warm data and 0.20–0.76× flushed ([`bitmapleaf.txt`](bitmapleaf.txt)). A random bit set into an L2-sized bitmap costs about as much as the levels it replaces.
+On this AVX-512 host, the strongest sorters of large random keys spend about half their time on partition levels above L2. Each such level is limited by the 20–30 GB/s that one core gets from L3 or DRAM, not by instructions. The other half is the in-L2 work, which costs about 2.4–2.6 ns/key for the leaf sorts and the levels below L2 size. The traffic lever is therefore real, but on this host it means **fewer passes over data outside L2**, not fewer DRAM passes specifically. A design that did all its above-L2 work in two round trips would save at most about 1.4–1.7× at 64–128M keys, before charging its own computation. Two cheaper levers were closed. 16-bit leaves would save under 10%. Lane-private AVX-512 scatter costs 1.44–1.75 ns/key per radix pass at 2–8 bits ([`lanescatter.txt`](lanescatter.txt)), slower than scalar scatter at 0.88–1.24 ns/key. That is because AVX-512 scatter throughput on this core is about 3 cycles per element. A presence-bitmap leaf (idea 36), which sets one bit per key and emits set bits with `vpcompressb`, ran at 0.73–1.04× of vqsort on the same keys with warm data and 0.20–0.76× flushed ([`bitmapleaf.txt`](bitmapleaf.txt)). A random bit set into an L2-sized bitmap costs about as much as the levels it replaces.
 
 ## Limitations
 

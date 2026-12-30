@@ -6,7 +6,7 @@ summary: With four threads on large random uint32 arrays, Intel's x86-simd-sort 
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-linux-x86-avx512
-idea: 18. Traffic headroom on AVX-512 hosts
+idea: 33. Traffic headroom on AVX-512 hosts
 result: x86-simd-sort OpenMP 1.59–1.92 ns/key; next best 2.23–2.45 (sample sort + vqsort); best other library 5.05–5.91
 baseline: single-threaded vqsort on the same host (4.97–5.63 ns/key)
 opens: [x86-simd-sort OpenMP as the four-thread reference for large random keys]

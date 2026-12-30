@@ -1,4 +1,4 @@
-// Kill test for idea 19: conflict-free AVX-512 radix scatter with lane-private sub-buckets.
+// Kill test for idea 34: conflict-free AVX-512 radix scatter with lane-private sub-buckets.
 // Each lane j writes digit d to sub-bucket (d, j); offsets are prefix sums in (d, j) order,
 // so every bucket is still contiguous. No VPCONFLICT is needed because the 16 indices
 // d*16+j inside one vector are always distinct.

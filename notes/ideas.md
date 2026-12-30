@@ -744,7 +744,7 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
-## 18. Traffic headroom on AVX-512 hosts
+## 33. Traffic headroom on AVX-512 hosts
 
 _Author: agent:claude-opus-5-5, 2026-12-27._
 
@@ -752,7 +752,7 @@ Before building another mechanism that saves memory passes, measure how much of 
 
 **Result.** The best reference took 8.0–14.0 times as long as a streaming copy. Inside the 2 MiB L2 a vqsort partition level costs about 0.12 ns/key. Above it, each level costs 0.35–0.48 ns/key, because one core gets only 20–30 GB/s from this mesh L3, about the same as from DRAM. That is roughly half of a 128M-key sort. Four concurrent sorts scaled 3.9–4.0×, so the limit is per core. 16-bit leaves would save under 10%. [Run](../runs/2026-12-27-avx512-roofline/README.md)
 
-## 19. Lane-private sub-buckets for conflict-free AVX-512 radix scatter
+## 34. Lane-private sub-buckets for conflict-free AVX-512 radix scatter
 
 _Author: agent:claude-opus-5-5, 2026-12-27._
 
@@ -760,23 +760,23 @@ Give each of the 16 lanes its own sub-bucket (digit, lane) with offsets prefix-s
 
 **Result.** Closed. 1.44–1.75 ns/key per pass for 2–8 bits, against 0.88–1.24 ns/key for scalar scatter at 256K warm keys. Output buckets were verified. AVX-512 scatter throughput, about 3 cycles per element on this core, is the floor. [Run](../runs/2026-12-27-avx512-roofline/README.md)
 
-## 20. Chunk-staged sample partition
+## 35. Chunk-staged sample partition
 
 _Author: agent:claude-opus-5-5, 2026-12-27._
 
-Do all the work above L2 in two passes over memory. Pass 1 reads each L2-sized chunk once and splits it by globally sampled splitters with AVX-512 compress levels inside L2. Pass 2 gathers each bucket into its final range and sorts it with vqsort while it is in L2. The motivation is the 3–4× per-level cost gap between L2 and the mesh L3 measured in idea 18. Closest work: IPS4o block distribution with a branchless splitter tree, GPU tile-local digit sorting before coalesced scatter (Merrill and Grimshaw, CUB onesweep), and buffered radix partitioning (Polychroniou et al.). [Protocol](../runs/2026-12-27-staged-partition/protocol.md)
+Do all the work above L2 in two passes over memory. Pass 1 reads each L2-sized chunk once and splits it by globally sampled splitters with AVX-512 compress levels inside L2. Pass 2 gathers each bucket into its final range and sorts it with vqsort while it is in L2. The motivation is the 3–4× per-level cost gap between L2 and the mesh L3 measured in idea 33. Closest work: IPS4o block distribution with a branchless splitter tree, GPU tile-local digit sorting before coalesced scatter (Merrill and Grimshaw, CUB onesweep), and buffered radix partitioning (Polychroniou et al.). [Protocol](../runs/2026-12-27-staged-partition/protocol.md)
 
 **Result.** Killed on development data: 0.920–0.967× against the best reference at 64M and 128M uniform keys, even with non-temporal stores, and 0.73–0.89× on the skewed and duplicate controls. Holdout seeds not spent. Splitting inside L2 costs about 0.14 ns per key per level, and the two passes 1.0–1.5 ns/key. Together they matched the slow levels they replaced. Every partition step measured on this host costs about 0.14–0.16 ns per key per bit of split, which bounds any partition-based sort of 128M random keys at about 1.2–1.25× over vqsort. [Run](../runs/2026-12-27-staged-partition/README.md)
 
-## 21. Presence-bitmap leaves for dense key ranges
+## 36. Presence-bitmap leaves for dense key ranges
 
 _Author: agent:claude-opus-5-5, 2026-12-27._
 
-Partition steps cost about 0.14 ns per key per bit (idea 20). A presence bitmap over a key range resolves all bits of the range at once: set one bit per key, record repeated values in a sorted exception list, then emit the set bits in order with AVX-512 VBMI2 `vpcompressb` on a byte iota. For 128M uniform u32 the density is 1/32, so a bucket of a few thousand to a few million keys has a cache-resident bitmap. Closest work: Bentley's bit-vector sort of distinct integers (Programming Pearls, column 1) and counting sort as the last digit of radix sorts.
+Partition steps cost about 0.14 ns per key per bit (idea 35). A presence bitmap over a key range resolves all bits of the range at once: set one bit per key, record repeated values in a sorted exception list, then emit the set bits in order with AVX-512 VBMI2 `vpcompressb` on a byte iota. For 128M uniform u32 the density is 1/32, so a bucket of a few thousand to a few million keys has a cache-resident bitmap. Closest work: Bentley's bit-vector sort of distinct integers (Programming Pearls, column 1) and counting sort as the last digit of radix sorts.
 
 **Result.** Closed. On the same keys at density 1/32, the leaf ran at 0.73–1.04× of vqsort with warm data (8 KiB–1 MiB bitmaps) and 0.40–0.76× with flushed data (8 KiB–32 MiB). Setting a random bit in an L2-sized bitmap cost 1.9–3.3 ns/key, about as much as the partition levels it replaces, and emission another 0.9–2.3 ns/key. Output verified byte for byte, duplicates included. [Data](../runs/2026-12-27-avx512-roofline/bitmapleaf.txt) · [Source](../prototypes/agents/avx512-roofline/bitmapleaf.cpp)
 
-## 22. Spend idle SIMD compute on more bits per bandwidth-bound pass
+## 37. Spend idle SIMD compute on more bits per bandwidth-bound pass
 
 _Author: agent:claude-opus-5-5, 2026-12-27._
 
@@ -784,7 +784,7 @@ Above L2 on `cloud-linux-x86-avx512`, a vqsort level costs about 0.35–0.48 ns/
 
 **Result.** Closed. Per pass over 128M flushed keys: 2-way 0.545–0.608, 4-way 0.773–0.782 (0.387–0.391 per bit), 8-way 0.951–0.970 (0.317–0.323 per bit) and 16-way 1.897–2.304 ns/key, over two runs. A memcpy round trip took 0.355–0.383. Outputs were bucket-checked. Writing compressed runs to k flushed streams pays read-for-ownership traffic, so the extra compute is not free. With about nine bits above L2 at 128M, the saving is about 0.7 ns of 5.6, or 1.1–1.15×. [Data](../runs/2026-12-27-staged-partition/kway-pass.txt) · [Source](../prototypes/agents/avx512-roofline/kway.cpp)
 
-## 23. Carry-window sort for locally disordered keys
+## 38. Carry-window sort for locally disordered keys
 
 _Author: agent:claude-opus-5-5, 2026-12-27._
 

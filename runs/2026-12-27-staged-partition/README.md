@@ -6,7 +6,7 @@ summary: A sort that does all its work beyond the L2 cache in two passes, by spl
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-linux-x86-avx512
-idea: 20. Chunk-staged sample partition
+idea: 35. Chunk-staged sample partition
 result: 0.920–0.967× on development seed 271 (uniform 64M and 128M); holdout not run
 baseline: fastest of vqsort, x86-simd-sort and MSD radix + vqsort per cell
 closes: [chunk-staged sample partition with binary compress levels]
@@ -52,7 +52,7 @@ Raw rows: [`dev-seed271.csv`](dev-seed271.csv) (`n,seed,dist,contract,round,meth
 
 **A bound for this class on this host.** Every partition step measured here costs about 0.14–0.16 ns per key per bit of split inside L2. That holds for SIMD binary levels (0.11–0.14 per level) and for a scalar 256-way scatter (about 1.25 ns per 8 bits; see the [roofline run](../2026-12-27-avx512-roofline/README.md)). Sorting 128M random 32-bit keys needs about 27 bits of splitting, so any partition-based design costs at least about 3.8 ns/key plus at least two round trips (≥0.8). That is at most about 1.2–1.25× over vqsort's 5.1–5.8 ns/key. Reaching 1.3× on uniform keys needs a partition step that costs clearly less per bit, not a new arrangement of the same steps.
 
-## Follow-up: more bits per bandwidth-bound pass (idea 22)
+## Follow-up: more bits per bandwidth-bound pass (idea 37)
 
 If a level above L2 is bound by bandwidth, a k-way compress partition might resolve more bits for one round trip. One out-of-place pass over 128M flushed keys ([`kway-pass.txt`](kway-pass.txt), `kway.cpp`) cost:
 

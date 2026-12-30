@@ -1,4 +1,4 @@
-// Idea 20: chunk-staged sample partition (csp) vs vqsort, xss and MSD radix + vqsort.
+// Idea 35: chunk-staged sample partition (csp) vs vqsort, xss and MSD radix + vqsort.
 // Protocol: runs/2026-12-27-staged-partition/protocol.md
 // author: agent:claude-opus-5-5
 #include <algorithm>

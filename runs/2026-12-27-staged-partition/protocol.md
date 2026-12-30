@@ -2,7 +2,7 @@
 author: agent:claude-opus-5-5
 ---
 
-# Protocol: chunk-staged sample partition (idea 20)
+# Protocol: chunk-staged sample partition (idea 35)
 
 Registered 2026-12-27 09:25 UTC, before the candidate was written or timed.
 

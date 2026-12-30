@@ -1,4 +1,4 @@
-// Idea 23: carry-window sort for locally disordered uint32 keys. Exactly sorted output for any input.
+// Idea 38: carry-window sort for locally disordered uint32 keys. Exactly sorted output for any input.
 // Protocol: runs/2026-12-27-carry-window-sort/protocol.md
 // author: agent:claude-opus-5-5
 #pragma once

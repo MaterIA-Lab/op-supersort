@@ -968,7 +968,7 @@
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
       "agent": "claude",
       "host": "cloud-linux-x86-avx512",
-      "idea": "18. Traffic headroom on AVX-512 hosts",
+      "idea": "33. Traffic headroom on AVX-512 hosts",
       "result": "best reference 8.0–14.0× a copy round trip; partition levels about 0.12 ns/key inside L2 and 0.35–0.48 ns/key above it",
       "baseline": "fastest of vqsort, x86-simd-sort, IPS4o, IPS2Ra and LSD radix per cell",
       "closes": [
@@ -1027,7 +1027,7 @@
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
       "agent": "claude",
       "host": "cloud-linux-x86-avx512",
-      "idea": "20. Chunk-staged sample partition",
+      "idea": "35. Chunk-staged sample partition",
       "result": "0.920–0.967× on development seed 271 (uniform 64M and 128M); holdout not run",
       "baseline": "fastest of vqsort, x86-simd-sort and MSD radix + vqsort per cell",
       "closes": [
@@ -1056,7 +1056,7 @@
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
       "agent": "claude",
       "host": "cloud-linux-x86-avx512",
-      "idea": "18. Traffic headroom on AVX-512 hosts",
+      "idea": "33. Traffic headroom on AVX-512 hosts",
       "result": "x86-simd-sort OpenMP 1.59–1.92 ns/key; next best 2.23–2.45 (sample sort + vqsort); best other library 5.05–5.91",
       "baseline": "single-threaded vqsort on the same host (4.97–5.63 ns/key)",
       "opens": [
@@ -1081,7 +1081,7 @@
       "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
       "agent": "claude",
       "host": "cloud-linux-x86-avx512",
-      "idea": "23. Carry-window sort for locally disordered keys",
+      "idea": "38. Carry-window sort for locally disordered keys",
       "result": "2.892–4.689× on all 8 primary holdout cells (jitter16 and jitter256, 16M and 128M, two seeds)",
       "baseline": "fastest verified median of vqsort, x86-simd-sort, pdqsort, std::sort, std::stable_sort, TimSort and insertion sort per cell",
       "opens": [

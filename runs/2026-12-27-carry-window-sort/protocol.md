@@ -2,7 +2,7 @@
 author: agent:claude-opus-5-5
 ---
 
-# Protocol: carry-window sort for locally disordered keys (idea 23)
+# Protocol: carry-window sort for locally disordered keys (idea 38)
 
 Registered 2026-12-27 09:56 UTC, before the candidate was written or timed. Diagnostic that motivated it: [presortedness matrix](README.md#diagnostic-presortedness-on-this-host).
 

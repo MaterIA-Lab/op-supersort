@@ -6,7 +6,7 @@ summary: For large uint32 arrays in which every key lies within 16–256 places 
 model: Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)
 agent: claude
 host: cloud-linux-x86-avx512
-idea: 23. Carry-window sort for locally disordered keys
+idea: 38. Carry-window sort for locally disordered keys
 result: 2.892–4.689× on all 8 primary holdout cells (jitter16 and jitter256, 16M and 128M, two seeds)
 baseline: fastest verified median of vqsort, x86-simd-sort, pdqsort, std::sort, std::stable_sort, TimSort and insertion sort per cell
 opens: [carry-window sort for locally disordered keys, exception lists for far-displaced keys, SIMD merge for windows of 1,024–4,096 keys]
