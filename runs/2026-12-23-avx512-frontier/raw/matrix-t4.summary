@@ -1,0 +1,33 @@
+NOTE unknown method xss
+NOTE unknown method xss
+NOTE unknown method xss
+NOTE unknown method xss
+NOTE unknown method xss
+NOTE unknown method xss
+NOTE unknown method xss
+NOTE unknown method xss
+NOTE unknown method xss
+u32 1048576 4 uniform 104729 | best xss margin 2.39x | memcpy=1.43 xss=1.72 vqsort=4.11 ips2ra_par=6.36 ips4o_par=7.53 gnu_par=19.83
+u32 1048576 4 dense16 104729 | best xss margin 2.01x | memcpy=1.75 xss=2.03 ips2ra_par=4.09 vqsort=4.79 ips4o_par=6.15 gnu_par=18.76
+u32 1048576 4 almost 104729 | best ips2ra_par margin 1.04x | memcpy=1.31 ips2ra_par=2.00 xss=2.09 vqsort=4.99 ips4o_par=5.31 gnu_par=13.38
+u32 1048576 4 uniform 130363 | best xss margin 2.55x | memcpy=1.38 xss=1.57 vqsort=4.00 ips2ra_par=6.02 ips4o_par=6.83 gnu_par=19.28
+u32 16777216 4 uniform 104729 | best xss margin 2.84x | xss=36.60 memcpy=54.48 ips2ra_par=104.12 vqsort=105.65 ips4o_par=123.52 gnu_par=379.26
+u32 16777216 4 dense16 104729 | best xss margin 1.31x | xss=31.83 ips2ra_par=41.56 memcpy=55.52 ips4o_par=69.89 vqsort=82.39 gnu_par=289.24
+u32 16777216 4 almost 104729 | best xss margin 1.97x | xss=33.16 memcpy=48.61 ips2ra_par=65.48 ips4o_par=87.68 vqsort=114.86 gnu_par=232.45
+u32 16777216 4 uniform 130363 | best xss margin 2.94x | xss=32.96 memcpy=54.80 vqsort=97.00 ips2ra_par=111.96 ips4o_par=122.85 gnu_par=387.71
+u32 67108864 4 uniform 104729 | best xss margin 2.56x | xss=145.31 memcpy=193.61 ips2ra_par=372.12 vqsort=374.49 ips4o_par=519.16 gnu_par=1519.14
+u32 67108864 4 dense16 104729 | best xss margin 1.11x | xss=129.54 ips2ra_par=144.14 ips4o_par=241.89 memcpy=242.38 vqsort=298.13 gnu_par=1180.84
+u32 67108864 4 almost 104729 | best xss margin 1.35x | xss=168.95 ips2ra_par=227.54 memcpy=273.34 ips4o_par=346.85 vqsort=577.40 gnu_par=1285.43
+u32 67108864 4 uniform 130363 | best xss margin 2.46x | xss=157.02 memcpy=261.47 ips2ra_par=387.00 vqsort=429.38 ips4o_par=493.57 gnu_par=1587.85
+u64 1048576 4 uniform 104729 | best xss margin 1.86x | memcpy=2.32 xss=3.09 ips2ra_par=5.76 vqsort=7.36 ips4o_par=7.54 gnu_par=18.34
+u64 1048576 4 dense16 104729 | best xss margin 1.09x | xss=3.34 memcpy=3.36 ips2ra_par=3.62 ips4o_par=6.60 vqsort=9.08 gnu_par=18.30
+u64 1048576 4 almost 104729 | best ips2ra_par margin 1.22x | memcpy=3.34 ips2ra_par=3.36 xss=4.10 ips4o_par=5.88 vqsort=10.89 gnu_par=16.00
+u64 1048576 4 uniform 130363 | best xss margin 1.88x | memcpy=2.63 xss=3.51 ips2ra_par=6.58 vqsort=8.64 ips4o_par=15.39 gnu_par=20.48
+u64 16777216 4 uniform 104729 | best xss margin 1.63x | xss=74.43 memcpy=101.27 ips2ra_par=121.08 ips4o_par=142.00 vqsort=195.50 gnu_par=412.89
+u64 16777216 4 dense16 104729 | best ips2ra_par margin 1.19x | ips2ra_par=57.54 xss=68.28 ips4o_par=92.09 memcpy=110.99 vqsort=156.41 gnu_par=313.64
+u64 16777216 4 almost 104729 | best xss margin 1.04x | xss=83.65 ips2ra_par=86.90 ips4o_par=102.86 memcpy=115.07 vqsort=264.69 gnu_par=279.23
+u64 16777216 4 uniform 130363 | best xss margin 1.64x | xss=72.74 memcpy=92.37 ips2ra_par=118.94 ips4o_par=145.63 vqsort=202.52 gnu_par=407.23
+u64 67108864 4 uniform 104729 | best xss margin 1.29x | xss=324.74 ips2ra_par=419.81 memcpy=508.00 ips4o_par=595.22 vqsort=855.09 gnu_par=1796.15
+u64 67108864 4 dense16 104729 | best ips2ra_par margin 1.11x | ips2ra_par=220.09 xss=243.44 ips4o_par=310.71 memcpy=430.33 vqsort=587.63 gnu_par=1302.35
+u64 67108864 4 almost 104729 | best ips2ra_par margin 1.02x | ips2ra_par=311.63 xss=318.00 ips4o_par=439.36 memcpy=514.14 vqsort=1064.28 gnu_par=1520.71
+u64 67108864 4 uniform 130363 | best xss margin 1.35x | xss=342.83 ips2ra_par=463.49 memcpy=523.76 ips4o_par=617.48 vqsort=1026.75 gnu_par=1709.14

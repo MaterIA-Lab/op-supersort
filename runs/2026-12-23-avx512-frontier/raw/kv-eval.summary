@@ -1,0 +1,10 @@
+kv 1048576 1 uniform 524287 | best ips2ra margin 1.06x | ips2ra=24.34 xss_soa=25.74 msd_tag=27.96 tag_gather=32.44 vqsort=32.98 ips4o=33.31
+kv 1048576 1 uniform 6700417 | best xss_soa margin 1.07x | xss_soa=24.69 ips2ra=26.44 msd_tag=27.23 vqsort=31.58 tag_gather=33.28 ips4o=35.33
+kv 1048576 1 dense16 524287 | best ips2ra margin 1.45x | ips2ra=16.69 xss_soa=24.25 msd_tag=27.53 tag_gather=30.78 vqsort=34.24 ips4o=34.38
+kv 1048576 1 almost 524287 | best ips2ra margin 1.51x | ips2ra=16.67 ips4o=25.09 xss_soa=25.24 tag_gather=26.94 msd_tag=29.14 vqsort=32.67
+kv 1048576 1 fewdist 524287 | best ips4o margin 1.13x | ips4o=13.11 xss_soa=14.82 vqsort=17.04 ips2ra=20.83 msd_tag=28.79 tag_gather=32.19
+kv 16777216 1 uniform 524287 | best msd_tag margin 1.19x | msd_tag=430.23 ips2ra=510.52 xss_soa=563.28 ips4o=571.83 tag_gather=730.25 vqsort=746.53
+kv 16777216 1 uniform 6700417 | best msd_tag margin 1.11x | msd_tag=458.01 ips2ra=508.20 ips4o=564.57 xss_soa=593.04 vqsort=719.95 tag_gather=755.26
+kv 16777216 1 dense16 524287 | best ips2ra margin 1.48x | ips2ra=249.98 ips4o=370.08 msd_tag=434.89 xss_soa=463.14 vqsort=528.51 tag_gather=716.77
+kv 16777216 1 almost 524287 | best ips2ra margin 1.15x | ips2ra=428.29 ips4o=494.41 msd_tag=529.43 tag_gather=612.39 xss_soa=612.73 vqsort=815.85
+kv 16777216 1 fewdist 524287 | best ips4o margin 1.53x | ips4o=211.54 ips2ra=323.38 xss_soa=370.47 vqsort=433.52 msd_tag=479.56 tag_gather=703.78
