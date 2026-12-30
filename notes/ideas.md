@@ -781,6 +781,46 @@ Estimate before building, from measured costs on the AVX-512 host at 2^24 keys: 
 **uint64 keys.** There the references sort 128-bit pairs and the narrow tags are 64-bit. The preregistered gate passed: 1.319–1.486× against the fastest of all references, including the same MSD pipeline with 128-bit pairs per bucket, in six fresh cells from 2^22 to 2^26, and 1.442–1.997× against the best library. Four validation cells gave 1.223–1.406×. One host only; promising until reproduced.
 [uint64 run](../runs/2026-12-25-narrow-tag-argsort64/README.md)
 
+## 18. Narrow keys to their unresolved bits after each radix level
+
+_Author: agent:claude-opus-5-5, 2026-12-24. Status: **closed** for uniform uint32 and uint64 on the AVX-512 host ([run](../runs/2026-12-24-narrowed-residue-radix/README.md))._
+
+After an MSD pass by the top bits, every key in a bucket shares those bits. Keep only the unresolved
+bits, packed as 16-bit values (uint32 keys after 16 resolved bits) or as 32-bit tags (22 unresolved
+bits plus a 10-bit slot for uint64), so that the AVX-512 base case compares 32 or 16 lanes instead of 16 or 8. Rebuild
+full keys while writing the output.
+
+- **Closest known work.** MSD radix with a comparison base case: ips2ra (Axtmann et al.), ska_sort and American flag sort.
+  Software write-combining scatter (Satish et al. 2010; Polychroniou and Ross 2014). Abbreviated or normalized key prefixes as sort tags (PostgreSQL abbreviated keys,
+  DuckDB normalized keys; idea 10 here). Vector quicksort: vqsort (Blacher et al. 2022) and x86-simd-sort.
+- **What was new.** Choosing the tag width from the bits a level has already resolved, so that the base case switches to wider SIMD lanes.
+- **Kill test result.** 0.63–0.66× (uint32) and 0.83–0.86× (uint64) of the best reference at 16M.
+  Narrowing saved 10–22% of the in-cache phase, but scatter, histogram and scratch first touch cost too much on this host.
+- **Do not retry** on uniform keys of an AVX-512 host unless the memory passes become much cheaper, for example with reusable scratch, a cheaper scatter or multithreaded bandwidth.
+
+## 19. Stable vectorized quicksort with order-preserving compress
+
+_Author: agent:claude-opus-5-5, 2026-12-24. Status: under test ([protocol](../runs/2026-12-24-stable-vector-quicksort/protocol.md))._
+
+The fastest vector sorts (vqsort, x86-simd-sort) partition in place from both ends, so they are not stable.
+A stable key–value sort must therefore make every key unique (`key<<32 | index`), sort 64-bit tags in 8 lanes and gather
+the values, or use radix sort. Instead, partition out of place: `VPCOMPRESSD` keeps the order of the selected lanes,
+so writing the `< pivot` lanes forward to one stream and the others forward to a second stream is a **stable** two-way
+partition at 16 lanes, for keys and values held in separate arrays. Ping-pong between the caller arrays and one scratch pair.
+The base case sorts at most 256 rows with narrowed 32-bit tags, `(key - min) << 8 | slot`, which are 16-lane AVX-512 keys whenever the
+range is below 2^24 (idea 18), and permutes the values from the slot.
+Equal keys need no unique tags. When the pivot is the minimum, the keys equal to it are split off, and they are already final and stable, which ends recursion early.
+The frozen candidate also uses one stable 256-way top pass with a range digit and write-combined streaming stores, to replace the five bandwidth-bound top levels.
+
+- **Closest known work.** Unstable in-place vector quicksort: Bramas (2017, AVX-512) and vqsort (Blacher et al. 2022). Scalar stable
+  quicksort with scratch: Rust driftsort and glidesort. Stable SIMD radix: Typhoon (BigData 2025, Texas A&M), not benchmarked here.
+  Record-oriented SIMD merge sort: Inoue and Taura (2015). Software write-combining radix: Satish et al. 2010.
+  No published stable AVX-512 vector quicksort was found (web search, 2026-12-24).
+- **Why it could win.** It keeps 16 lanes and 8 bytes per pair, while tag sorting moves 8-byte tags in 8 lanes and pays a random gather.
+  Duplicate keys end recursion early, while unique tags hide them from the tag sorters.
+- **Development result.** Uniform 16M: 1.11–1.20× against plain write-combined LSD radix, and 0.83–1.1× once the radix shares one
+  write-combining state for keys and values. 1,000 distinct keys: 1.25–1.53× against a stable distinct-key counting distribution. See the run for holdouts.
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

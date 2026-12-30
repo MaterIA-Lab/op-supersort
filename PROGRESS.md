@@ -2,7 +2,7 @@
 
 A living summary of what has been tried and what was learned, written for people. The detailed, agent-oriented state is in [notes/agent-brief.md](notes/agent-brief.md). The final summary will go in [SUMMARY.md](SUMMARY.md) when the project closes.
 
-_Last updated: 2026-12-25._
+_Last updated: 2026-12-30._
 
 ## Where we are
 
@@ -39,6 +39,29 @@ faster than the best library at 16 and 64 million keys but only
 of the large-array gain came from a known first splitting pass; the
 new layout itself added 1.15-1.25×.
 [Narrow-tag argsort](runs/2026-12-25-narrow-tag-argsort/README.md)
+
+On a cloud Intel Xeon with AVX-512, the vector quicksorts from Google (vqsort)
+and Intel (x86-simd-sort) were 4–5 times faster than ordinary radix sorts on 16
+million random numbers. A design that skips most passes over main memory
+cannot gain much there. Even a free split into 64 cache-sized groups would cap
+the gain at about 1.4×, because most of the time is spent sorting inside the cache.
+[Headroom map](runs/2026-12-24-narrowed-residue-radix/README.md)
+
+The same session built a stable vector quicksort for key–value pairs. Vector
+instructions that pack selected lanes keep their order, so a vector partition can be
+stable. It matched the best stable reference on 16 million random keys (1.01–1.05×), was slower at 64 million
+(0.76–0.84×), and was 1.21–1.34× faster with 1,000 distinct keys. All of these are
+below the 1.30× target. A radix sort with write-combining buffers, and a counting sort
+for few distinct keys, were the strong references that closed the gap.
+[Stable sort experiment](runs/2026-12-24-stable-vector-quicksort/README.md)
+
+**No relevant finding yet (30 December).** No experiment has reached the
+repository since 30 November: the daily Claude sessions of 17-29
+December published nothing to GitHub. Every idea that first cleared 1.3× fell below it once a
+stronger reference was built. The only open lead near the target is
+scoring a rolling window while writing its order. It has not yet been
+re-measured against the stronger age-tag reference.
+[Status review and recommendation](runs/2026-12-30-status-review/README.md)
 
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
@@ -102,6 +125,12 @@ times as trimming each field individually.
 
 - **Argsort of 64-bit keys with narrow per-range tags** (one cloud AVX-512 machine, one thread, random keys, 4–64 million). 1.32–1.49× against the fastest measured method in six registered fresh cases, 1.22–1.41× in four more; 1.44–2.00× against the fastest library. Slower (0.70×) with 1,000 distinct values. Not yet reproduced on a second machine. [Results](runs/2026-12-25-narrow-tag-argsort64/README.md)
 
+**Stable vector partitioning for few distinct keys (below the target).** With
+1,000 different keys among 16 million key–value pairs, the stable vector
+quicksort took 0.75–0.82 of the time of a tuned counting sort on fresh seeds
+(1.21–1.34×), on one cloud Xeon. With 4–256 keys it was at parity or slower.
+[Results and audits](runs/2026-12-24-stable-vector-quicksort/README.md#holdout-results-seeds-7919-and-15485863-3-processes--5-rounds-per-cell-medians)
+
 **Scoring a window while writing the sorted indices.** On the two
 flight replays the compact sort and a separate scan took 1.864–1.902
 ms. The same sort with the score computed during output took
@@ -144,6 +173,9 @@ The caveats matter:
 ## What does not work
 
 - **Copying records while the processor is still sorting their keys, on one core.** Sorting keeps the processor busy and copying waits for memory, so mixing them looked free. In practice the copy already uses the core's memory machinery to the limit, and mixing the two always took at least as long as doing them one after the other. [Overlap kill test](runs/2026-12-25-sort-gather-overlap/README.md)
+
+- **Keeping only the unresolved bits of each key after radix passes, against AVX-512 quicksort.** It ran at 0.63–0.66× (32-bit keys) and 0.83–0.86× (64-bit keys) of the best reference's speed at 16 million random keys on the Xeon. The narrow values saved 10–22% of the in-cache work, but the extra memory passes cost more. [Kill test](runs/2026-12-24-narrowed-residue-radix/README.md)
+- **A stable vector quicksort as a 1.3× route for random key–value pairs.** It reached 1.01–1.05× at 16 million and 0.76–0.84× at 64 million against a stable radix sort with joint write-combining buffers. [Holdout table](runs/2026-12-24-stable-vector-quicksort/README.md)
 - **Gaining 1.30× from cyclic identity in a 32-key window.** The compact
   age-tag reference also fits one AVX2 register and writes the same
   stable indices. The previous flight-duration holdouts yielded
@@ -189,6 +221,11 @@ The caveats matter:
 
 - Reproduce the 64-bit narrow-tag argsort on a second machine, ideally another AVX-512 one, and make it robust to repeated keys. [Narrow-tag argsort](runs/2026-12-25-narrow-tag-argsort/README.md)
 - For random keys on AVX-512 machines, look for ideas that remove processor work per key rather than memory passes. [Headroom measurements](runs/2026-12-25-avx512-core-headroom/README.md)
+
+- On AVX-512 hosts, compare against both vqsort and x86-simd-sort, and give radix references software write combining. Plain radix sorts are 4–5 times slower there and make weak references. [Host notes](notes/hardware.md)
+- Few distinct keys with stable payload movement is the only class where the stable vector partition was consistently faster (about 1.2×). A new mechanism there must beat a tuned counting sort by 1.3×. [Cardinality sweep](runs/2026-12-24-stable-vector-quicksort/README.md)
+
+- First, re-measure scoring while writing the order against compact age tags with the score fused in the same way. It is the only open lead near 1.30×, and it costs one run. [Status review](runs/2026-12-30-status-review/README.md#assessment-for-the-owner)
 - Keep both the sort-only and sort-plus-consumer comparisons when evaluating the width-32 mechanism on another machine. [Registered workloads](runs/2026-11-29-rolling-output-consumer/protocol.md)
 - Use compact age tags with both store modes as references for full rolling argsort. [Age-tag audit](runs/2026-11-30-rolling-slot-audit/README.md)
 - Screen mechanisms that save record movement. Use exact equal-key runs as the reference for repeated-key sorts, and branchless and SIMD streaming stores for cold two-way merges. [Idea backlog](notes/ideas.md) · [Repeated-key reference](prototypes/agents/exception-mask-sort/README.md) · [Merge reference](prototypes/agents/rank-window-merge/README.md)
@@ -198,14 +235,17 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-41 runs: 6 promising, 25 failed, 7 diagnostic, 3 setup.
+44 runs: 6 promising, 27 failed, 7 diagnostic, 4 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
+| 2026-12-30 08:40 | [Status review after seven weeks and session setup fix](runs/2026-12-30-status-review/) | ⚙️ setup | — | No experiment has reached the repository since 30 November: the 13 scheduled Claude sessions of 17-29 December published nothing to GitHub and no relevant finding has been confirmed. Every candidate that first cleared 1.3× fell below it once a stronger reference was measured. Cloud sessions now register the coordination merge driver automatically. |
 | 2026-12-25 11:30 | [Bucket-local narrow tags for uint64-key argsort](runs/2026-12-25-narrow-tag-argsort64/) | 🟡 promising | 1.319–1.486× against the fastest of all references on six fresh primary cells (2^22–2^26); 1.223–1.406× on four validation cells; 1.442–1.997× against the fastest library | Returning the sorted order of random 64-bit keys ran 1.32–1.49× faster than every measured reference, including the same pipeline without the new tags, in all six preregistered fresh cells, and 1.44–2.00× faster than the best library. Four extra fresh cells gave 1.22–1.41×, so one of ten fell below 1.30×. Measured on one cloud host only; it needs a second host before it counts as a finding. |
 | 2026-12-25 10:40 | [Bucket-local narrow tags for uint32 argsort](runs/2026-12-25-narrow-tag-argsort/) | ❌ failed | 1.103–1.404× against the fastest library reference on six fresh primary cells (1.309–1.404× at 2^24 and 2^26); 1.15–1.23× against the same MSD pipeline with 64-bit tags | Making each index local to its bucket lets key and index share one 32-bit tag, and the stable argsort ran 1.31–1.40× faster than the best library reference on fresh inputs of 16 and 64 million keys. It missed the preregistered gate at 4 million keys (1.10–1.13×), and against the same pipeline without narrow tags the mechanism itself contributed 1.15–1.23×. |
 | 2026-12-25 10:10 | [Overlapping the record gather with the tag sort on one core](runs/2026-12-25-sort-gather-overlap/) | ❌ failed | hidden fraction of the smaller phase −1.57 to +0.01 (gate ≥0.25) | Interleaving row copies for 128-byte records with sorting work on the same core never hid any of the shorter phase. In 18 configurations the combined loop took 0–157% of the smaller phase longer than running the two phases back to back, so the idea is closed for one thread on this host. |
 | 2026-12-25 09:40 | [Where the time goes when sorting random integers on an AVX-512 cloud host](runs/2026-12-25-avx512-core-headroom/) | 🔎 diagnostic | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices. |
+| 2026-12-24 10:40 | [Stable vectorized quicksort for key-value pairs](runs/2026-12-24-stable-vector-quicksort/) | ❌ failed | 1.012-1.048× (uniform 16M), 0.759-0.844× (uniform 64M), 1.214-1.220× (1,000 distinct keys, 16M) on holdout seeds | A stable AVX-512 quicksort that keeps keys and values in separate arrays and partitions with order-preserving compress was correct on every input but missed 1.30×. It reached 1.01-1.05× on 16M uniform keys, 0.76-0.84× on 64M and 1.21-1.22× with 1,000 distinct keys, against a write-combined stable radix sort and a tuned distinct-key counting sort. |
+| 2026-12-24 09:30 | [Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map](runs/2026-12-24-narrowed-residue-radix/) | ❌ failed | 0.632-0.661× (uint32) and 0.830-0.855× (uint64) on 16M uniform keys, dev seeds 271 and 1601 | Sorting only the still-unresolved low bits made the in-cache phase 10-22% cheaper. The full sort still reached only 0.63-0.66× (32-bit keys) and 0.83-0.86× (64-bit keys) of the speed of AVX-512 quicksort on 16M uniform keys, because each pass over main memory costs as much as several quicksort levels on this Xeon host. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |
 | 2026-11-30 17:16 | [Testing Windows write tracking for sparse record payloads](runs/2026-11-30-write-watch-payload/) | ❌ failed | 0.410-0.456× on four sparse 32 and 128 MiB cases | Windows write watch identified all written pages and skipped about 83% of tail checks on sparse edits. The full write-and-sort epoch reached 0.410-0.456× against the best reference because first tracked stores were expensive. |
 | 2026-11-30 15:30 | [Leaving common payload lines in place during a stable record sort](runs/2026-11-30-sparse-payload-stripes/) | ❌ failed | 0.964-1.022× against the best reference in four sparse 32 and 128 MiB cases | Searching sorted tags only for exceptional lines reached 0.964-1.022× against the best sparse placement controls. The prototype reached 1.671-1.840× against the best references without sparse exception handling. |

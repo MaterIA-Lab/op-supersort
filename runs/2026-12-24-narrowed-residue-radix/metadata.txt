@@ -1,0 +1,21 @@
+host: cloud-xeon-avx512-4vcpu
+cpu: Intel(R) Xeon(R) Processor @ 2.10GHz (family 6 model 207 stepping 2), 4 vCPU KVM guest, AVX-512 F/BW/VL/VBMI2/VPOPCNTDQ, AMX
+caches (lscpu): L1d 48 KiB, L2 2 MiB per core, L3 260 MiB shared (as reported by the guest)
+memory: 15 GiB, no swap, THP madvise, AnonHugePages 0
+kernel: 6.18.44-fc-v5705
+os: Ubuntu 24.04 (container)
+compiler: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0; flags -O3 -march=native -std=c++17
+x86-simd-sort: 6e059b14975df2e3c74260ec905167a1be5a34ca (header-only static API)
+highway: a3f6f68fcc368e5e3025ca25805eabda9d8a456f (CMake Release, libhwy + libhwy_contrib)
+ips2ra: dc3ddd5 (github.com/ips4o/ips2ra), sequential ips2ra::sort, libtbb-dev 2021.11.0 headers
+pinning: sched_setaffinity CPU 2
+source digests (md5):
+f91d2205e21d68c0ce61791dbf0f57a1  b64.cpp
+29ed483865ff18102576fa6350b26053  bench.cpp
+3dad6474432bf8bf9d184c12d5d2e888  head.cpp
+fbc477a99d43ece840dc3067a2ea9337  pf.cpp
+0c1415446d6c13ca3db9cf2e28f762ad  scat.cpp
+939ec97d83ae4dfd7cd161e727f5400c  scat2.cpp
+4ce99af598a1f4bcce723041d98d93cd  small.cpp
+e0ac19af8070ac617f54dd306ca81513  u64.cpp
+date: 2026-12-24 (UTC), measurements 09:05-09:25

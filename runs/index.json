@@ -959,6 +959,71 @@
       "title_es": "Coordinación para agentes que trabajan en paralelo"
     },
     {
+      "id": "2026-12-24-narrowed-residue-radix",
+      "path": "runs/2026-12-24-narrowed-residue-radix/",
+      "title": "Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map",
+      "date": "2026-12-24 09:30",
+      "verdict": "failed",
+      "summary": "Sorting only the still-unresolved low bits made the in-cache phase 10-22% cheaper. The full sort still reached only 0.63-0.66× (32-bit keys) and 0.83-0.86× (64-bit keys) of the speed of AVX-512 quicksort on 16M uniform keys, because each pass over main memory costs as much as several quicksort levels on this Xeon host.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled routine, default settings)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-4vcpu",
+      "cost": "not captured",
+      "idea": "18. Narrow keys to their unresolved bits after each radix level",
+      "result": "0.632-0.661× (uint32) and 0.830-0.855× (uint64) on 16M uniform keys, dev seeds 271 and 1601",
+      "baseline": "Fastest of x86-simd-sort AVX-512 qsort, Highway vqsort, ips2ra, LSD radix (8 and 11 bits) and std::sort, same host and run",
+      "closes": [
+        "narrowed-residue MSD radix for uniform uint32 and uint64 on AVX-512 hosts",
+        "k-way distribution pass in front of AVX-512 quicksort for uniform uint32"
+      ],
+      "opens": [
+        "AVX-512 headroom map for mainstream single-thread sorting"
+      ],
+      "speedup": [
+        0.632,
+        0.855
+      ],
+      "how": "Split the keys by their top bits so each group fits in the processor cache. Inside a group those top bits are identical, so only the remaining bits are kept, packed into 16- or 32-bit values that the vector unit can compare twice as many at a time. The full keys are rebuilt when the output is written.",
+      "compared_with": "The fastest open-source sorters measured on the same machine in the same run, mainly Intel's x86-simd-sort and Google's vqsort, which use AVX-512 vector quicksort, plus two radix sorts and ips2ra.",
+      "faster_where": "Slower in every case. With 16 million random 32-bit keys it ran at 0.63-0.66× of the best reference, and with 64-bit keys at 0.83-0.86×. The narrow values alone saved 10-22% of the in-cache work, but the extra passes over main memory cost more.",
+      "title_es": "Reducir las claves a sus bits sin resolver tras cada nivel de radix, y mapa de margen en AVX-512",
+      "how_es": "Repartir las claves por sus bits altos para que cada grupo quepa en la caché del procesador. Dentro de un grupo esos bits son iguales, así que solo se guardan los bits restantes, empaquetados en valores de 16 o 32 bits que la unidad vectorial compara de dos en dos veces más. Las claves completas se reconstruyen al escribir la salida.",
+      "compared_with_es": "Los ordenadores de código abierto más rápidos medidos en la misma máquina y la misma ejecución, sobre todo x86-simd-sort de Intel y vqsort de Google, que usan quicksort vectorial AVX-512, además de dos radix sort e ips2ra.",
+      "faster_where_es": "Más lento en todos los casos. Con 16 millones de claves aleatorias de 32 bits rindió entre 0,63 y 0,66 veces la mejor referencia, y con claves de 64 bits entre 0,83 y 0,86 veces. Los valores estrechos ahorraron entre un 10 % y un 22 % del trabajo en caché, pero las pasadas extra por memoria principal costaron más."
+    },
+    {
+      "id": "2026-12-24-stable-vector-quicksort",
+      "path": "runs/2026-12-24-stable-vector-quicksort/",
+      "title": "Stable vectorized quicksort for key-value pairs",
+      "date": "2026-12-24 10:40",
+      "verdict": "failed",
+      "summary": "A stable AVX-512 quicksort that keeps keys and values in separate arrays and partitions with order-preserving compress was correct on every input but missed 1.30×. It reached 1.01-1.05× on 16M uniform keys, 0.76-0.84× on 64M and 1.21-1.22× with 1,000 distinct keys, against a write-combined stable radix sort and a tuned distinct-key counting sort.",
+      "model": "claude-opus-5-5 (Claude Code, scheduled routine, default settings)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-4vcpu",
+      "cost": "not captured",
+      "idea": "19. Stable vectorized quicksort with order-preserving compress",
+      "result": "1.012-1.048× (uniform 16M), 0.759-0.844× (uniform 64M), 1.214-1.220× (1,000 distinct keys, 16M) on holdout seeds",
+      "baseline": "Fastest of 16 stable references in the same run, mainly LSD radix with joint write combining and a tuned distinct-key counting sort",
+      "closes": [
+        "stable vector quicksort as a 1.3x route for uniform uint32 key-value pairs on the AVX-512 host"
+      ],
+      "opens": [
+        "low-cardinality stable key-value sorting (consistent 1.2x against tuned counting)"
+      ],
+      "speedup": [
+        0.759,
+        1.22
+      ],
+      "how": "Sort pairs of a key and a value without changing the order of equal keys. The vector instruction that packs selected lanes keeps their order, so the keys below a pivot and the rest are written to two separate outputs, sixteen at a time, without mixing up equal keys. One radix pass first spreads the data into cache-sized groups, and small groups are finished with short tags.",
+      "compared_with": "Sixteen stable references on the same machine and run. They include tagging each key with its position and sorting with Google's vqsort or Intel's x86-simd-sort, stable radix sorts with and without write-combining buffers, a counting sort for few distinct keys, Rust's stable sort and std::stable_sort.",
+      "faster_where": "With 16 million random keys it matched the best reference (1.01-1.05×) and with 64 million it was slower (0.76-0.84×). With only 1,000 different keys it was 1.21-1.22× faster than a tuned counting sort, below the 1.30× target. It was 1.09-1.13× faster on 1 million keys.",
+      "title_es": "Quicksort vectorial estable para pares clave-valor",
+      "how_es": "Ordenar pares de clave y valor sin cambiar el orden de las claves iguales. La instrucción vectorial que empaqueta los carriles seleccionados conserva su orden, así que las claves menores que el pivote y el resto se escriben en dos salidas distintas, de dieciséis en dieciséis, sin desordenar las claves iguales. Una pasada radix reparte antes los datos en grupos del tamaño de la caché, y los grupos pequeños se terminan con etiquetas cortas.",
+      "compared_with_es": "Dieciséis referencias estables en la misma máquina y ejecución. Incluyen etiquetar cada clave con su posición y ordenar con vqsort de Google o x86-simd-sort de Intel, radix sort estables con y sin búferes de escritura combinada, un counting sort para pocas claves distintas, el sort estable de Rust y std::stable_sort.",
+      "faster_where_es": "Con 16 millones de claves aleatorias igualó a la mejor referencia (1,01-1,05 veces) y con 64 millones fue más lento (0,76-0,84 veces). Con solo 1.000 claves distintas fue entre 1,21 y 1,22 veces más rápido que un counting sort ajustado, por debajo del objetivo de 1,30. Con 1 millón de claves fue entre 1,09 y 1,13 veces más rápido."
+    },
+    {
       "id": "2026-12-25-avx512-core-headroom",
       "path": "runs/2026-12-25-avx512-core-headroom/",
       "title": "Where the time goes when sorting random integers on an AVX-512 cloud host",
@@ -1067,6 +1132,19 @@
       "how_es": "Para devolver el orden de números de 64 bits, los ordenadores existentes ordenan pares de 128 bits (número, posición). La idea primero reparte los números en unos miles de rangos en una pasada. Dentro de un rango, la posición solo necesita unos 11 bits y el número solo los bits que el rango no fija, así que ambos caben en un valor de 64 bits, y las instrucciones vectoriales ordenan el doble a la vez.",
       "compared_with_es": "vqsort de Google sobre pares clave-valor de 128 bits, la ordenación clave-valor y el argsort de x86-simd-sort de Intel, y el mismo reparto seguido de una ordenación clave-valor normal de 128 bits dentro de cada rango (con cualquiera de las dos bibliotecas), todos con memoria auxiliar en páginas grandes.",
       "faster_where_es": "Con claves aleatorias nuevas de 64 bits, de 4 a 64 millones, fue entre 1,32 y 1,49 veces más rápido que la referencia más rápida en los seis casos registrados, y entre 1,44 y 2,00 veces más que la mejor biblioteca. Cuatro casos nuevos adicionales dieron entre 1,22 y 1,41 veces. Con solo 1.000 valores distintos fue más lento (0,70 veces); con claves de 40 bits fue 1,57 veces más rápido. Solo una máquina en la nube."
+    },
+    {
+      "id": "2026-12-30-status-review",
+      "path": "runs/2026-12-30-status-review/",
+      "title": "Status review after seven weeks and session setup fix",
+      "date": "2026-12-30 08:40",
+      "verdict": "setup",
+      "summary": "No experiment has reached the repository since 30 November: the 13 scheduled Claude sessions of 17-29 December published nothing to GitHub and no relevant finding has been confirmed. Every candidate that first cleared 1.3× fell below it once a stronger reference was measured. Cloud sessions now register the coordination merge driver automatically.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web)",
+      "agent": "claude",
+      "host": "none",
+      "cost": "not captured",
+      "title_es": "Revisión del estado tras siete semanas y arreglo de la configuración de sesión"
     }
   ]
 }

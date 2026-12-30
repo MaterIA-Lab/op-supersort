@@ -1,0 +1,8 @@
+huge=0 bits= 0  1.08 ns/key
+huge=0 bits= 2  1.87 ns/key
+huge=0 bits= 4  2.05 ns/key
+huge=0 bits= 6  5.92 ns/key
+huge=0 bits= 8  6.48 ns/key
+huge=0 bits=10  6.94 ns/key
+huge=0 bits=11  7.35 ns/key
+huge=0 bits=12  7.13 ns/key
