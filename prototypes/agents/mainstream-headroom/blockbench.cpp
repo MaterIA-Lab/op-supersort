@@ -1,4 +1,4 @@
-// Kill test for local key narrowing (idea 19), protocol addendum C.
+// Kill test for local key narrowing (idea 28), protocol addendum C.
 // Author: agent:claude-opus-5-5
 #include <algorithm>
 #include <chrono>

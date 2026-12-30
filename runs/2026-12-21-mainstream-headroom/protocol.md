@@ -52,7 +52,7 @@ The first matrix showed that VQSort's out-of-cache partition levels run at about
 
 ## Addendum C: kill test for local key narrowing (registered 2026-12-21 about 09:30 UTC, before writing or timing it)
 
-**Mechanism (idea 19).** After quicksort partitioning has cut a bucket down to an L1/L2-sized block, the bucket's keys share a narrow range `[min, max]`. Re-derive a fresh order-preserving 32-bit tag per row: `((key - min) >> shift) << b | local_index`, with `b = ceil(log2(block))` and `shift` chosen so that `(max - min) >> shift` fits in `32 - b` bits. Sort the uint32 tags with a 16-lane SIMD sort, re-sort the rare runs whose key fields tie by full key, then gather rows from the block (L1/L2-resident) into the output. The global key width (64-bit keys, 16-byte key-value rows) no longer sets the lane width of the base levels.
+**Mechanism (idea 28).** After quicksort partitioning has cut a bucket down to an L1/L2-sized block, the bucket's keys share a narrow range `[min, max]`. Re-derive a fresh order-preserving 32-bit tag per row: `((key - min) >> shift) << b | local_index`, with `b = ceil(log2(block))` and `shift` chosen so that `(max - min) >> shift` fits in `32 - b` bits. Sort the uint32 tags with a 16-lane SIMD sort, re-sort the rare runs whose key fields tie by full key, then gather rows from the block (L1/L2-resident) into the output. The global key width (64-bit keys, 16-byte key-value rows) no longer sets the lane width of the base levels.
 
 **Kill test.** Cache-resident blocks of B = 4,096 and 16,384 rows whose keys are uniform in a random range of width 2^64 / 2^14 (the range a bucket of a uniform 64-bit input has after about 14 halving levels). Classes: u64 keys and 16-byte K64V64 rows. Each call sorts a block in place (copy from a pristine block outside the timer is not possible at this size, so each call copies the pristine block into the work block inside the timer for every method, and a copy-only control is reported and subtracted). 2,000 blocks per measurement across fresh ranges, seed 4242, median of 7. Reference: VQSort of the same block (and x86-simd-sort for u64, `xss_soa_kv` excluded because its split/merge passes are not a base case). Verification: every output block is checked sorted with an equal fingerprint.
 
@@ -74,7 +74,7 @@ Addendum D gave `msd_narrow` 1.24–1.72× against the fastest reference in each
 1. **Attribution control `msd_tag64`**: the identical distribution pass and bucket size, with each bucket sorted by the known uint64 prefix-index tag (no re-basing, 8 lanes per vector), the same tie repair and the same gather into the caller's array. If `msd_narrow` is not at least 1.15× faster than `msd_tag64` in the 512 MiB cells, the gain belongs to the known combination (MSD distribution + tag sort), not to the new mechanism, and that combination becomes the reference.
 2. **Fresh seeds 31337 and 271828**, never used by any method in this run, kv log2 n 19 and 25, 1 and 4 threads, every reference plus both controls in the same invocation. Same reps and verification.
 
-## Addendum F: aligned streaming distribution, and idea 19 re-tested on it (registered 2026-12-21 about 09:48 UTC, before writing or timing it; cells started 09:49 UTC)
+## Addendum F: aligned streaming distribution, and idea 28 re-tested on it (registered 2026-12-21 about 09:48 UTC, before writing or timing it; cells started 09:49 UTC)
 
 The phase split showed the scalar distribution taking about 60% of `msd_tag64`/`msd_narrow` at 512 MiB on one thread. Each 64-byte flush landed at an arbitrary row offset, so it touched two cache lines and read them for ownership. Variant `_nt`: for each bucket slice, the first flush writes just enough rows to reach a 64-byte boundary, and every later full buffer goes out as one aligned 64-byte non-temporal store, with `sfence` before the bucket phase. Same bucket bits, the same per-bucket sorts, the same tie repair.
 
@@ -82,7 +82,7 @@ Cells: kv log2 n 19 and 25, 1 and 4 threads, fresh seeds 4141 and 5151 (never us
 
 Decisions, fixed in advance:
 - The kv reference becomes the fastest of all non-rebasing methods (including `msd_tag64_nt`).
-- Idea 19 is re-tested with the same gate: `msd_narrow_nt` must be at least 1.15× faster than `msd_tag64_nt` in the 512 MiB cells at both thread counts. If not, idea 19 stays closed for this class.
+- Idea 28 is re-tested with the same gate: `msd_narrow_nt` must be at least 1.15× faster than `msd_tag64_nt` in the 512 MiB cells at both thread counts. If not, idea 28 stays closed for this class.
 
 ## Addendum G: scope of the kv reference on non-uniform keys (registered 2026-12-21 about 09:56 UTC, before timing; diagnostic only)
 

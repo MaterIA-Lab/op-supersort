@@ -161,7 +161,7 @@ static void xss_soa_kv(K64V64* a, size_t n, uint64_t* keys, uint64_t* vals, int 
 
 // ---- Addendum B control: MSD radix distribution (software write-combining) + VQSort per bucket ----
 template <class T> static constexpr int keybits() { return std::is_same<T, uint32_t>::value ? 32 : 64; }
-// Local key narrowing (idea 19): sort one bucket blk[0..n) into out[0..n) using rebased uint32 tags.
+// Local key narrowing (idea 28): sort one bucket blk[0..n) into out[0..n) using rebased uint32 tags.
 static void tag64_bucket(const K64V64* blk, size_t n, K64V64* out, std::vector<uint64_t>& tags) {
   if (tags.size() < n) tags.resize(n);
   int b = 0; while (((size_t)1 << b) < n) b++;

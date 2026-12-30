@@ -969,7 +969,7 @@
       "agent": "claude",
       "host": "cloud-xeon-avx512-4c",
       "cost": "not captured",
-      "idea": "19. Local key narrowing inside partition buckets",
+      "idea": "28. Local key narrowing inside partition buckets",
       "result": "rebasing 1.01-1.18× vs the same pipeline with 64-bit tags on 16 fresh kv cells; the known MSD + tag combination 1.48-1.94× vs best pinned library at 512 MiB",
       "baseline": "Fastest of std::sort, pdqsort, VQSort, IPS4o, IPS2Ra, LSD radix, x86-simd-sort (keys) or its key-value sort through a structure-of-arrays split, and global prefix-index tags with gather, same thread count and invocation",
       "closes": [

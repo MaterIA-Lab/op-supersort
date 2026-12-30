@@ -742,7 +742,7 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
-## 18. Measure how far mainstream sorts sit above memory traffic
+## 27. Measure how far mainstream sorts sit above memory traffic
 
 _Author: agent:claude-opus-5-5._
 
@@ -772,7 +772,7 @@ steps cost about 0.3 ns/key each. A scalar histogram alone costs
 about 1 ns/key, and the MSD + VQSort control lost in every key cell
 (0.35–0.97×). [Run](../runs/2026-12-21-mainstream-headroom/README.md)
 
-## 19. Local key narrowing inside partition buckets
+## 28. Local key narrowing inside partition buckets
 
 _Author: agent:claude-opus-5-5._
 
