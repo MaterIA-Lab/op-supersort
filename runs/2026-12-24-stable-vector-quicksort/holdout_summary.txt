@@ -1,0 +1,30 @@
+dup1000  n=16777216 seed=15485863: vsq3 198, distinct_count 241, lsd_wcp8x4 250, vsq2 298, lsd_kv8x4 325, lsd_wc11x3 351, lsd_wc8x4 355, lsd_kv11x3 384, vq_tag_gather 397, xss_tag_gather 399, rust_stable 542, xss_kv64 609, vq_k64v64 826, rust_tag_unstable 862, std_stable 1926
+    vsq2: best ref distinct_count -> 0.809x  (n=15 samples)
+    vsq3: best ref distinct_count -> 1.215x  (n=15 samples)
+dup1000  n=16777216 seed= 7919: vsq3 163, distinct_count 224, vsq2 259, lsd_wcp8x4 280, lsd_kv8x4 290, lsd_kv11x3 321, lsd_wc11x3 347, lsd_wc8x4 356, vq_tag_gather 375, xss_tag_gather 379, rust_stable 526, xss_kv64 585, rust_tag_unstable 753, vq_k64v64 817, std_stable 1769
+    vsq2: best ref distinct_count -> 0.867x  (n=15 samples)
+    vsq3: best ref distinct_count -> 1.377x  (n=15 samples)
+low20    n=16777216 seed=15485863: lsd_wcp8x4 349, vsq3 352, lsd_wc8x4 433, vq_tag_gather 439, distinct_count 448, vsq2 450, xss_tag_gather 450, lsd_kv8x4 456, lsd_wc11x3 481, lsd_kv11x3 551, xss_kv64 620, vq_k64v64 878, rust_tag_unstable 937, rust_stable 1007, std_stable 2825
+    vsq2: best ref lsd_wcp8x4 -> 0.777x  (n=15 samples)
+    vsq3: best ref lsd_wcp8x4 -> 0.992x  (n=15 samples)
+low20    n=16777216 seed= 7919: lsd_wcp8x4 262, vsq3 277, distinct_count 346, lsd_wc8x4 347, vsq2 378, lsd_kv8x4 389, vq_tag_gather 396, xss_tag_gather 398, lsd_wc11x3 421, lsd_kv11x3 450, xss_kv64 535, rust_tag_unstable 664, rust_stable 740, vq_k64v64 761, std_stable 2375
+    vsq2: best ref lsd_wcp8x4 -> 0.692x  (n=15 samples)
+    vsq3: best ref lsd_wcp8x4 -> 0.946x  (n=15 samples)
+uniform  n=1048576 seed=15485863: vsq3 15, vsq2 15, xss_tag_gather 16, vq_tag_gather 17, lsd_wcp8x4 18, lsd_wc8x4 25, distinct_count 25, lsd_wc11x3 28, xss_kv64 28, lsd_kv11x3 33, rust_stable 40, rust_tag_unstable 41, lsd_kv8x4 42, vq_k64v64 42, std_stable 122
+    vsq2: best ref xss_tag_gather -> 1.053x  (n=15 samples)
+    vsq3: best ref xss_tag_gather -> 1.088x  (n=15 samples)
+uniform  n=1048576 seed= 7919: vsq3 13, vq_tag_gather 15, vsq2 15, xss_tag_gather 17, distinct_count 18, lsd_wcp8x4 18, lsd_wc8x4 18, lsd_wc11x3 24, xss_kv64 27, lsd_kv11x3 30, rust_tag_unstable 34, lsd_kv8x4 35, vq_k64v64 39, rust_stable 47, std_stable 138
+    vsq2: best ref vq_tag_gather -> 0.983x  (n=15 samples)
+    vsq3: best ref vq_tag_gather -> 1.134x  (n=15 samples)
+uniform  n=16777216 seed=15485863: vsq3 352, lsd_wcp8x4 356, xss_tag_gather 444, vq_tag_gather 446, vsq2 462, distinct_count 480, lsd_wc8x4 483, lsd_wc11x3 539, xss_kv64 617, lsd_kv8x4 714, lsd_kv11x3 733, vq_k64v64 826, rust_tag_unstable 941, rust_stable 1010, std_stable 2952
+    vsq2: best ref lsd_wcp8x4 -> 0.770x  (n=15 samples)
+    vsq3: best ref lsd_wcp8x4 -> 1.012x  (n=15 samples)
+uniform  n=16777216 seed= 7919: vsq3 312, lsd_wcp8x4 327, distinct_count 401, vq_tag_gather 412, xss_tag_gather 428, lsd_wc8x4 429, vsq2 430, lsd_wc11x3 499, xss_kv64 550, lsd_kv8x4 623, lsd_kv11x3 657, vq_k64v64 778, rust_tag_unstable 795, rust_stable 932, std_stable 2687
+    vsq2: best ref lsd_wcp8x4 -> 0.761x  (n=15 samples)
+    vsq3: best ref lsd_wcp8x4 -> 1.048x  (n=15 samples)
+uniform  n=67108864 seed=15485863: lsd_wcp8x4 1065, vsq3 1403, lsd_wc8x4 1452, distinct_count 1797, vsq2 1996, lsd_wc11x3 2034, xss_tag_gather 2280, vq_tag_gather 2299, xss_kv64 2556, lsd_kv8x4 2715, lsd_kv11x3 2784, vq_k64v64 3589, rust_tag_unstable 3879, rust_stable 4090
+    vsq2: best ref lsd_wcp8x4 -> 0.534x  (n=15 samples)
+    vsq3: best ref lsd_wcp8x4 -> 0.759x  (n=15 samples)
+uniform  n=67108864 seed= 7919: lsd_wcp8x4 1294, vsq3 1533, lsd_wc8x4 1683, distinct_count 1798, vsq2 1928, lsd_wc11x3 2164, vq_tag_gather 2211, xss_tag_gather 2275, lsd_kv8x4 2569, xss_kv64 2592, lsd_kv11x3 2779, vq_k64v64 3483, rust_tag_unstable 3763, rust_stable 4040
+    vsq2: best ref lsd_wcp8x4 -> 0.671x  (n=15 samples)
+    vsq3: best ref lsd_wcp8x4 -> 0.844x  (n=15 samples)

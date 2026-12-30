@@ -1,0 +1,5 @@
+chunk=      256  u64 xss 2.73  u64 vq 5.08  kv32 xss 4.20 ns/key
+chunk=     4096  u64 xss 6.02  u64 vq 5.80  kv32 xss 6.82 ns/key
+chunk=    65536  u64 xss 8.56  u64 vq 7.54  kv32 xss 8.33 ns/key
+chunk=  1048576  u64 xss 11.12  u64 vq 10.97  kv32 xss 12.31 ns/key
+chunk= 16777216  u64 xss 14.22  u64 vq 14.18  kv32 xss 15.26 ns/key
