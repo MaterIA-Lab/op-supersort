@@ -13,7 +13,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python scripts/coord.py status --hook",
+            "command": "(git config --get op.agent >/dev/null || git config op.agent claude; python scripts/coord.py setup >/dev/null 2>&1); python scripts/coord.py status --hook",
             "timeout": 60
           }
         ]
