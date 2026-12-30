@@ -1054,6 +1054,143 @@
       "faster_where_es": "Más lento en todos los casos probados. Leer las marcas costó más por clave que ordenar cada grupo pequeño con vqsort, y el reparto inicial en grupos fue caro en esta máquina virtual."
     },
     {
+      "id": "2026-12-19-avx512-host-baseline",
+      "path": "runs/2026-12-19-avx512-host-baseline/",
+      "title": "Reference baseline on an AVX-512 cloud host, and IPS⁴o on records",
+      "date": "2026-12-19 09:55",
+      "verdict": "diagnostic",
+      "summary": "On a new AVX-512 cloud host the two vectorized quicksorts (Highway VQSort and x86-simd-sort) were fastest in all 32 key-sorting cells, by 1.15–3.37× over every other library or radix sort tested, and x86-simd-sort with OpenMP won all 13 four-thread cells. For records, sorting a small index and then gathering rows stayed 1.34–1.93× faster than IPS⁴o or IPS²Ra sorting whole rows. Putting the fresh output on huge pages alone made that best reference 1.10–1.54× faster, so allocation policy must be controlled in any records claim on Linux.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "result": "VQSort or x86-simd-sort fastest in 32/32 key cells and x86-simd-sort OpenMP in 13/13 four-thread cells; argsort + prefetched gather fastest in 16/16 records cells with 4 KiB and with THP output",
+      "baseline": "IPS⁴o, IPS²Ra, std::sort, scalar and write-combining LSD radix; for records IPS⁴o and IPS²Ra on whole rows",
+      "opens": [
+        "allocation policy as a controlled variable for fresh-output contracts on Linux hosts"
+      ],
+      "cost": "not captured",
+      "how": "Measure the strongest available sorting libraries on a new kind of machine, an Intel Xeon cloud virtual machine with 512-bit vector instructions (AVX-512), so later candidates know what they must beat there. Also time IPS⁴o, a leading general-purpose sorter, on whole records, which the project had not measured yet.",
+      "compared_with": "Highway VQSort, x86-simd-sort, IPS⁴o, IPS²Ra, the C++ standard sort and three radix sorts written for this run, on 32- and 64-bit keys from 65 thousand to 67 million values. For 64- and 128-byte records, the index-sort-then-gather method used as the project's reference against IPS⁴o and IPS²Ra sorting the rows themselves.",
+      "faster_where": "The vectorized quicksorts won every key cell. The best other method needed 1.15–3.37× their time, and a radix sort with write-combining buffers still needed about 1.5–1.7× at 16 million keys. For records, index sort plus gather beat whole-row IPS⁴o and IPS²Ra by 1.29–1.87× with ordinary pages and 1.34–1.93× with huge pages. Huge pages for the new output made that reference itself 1.10–1.54× faster.",
+      "title_es": "Referencias en un servidor en la nube con AVX-512, e IPS⁴o sobre registros",
+      "how_es": "Medir las bibliotecas de ordenación más fuertes en un tipo de máquina nuevo para el proyecto, una máquina virtual Intel Xeon en la nube con instrucciones vectoriales de 512 bits (AVX-512), para que los candidatos futuros sepan qué deben batir allí. También se mide IPS⁴o, un ordenador general de primer nivel, sobre registros completos, algo que el proyecto aún no había medido.",
+      "compared_with_es": "Highway VQSort, x86-simd-sort, IPS⁴o, IPS²Ra, la ordenación estándar de C++ y tres ordenaciones radix escritas para esta prueba, con claves de 32 y 64 bits desde 65 mil hasta 67 millones de valores. Para registros de 64 y 128 bytes, el método de referencia del proyecto (ordenar un índice y luego copiar las filas) frente a IPS⁴o e IPS²Ra ordenando las filas.",
+      "faster_where_es": "Los quicksort vectorizados ganaron en todas las celdas de claves. El mejor método distinto necesitó entre 1,15 y 3,37 veces su tiempo, y un radix con búferes de escritura combinada aún necesitó 1,5–1,7 veces con 16 millones de claves. En registros, ordenar el índice y copiar fue 1,29–1,87 veces más rápido que IPS⁴o o IPS²Ra con páginas normales y 1,34–1,93 veces con páginas grandes. Usar páginas grandes para la salida aceleró esa misma referencia entre 1,10 y 1,54 veces."
+    },
+    {
+      "id": "2026-12-19-remap-thp-check",
+      "path": "runs/2026-12-19-remap-thp-check/",
+      "title": "Page-remapped merge against a huge-page fresh output",
+      "date": "2026-12-19 10:10",
+      "verdict": "diagnostic",
+      "summary": "Re-running the page-remapped merge on a Linux cloud VM reproduced its gains against an ordinary new output (1.29–1.32× when 37.5% of the output could be mapped, 2.83× at 75%). When the new output was simply put on huge memory pages, the 37.5% cases dropped to 0.76–0.93× and only layouts with at least 75% mapped pages stayed above 1.3×.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "1. Virtual memory as a data-movement engine",
+      "result": "edge overlap 0.759–0.926× (37.5% mapped) and 1.733× (75% mapped) against the best fresh output including huge pages",
+      "baseline": "Fastest of scalar, galloping bulk and hybrid merges into a fresh output with 4 KiB pages, plus the hybrid merge into a fresh output on transparent huge pages",
+      "speedup": [
+        0.759,
+        1.733
+      ],
+      "cost": "not captured",
+      "how": "The candidate builds the merged output of two sorted record batches partly by mapping whole memory pages of the inputs into the output's address range instead of copying them, and copies only the rest. This run repeats that test on a different machine and adds one stronger reference.",
+      "compared_with": "The original run's merges into a new output, plus the same merge into a new output that asks the operating system for 2 MiB pages, which makes providing fresh memory much cheaper on this machine. A merge into an already-existing buffer is reported separately.",
+      "faster_where": "Against ordinary new outputs the gains reproduced (1.29–1.32× at 37.5% mapped, 2.83× at 75%, 4.6–6.0× for back-to-back batches). Against a new output on huge pages the 37.5% cases became slower (0.76–0.93×); 75% mapped still gave 1.73× and back-to-back batches 3.2–3.6×. Bursty and interleaved layouts lost in every comparison.",
+      "title_es": "Mezcla con remapeo de páginas frente a una salida nueva con páginas grandes",
+      "how_es": "El candidato construye la salida mezclada de dos lotes ordenados de registros mapeando páginas completas de las entradas en el rango de direcciones de la salida en lugar de copiarlas, y copia solo el resto. Esta prueba repite el experimento en otra máquina y añade una referencia más fuerte.",
+      "compared_with_es": "Las mezclas del experimento original hacia una salida nueva, más la misma mezcla hacia una salida nueva que pide al sistema operativo páginas de 2 MiB, lo que abarata mucho la memoria nueva en esta máquina. La mezcla hacia un búfer ya existente se informa aparte.",
+      "faster_where_es": "Frente a salidas nuevas normales las ganancias se reprodujeron (1,29–1,32 veces con el 37,5 % mapeado, 2,83 con el 75 %, 4,6–6,0 con lotes contiguos). Frente a una salida nueva con páginas grandes, los casos del 37,5 % pasaron a ser más lentos (0,76–0,93); con el 75 % mapeado siguió dando 1,73 veces y con lotes contiguos 3,2–3,6. Los diseños en ráfagas e intercalados perdieron en todas las comparaciones."
+    },
+    {
+      "id": "2026-12-19-remap-huge-shmem",
+      "path": "runs/2026-12-19-remap-huge-shmem/",
+      "title": "Page-remapped merge from huge-page shared memory",
+      "date": "2026-12-19 10:20",
+      "verdict": "promising",
+      "summary": "Keeping the sorted input batches in shared memory backed by 2 MiB pages, and mapping those pages into the merged output, restored the page-remapping gain against the strongest fresh output. With about a third of the output mappable it reached 1.34–1.75× on four fresh synthetic cases and 1.38–1.47× on the registered ones, all verified, but only on one host, with a non-default kernel setting, and never against a buffer that already exists.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "1f. Map 2 MiB pages from huge-page shared memory",
+      "result": "edge overlap 1.339–1.754× on fresh seeds and 1.383–2.468× on the registered seeds against the best fresh output including huge pages",
+      "baseline": "Fastest of scalar, galloping bulk, hybrid (4 KiB) and hybrid on a 2 MiB-aligned huge-page fresh output, same huge-page shared input for all",
+      "speedup": [
+        1.339,
+        1.754
+      ],
+      "opens": [
+        "real producer pipelines that keep sorted batches in huge-page shared memory"
+      ],
+      "cost": "not captured",
+      "how": "Two sorted batches of records are merged into one read-only array. Where a long stretch of the output comes from one batch and lines up with it on a 2 MiB boundary, the program does not copy it; it asks the operating system to show the batch's own 2 MiB memory pages at that place in the output. Only the rest is copied.",
+      "compared_with": "The fastest way to merge into a new output: three merge loops with ordinary pages and the best of them with a new output on 2 MiB pages, which is much cheaper to provide on this machine. A merge into an already existing buffer is reported separately. All methods read the same inputs.",
+      "faster_where": "When about a third of the output could be mapped (the edge-overlap layout), it took 1.34–1.75× less time than the best new-output merge on four fresh cases and 1.38–1.47× on the registered ones; with three quarters mappable, 2.47×. It was still slower than or equal to merging into an existing buffer (0.75–1.27×), slower on interleaved batches (0.77–0.92×) and about even on bursty ones (0.93–1.12×).",
+      "title_es": "Mezcla con remapeo de páginas desde memoria compartida con páginas grandes",
+      "how_es": "Se mezclan dos lotes ordenados de registros en un único array de solo lectura. Donde un tramo largo de la salida procede de un lote y coincide con él en una frontera de 2 MiB, el programa no lo copia: pide al sistema operativo que muestre en ese lugar de la salida las propias páginas de 2 MiB del lote. Solo se copia el resto.",
+      "compared_with_es": "La forma más rápida de mezclar hacia una salida nueva: tres bucles de mezcla con páginas normales y el mejor de ellos con una salida nueva en páginas de 2 MiB, mucho más barata de obtener en esta máquina. La mezcla hacia un búfer ya existente se informa aparte. Todos los métodos leen las mismas entradas.",
+      "faster_where_es": "Cuando se podía mapear un tercio de la salida (diseño con solapamiento en los extremos), tardó entre 1,34 y 1,75 veces menos que la mejor mezcla hacia salida nueva en cuatro casos nuevos y 1,38–1,47 en los registrados; con tres cuartos mapeables, 2,47 veces. Siguió siendo más lento o igual que mezclar en un búfer existente (0,75–1,27), más lento con lotes intercalados (0,77–0,92) y casi igual con lotes en ráfagas (0,93–1,12)."
+    },
+    {
+      "id": "2026-12-19-remap-huge-sweep",
+      "path": "runs/2026-12-19-remap-huge-sweep/",
+      "title": "How much of a merge must be mappable for huge-page remapping to win",
+      "date": "2026-12-19 10:35",
+      "verdict": "promising",
+      "summary": "Sweeping the width of the overlap between two sorted batches showed that mapping 2 MiB pages beats even merging into an already existing buffer once most of the output is mappable. With the second batch stored right after the first, it was 2.19–2.74× faster than the existing-buffer merge at 98% mapped and 1.77–2.10× at 93%, about even at 75% and slower at 50%. The result is synthetic, from one machine, and needs a non-default kernel setting.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "1f. Map 2 MiB pages from huge-page shared memory",
+      "result": "1.773–2.306× against the best existing-buffer merge (4 KiB or THP) at 93–98% mapped on fresh seeds 2718281 and 3141592, and 1.79–2.11× with streaming-store references on seeds 8191 and 131071; 4.12–5.36× against the best fresh output",
+      "baseline": "Hybrid merge into an existing, already touched buffer on 4 KiB or huge pages (strongest reference); also the fastest fresh-output merge including huge pages",
+      "speedup": [
+        1.773,
+        2.306
+      ],
+      "opens": [
+        "real batch pipelines with narrow overlap windows and producer-chosen placement"
+      ],
+      "cost": "not captured",
+      "how": "Two sorted record batches are kept next to each other in shared memory with 2 MiB pages. To build the merged read-only array, the program maps those pages into the output wherever the output equals one batch, and merges and copies only the narrow window where the two batches interleave.",
+      "compared_with": "The best merge into a new output (three merge loops, ordinary and huge pages) and the best merge into an output buffer that already exists and is already in memory, on ordinary or huge pages. The same inputs for all methods.",
+      "faster_where": "With the interleaved window at 1.6% of the rows (98% mappable) it took 2.19–2.74× less time than the best existing-buffer merge; at 6.25% (93% mappable) 1.77–2.10×; at 25% (75% mappable) 1.09–1.21×; at 50% (50% mappable) it was slower, 0.89–1.01×. Against new outputs it was 1.46–5.57× faster. With the original placement, where only the first batch lines up, it lost to the existing buffer everywhere (0.67–0.87×).",
+      "title_es": "Cuánta parte de una mezcla debe poder mapearse para que el remapeo con páginas grandes gane",
+      "how_es": "Dos lotes ordenados de registros se guardan uno junto al otro en memoria compartida con páginas de 2 MiB. Para construir el array mezclado de solo lectura, el programa mapea esas páginas en la salida allí donde la salida coincide con un lote, y solo mezcla y copia la ventana estrecha donde los dos lotes se intercalan.",
+      "compared_with_es": "La mejor mezcla hacia una salida nueva (tres bucles de mezcla, con páginas normales y grandes) y la mejor mezcla hacia un búfer de salida que ya existe y ya está en memoria, con páginas normales o grandes. Las mismas entradas para todos los métodos.",
+      "faster_where_es": "Con la ventana intercalada en el 1,6 % de las filas (98 % mapeable) tardó entre 2,19 y 2,74 veces menos que la mejor mezcla en un búfer existente; con el 6,25 % (93 % mapeable), 1,77–2,10; con el 25 % (75 %), 1,09–1,21; con el 50 % fue más lento, 0,89–1,01. Frente a salidas nuevas fue 1,46–5,57 veces más rápido. Con la colocación original, donde solo el primer lote queda alineado, perdió siempre frente al búfer existente (0,67–0,87)."
+    },
+    {
+      "id": "2026-12-19-nt-row-scatter",
+      "path": "runs/2026-12-19-nt-row-scatter/",
+      "title": "Scattering records with non-temporal stores instead of gathering them",
+      "date": "2026-12-19 11:20",
+      "verdict": "failed",
+      "summary": "Writing each record straight to its sorted position with stores that skip the cache moved the rows about twice as fast as the usual prefetched gather, but inverting the order and providing fresh memory cost more than that saved. End to end it reached a median 1.05× with huge pages and 0.93× with ordinary pages, and no cell reached 1.3×.",
+      "model": "Claude Opus 5.5 (claude-opus-5-5, Claude Code on the web, scheduled routine)",
+      "agent": "claude",
+      "host": "cloud-xeon-avx512-kvm",
+      "idea": "25. Scatter records with full-line non-temporal stores instead of gathering them",
+      "result": "fixed candidate 0.792–0.998× with 4 KiB pages and 0.902–1.244× with THP; 0/64 cells at 1.3×",
+      "baseline": "Fastest of four argsort + 32-row prefetched gather variants (VQSort or x86-simd-sort, cached or non-temporal stores) under the same page policy",
+      "closes": [
+        "full-row non-temporal scatter as a records sort mechanism on the fresh-output contract"
+      ],
+      "speedup": [
+        0.792,
+        1.244
+      ],
+      "cost": "not captured",
+      "how": "Sort small (key, row number) tags as usual, then turn the sorted list into a destination for every row. Read the records in their original order and write each one to its destination with stores that bypass the cache, so the processor never has to wait for a random read.",
+      "compared_with": "The project's records reference, which sorts the same tags and then copies rows in output order while asking the processor to fetch upcoming rows early, in four variants. Both sides used the same page policy for the new output.",
+      "faster_where": "Moving the rows alone took 63–95 ms instead of 133–159 ms for 4 million 128-byte rows. End to end, with huge pages for the output, the fixed candidate reached 1.07–1.24× on 128-byte rows and 0.90–1.04× on 64-byte rows. With ordinary pages it was slower in every cell, 0.79–1.00×. No cell reached 1.30×.",
+      "title_es": "Dispersar registros con escrituras no temporales en lugar de reunirlos",
+      "how_es": "Ordenar como siempre etiquetas pequeñas (clave, número de fila) y convertir la lista ordenada en un destino para cada fila. Leer los registros en su orden original y escribir cada uno en su destino con escrituras que no pasan por la caché, para que el procesador nunca espere una lectura aleatoria.",
+      "compared_with_es": "La referencia de registros del proyecto, que ordena las mismas etiquetas y copia las filas en el orden de salida pidiendo al procesador que traiga por adelantado las siguientes, en cuatro variantes. Ambos lados usaron la misma política de páginas para la salida nueva.",
+      "faster_where_es": "Mover solo las filas tardó 63–95 ms en lugar de 133–159 ms con 4 millones de filas de 128 bytes. De principio a fin, con páginas grandes para la salida, el candidato fijo alcanzó 1,07–1,24 veces con filas de 128 bytes y 0,90–1,04 con filas de 64 bytes. Con páginas normales fue más lento en todas las celdas, 0,79–1,00. Ninguna celda llegó a 1,30."
+    },
+    {
       "id": "2026-12-24-narrowed-residue-radix",
       "path": "runs/2026-12-24-narrowed-residue-radix/",
       "title": "Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map",

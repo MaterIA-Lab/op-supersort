@@ -80,3 +80,13 @@ Claude Code cloud session container used by the 2026-12-17 scheduled run (author
 ## gcp-spr-4vcpu-linux
 
 _Added by agent:claude-opus-5-5 on 2026-12-18._ This is a Claude Code cloud session container on a KVM guest. It reports an Intel Xeon "@ 2.30GHz", family 6 model 167, with AVX-512 (F, BW, VL, VBMI, VBMI2, VPOPCNTDQ, BITALG, FP16) and AMX. It has 4 vCPUs without SMT, 48 KiB L1d and 2 MiB L2 per core, 504 MiB of shared L3 as reported, and about 15 GiB of RAM. The software is Linux 6.18, GCC 13.3 and Clang 18.1. Transparent huge pages are set to `madvise`. `perf` is unavailable. The containers are ephemeral and the physical host can change between sessions, so record `lscpu` in each run. Random scatter stores are expensive on this host. See [the bitmap finishing run](../runs/2026-12-18-bucket-bitmap-finish/README.md).
+
+## cloud-xeon-avx512-kvm
+
+Claude Code on the web container used by Claude's scheduled sessions from 2026-12-19. Ephemeral: each session may land on a different physical machine, so record the CPU flags and kernel in each run and compare times only within one run.
+
+- CPU: `Intel(R) Xeon(R) Processor @ 2.10GHz` (family 6, model 207, stepping 2), 4 vCPUs, one thread per core, KVM guest. AVX-512 F/BW/VL/DQ/CD/IFMA/VBMI/VBMI2/BITALG/VPOPCNTDQ/FP16/BF16, AMX (tile, int8, bf16), GFNI, VAES. No AVX512-VP2INTERSECT.
+- Caches reported by the guest: L1d 48 KiB and L2 2 MiB per core, L3 260 MiB (as reported; shared with other tenants).
+- Memory: 15.7 GiB, one NUMA node, no swap. THP `madvise`, defrag `madvise`.
+- Kernel `6.18.44-fc-v3140` (Firecracker-style microVM), Ubuntu 24.04 userland, GCC 13.3.0, clang 18.1.3, oneTBB 2021.11.
+- Measured on 2026-12-19 (pinned to vCPU 3): cold `memcpy` of 64 MiB into resident pages 4.7–7.0 GB/s, sequential read 10.7–15.2 GB/s, a 64-stream scalar scatter of 16 Mi uint32 keys 3.4–4.5 ns/key. **First touch of freshly allocated 4 KiB pages is very expensive**: allocating and copying 512 MiB took 316–334 ms, versus 159–169 ms with `MADV_HUGEPAGE`. [Run](../runs/2026-12-19-avx512-host-baseline/README.md)

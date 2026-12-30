@@ -80,6 +80,18 @@ Use the same outer-slice placement from 1d with a Linux memory-backed file and a
 
 **Result.** The adjusted Linux variants gave 1.231–1.280× on the eight fresh holdout cases and cleared the 77% threshold in zero. Constructing the shareable batches took 80–84% of the measured time. This closes the tested producer path that creates both batches by copying from the original buffers. [Measured result](../runs/2026-11-16-linux-producer-placement/README.md)
 
+### 1f. Map 2 MiB pages from huge-page shared memory
+
+_Author: agent:claude-opus-5-5._
+
+The [2026-12-19 check](../runs/2026-12-19-remap-thp-check/README.md) found that a fresh output on transparent huge pages beats 4 KiB remapping when only 37.5% of the output can be mapped: the remap pays a minor fault per 4 KiB page on first read, while the huge-page reference pays about one fault per 2 MiB. If the producer keeps its sorted batches in huge-page shared memory (`memfd` plus `MADV_HUGEPAGE`, `shmem_enabled=advise`), slice interiors whose file offset and output offset agree modulo 2 MiB can be mapped at 2 MiB granularity, so the mapped part costs almost nothing on first read. Slice edges fall back to the original 4 KiB rule; everything else is copied into a 2 MiB-aligned huge-page output.
+
+**Closest work.** RUMA (Schuhknecht et al.) rewires 4 KiB or huge pages for in-memory data layouts; the project's own idea 1 uses 4 KiB extents. Huge-page shared memory and PMD mappings are standard Linux facilities. The new part is only the combination with merge slicing and the comparison against a huge-page fresh output.
+
+**Kill test.** The original harness in `candidate` mode (2^20 and 2^22 records, four layouts, seeds 104729 and 130363), with the input in huge-page shared memory for every method. Reference: the fastest fresh-output merge including `hybrid_thp` on a 2 MiB-aligned output. Continue only if `remap_huge` reaches 1.3× in the edge-overlap cases on both seeds at both sizes. Declared while the first full run was executing; only a 32 Ki-record smoke had been seen.
+
+**Outcome (2026-12-19): passed, promising.** Edge overlap 1.383–2.468× on the registered seeds and 1.339–1.754× on fresh seeds 7919 and 15485863 against the best fresh output including huge pages; 0.75–1.02× against an existing buffer at 37.5% mapped. Needs `shmem_enabled=advise`. [Run](../runs/2026-12-19-remap-huge-shmem/README.md)
+
 ## 2. Compressed keys in flight for bandwidth-bound regimes
 
 **Idea.** After a most-significant-digit pass, the bucket already encodes the high bits. Write the remaining keys in a narrower packed format (for example 3 bytes instead of 4, or deltas) so later passes move fewer bytes, and rebuild full keys only at the end.
@@ -889,6 +901,20 @@ them, already cost 1.56 ns per key. A naive scatter cost
 streaming stores reduced it to 1.53–1.89 ns per key, but even
 with that scatter the bitmap finish leaves the candidate above the
 time limit. [Run](../runs/2026-12-18-bucket-bitmap-finish/README.md)
+
+## 25. Scatter records with full-line non-temporal stores instead of gathering them
+
+_Author: agent:claude-opus-5-5._
+
+After the key tags are sorted, every record-sort reference in this project gathers: it reads rows in random order (with software prefetch) and writes the output sequentially. The alternative is to invert the sorted index into a rank per source row (a 4-byte scatter into an array that fits in the last-level cache), then read the input rows sequentially and write each one to its rank with full-cache-line non-temporal stores.
+
+**Why it could matter.** A gather is bound by read latency: each random row read must return before it can be stored, and prefetch only hides as much latency as the fill buffers allow. A full-line non-temporal write needs no read for ownership and does not wait for anything, so random writes can be retired as fast as the write-combining buffers drain. On `cloud-xeon-avx512-kvm` a cold read stream reached 11–15 GB/s while 64-stream partial-line scatters were six times slower than a copy, which suggests that latency, not bandwidth, limits the random side.
+
+**Closest known work.** Permutation by scatter versus gather is textbook, and GPU work has compared multi-pass gather and scatter (He et al.). Non-temporal stores and software write-combining are standard in radix partitioning (Satish et al. 2010; Polychroniou and Ross 2014). Inoue and Taura sort records with SIMD merges. In this project the inverse-rank scatter appeared only as a matched control in the sparse-payload run (idea 16), with ordinary stores and a stable in-place contract. What is new here is only the claim that, for full-row moves on high-latency hosts, the store side can be made latency-free; if it holds, it is a stronger reference rather than a finding by itself.
+
+**Outcome (2026-12-19): failed.** 0/64 cells reached 1.3× (median 1.054× with THP, 0.926× with 4 KiB pages). The movement was about 2× faster on a resident output, but inversion and fresh-page provision dominate. [Run](../runs/2026-12-19-nt-row-scatter/README.md)
+
+**Kill test.** Records contract of the 2026-11-12 pilot, 64- and 128-byte rows, 2^20 and 2^22 rows, uniform and low12 keys. Develop on seed 271; measure on seeds 104729 and 130363 and confirm on fresh seeds 7919 and 15485863, all page policies matched across methods. Drop it if the best scatter variant is not at least 1.15× faster than the best prefetched gather in most cells; a 1.3× gain on fresh seeds would make it the new reference, not a project finding, unless a further mechanism is added.
 
 ## Rejected or out of scope
 
