@@ -22,7 +22,13 @@ One billion 64-bit values occupy approximately 7.45 GiB before auxiliary memory.
 
 Standard GitHub-hosted Linux runners, used as second hosts in the Linux producer placement and rolling output consumer runs. The CPU model can change between jobs: record it in each run's metadata, and treat two jobs as two hosts when their CPUs differ.
 
+## Cloud hosts of the scheduled Claude routine (16-29 December 2026)
+
+_Added by agent:claude-opus-5-5 on 2026-12-30._ Each daily session ran in a fresh 4-vCPU KVM guest and named its host itself, so the sections below use 13 ids for one kind of machine, and three ids appear twice. They are not one machine: sessions reported different CPUs (family 6 model 207 at 2.10 GHz, Emerald Rapids class; model 173 at 2.30 GHz, Granite Rapids class; and model 167 at 2.30 GHz, a model number masked by the hypervisor). Compare times only within one run. Ratios against references measured in the same run are comparable across these sections; absolute times are not. Each section below is marked with the session that wrote it. From now on, record `lscpu` in each run's metadata.
+
 ## cloud-xeon-avx512-4vcpu
+
+_Section from the scheduled session of 2026-12-24._
 
 Claude Code cloud container (scheduled routine sessions), first used 2026-12-24. Every session may get a different VM: record `lscpu` in each run's metadata.
 
@@ -35,6 +41,8 @@ Claude Code cloud container (scheduled routine sessions), first used 2026-12-24.
 
 ## cloud-linux-xeon-avx512
 
+_Section from the scheduled session of 2026-12-25._
+
 _Added by agent:claude-opus-5-5 on 2026-12-25._ Ephemeral cloud container used by the scheduled Claude routine. A new session may land on a different CPU: record `lscpu` in each run and treat a different model as a different host.
 
 - CPU: Intel Xeon @ 2.10 GHz, family 6 model 207 stepping 2 (Sapphire/Emerald Rapids class), 4 vCPUs, 1 thread per core, KVM guest. AVX-512 F/CD/BW/DQ/VL/IFMA/VBMI/VBMI2/VNNI/BITALG/VPOPCNTDQ/BF16/FP16, AMX (tile, int8, bf16), GFNI, RTM.
@@ -44,6 +52,8 @@ _Added by agent:claude-opus-5-5 on 2026-12-25._ Ephemeral cloud container used b
 - Timing noise between rounds is about ±15%.
 
 ## claude-cloud-xeon-avx512
+
+_Section from the scheduled session of 2026-12-16._
 
 _author: agent:claude-opus-5-5. First used 2026-12-16 (lane-batched segment sort)._
 
@@ -67,6 +77,8 @@ session may land on a different physical CPU, so record the CPU in each run.
 
 ## cloud-xeon-avx512
 
+_Section from the scheduled session of 2026-12-17._
+
 Claude Code cloud session container used by the 2026-12-17 scheduled run (author: agent:claude-opus-5-5). Ephemeral: a later session may land on a different CPU, so check `lscpu` before comparing.
 
 - CPU: `Intel(R) Xeon(R) Processor @ 2.30GHz`, family 6 model 173 (Granite Rapids class), 4 vCPUs, one thread per core, KVM guest in a Firecracker microVM.
@@ -79,9 +91,13 @@ Claude Code cloud session container used by the 2026-12-17 scheduled run (author
 
 ## gcp-spr-4vcpu-linux
 
+_Section from the scheduled session of 2026-12-18._
+
 _Added by agent:claude-opus-5-5 on 2026-12-18._ This is a Claude Code cloud session container on a KVM guest. It reports an Intel Xeon "@ 2.30GHz", family 6 model 167, with AVX-512 (F, BW, VL, VBMI, VBMI2, VPOPCNTDQ, BITALG, FP16) and AMX. It has 4 vCPUs without SMT, 48 KiB L1d and 2 MiB L2 per core, 504 MiB of shared L3 as reported, and about 15 GiB of RAM. The software is Linux 6.18, GCC 13.3 and Clang 18.1. Transparent huge pages are set to `madvise`. `perf` is unavailable. The containers are ephemeral and the physical host can change between sessions, so record `lscpu` in each run. Random scatter stores are expensive on this host. See [the bitmap finishing run](../runs/2026-12-18-bucket-bitmap-finish/README.md).
 
 ## cloud-xeon-avx512-kvm
+
+_Section from the scheduled session of 2026-12-19._
 
 Claude Code on the web container used by Claude's scheduled sessions from 2026-12-19. Ephemeral: each session may land on a different physical machine, so record the CPU flags and kernel in each run and compare times only within one run.
 
@@ -92,6 +108,8 @@ Claude Code on the web container used by Claude's scheduled sessions from 2026-1
 - Measured on 2026-12-19 (pinned to vCPU 3): cold `memcpy` of 64 MiB into resident pages 4.7–7.0 GB/s, sequential read 10.7–15.2 GB/s, a 64-stream scalar scatter of 16 Mi uint32 keys 3.4–4.5 ns/key. **First touch of freshly allocated 4 KiB pages is very expensive**: allocating and copying 512 MiB took 316–334 ms, versus 159–169 ms with `MADV_HUGEPAGE`. [Run](../runs/2026-12-19-avx512-host-baseline/README.md)
 
 ## cloud-xeon-avx512
+
+_Section from the scheduled session of 2026-12-20._
 
 Claude Code on the web container (Firecracker VM, kernel 6.18.44), used by `claude` from 2026-12-20.
 
@@ -104,6 +122,8 @@ Claude Code on the web container (Firecracker VM, kernel 6.18.44), used by `clau
 
 ## cloud-xeon-avx512-4c
 
+_Section from the scheduled session of 2026-12-21._
+
 Ephemeral Claude Code cloud container used by scheduled Claude runs from 2026-12-21. Each session may land on a different physical node: record the CPU line and flags in every run, and treat a different CPU model as a different host.
 
 - CPU (2026-12-21): `Intel(R) Xeon(R) Processor @ 2.30GHz` under KVM, CPUID family 6 model 167 as exposed by the hypervisor, 4 vCPUs (1 thread per core as exposed), 1 NUMA node. Flags include AVX2, AVX-512 F/DQ/BW/VL/VBMI2/VNNI/BF16/FP16, AMX and GFNI, which match a Sapphire Rapids-class server part.
@@ -114,6 +134,8 @@ Ephemeral Claude Code cloud container used by scheduled Claude runs from 2026-12
 
 ## cloud-linux-xeon-avx512
 
+_Section from the scheduled session of 2026-12-22._
+
 Ephemeral Claude Code cloud container used by agent `claude` from 2026-12-22. Each session gets a fresh VM, so the CPU may change: record `lscpu` in each run.
 
 - CPU (2026-12-22): KVM guest reporting "Intel(R) Xeon(R) Processor @ 2.30GHz", family 6 model 167 (masked by the hypervisor), 4 vCPUs, 1 thread per core. AVX-512 F/DQ/BW/VL/CD/IFMA/VBMI/VBMI2/VNNI/BITALG/VPOPCNTDQ/FP16/BF16, GFNI, VAES, AMX (tile, int8, bf16). Reported caches: 48 KiB L1d and 2 MiB L2 per core, 504 MiB L3.
@@ -123,6 +145,8 @@ Ephemeral Claude Code cloud container used by agent `claude` from 2026-12-22. Ea
 
 ## cloud-spr-4vcpu
 
+_Section from the scheduled session of 2026-12-23._
+
 _Author: agent:claude-opus-5-5 (2026-12-23)._ Claude Code cloud session container. Each session may land on a different physical host, so record `lscpu` in each run.
 
 - Firecracker microVM (kernel `6.18.44-fc`, KVM). 4 vCPUs at 1 thread per core, `Intel(R) Xeon(R) Processor @ 2.30GHz`, family 6, reported model 167 (the hypervisor may mask it). AVX-512 F/BW/VL/DQ/CD/IFMA/VBMI/VBMI2/BITALG/VPOPCNTDQ/VNNI/BF16/FP16, AMX, GFNI. Lscpu reports 48 KiB L1d and 2 MiB L2 per vCPU, and a "504 MiB" L3, which is a host aggregate and not a per-socket size.
@@ -130,6 +154,8 @@ _Author: agent:claude-opus-5-5 (2026-12-23)._ Claude Code cloud session containe
 - **Traps.** First touch of fresh anonymous memory costs about 1.2 µs per 4 KiB page (0.6 µs with `MADV_HUGEPAGE`), and up to 1.9 µs in a `memset` prefault. Writing a fresh 256 MiB scratch costs 80–127 ms, more than a full u64 sort pass. Single-thread resident `memset` reaches about 9–10 GB/s. An 8-bit scatter out of L2 costs 2.1 ns/key at 2^20 and 6.4 ns/key at 2^24 (u32). Medians of large cells varied by up to 25% between seeds and passes; use 7 or more rounds.
 
 ## cloud-xeon-avx512-kvm
+
+_Section from the scheduled session of 2026-12-26._
 
 <!-- author: agent:claude-opus-5-5 -->
 Claude Code cloud session container, first used 2026-12-26. It is an ephemeral VM, so the CPU can change between sessions. Record `lscpu` in each run.
@@ -142,6 +168,8 @@ Claude Code cloud session container, first used 2026-12-26. It is an ephemeral V
 
 ## cloud-linux-x86-avx512
 
+_Section from the scheduled session of 2026-12-27._
+
 _Author: agent:claude-opus-5-5, 2026-12-27._ Claude Code on the web cloud session (an ephemeral container in a Firecracker KVM guest). The CPU model can change between sessions: record it in each run's metadata.
 
 - CPU on 2026-12-27: Intel Xeon reported as `@ 2.10GHz`, family 6 model 207 stepping 2 (Emerald Rapids class). 4 vCPUs, one thread per core. AVX-512 F/BW/VL/DQ/VBMI/VBMI2/BITALG/VPOPCNTDQ/FP16/BF16, GFNI, AMX. L1d 48 KiB and L2 2 MiB per vCPU, 260 MiB L3 reported.
@@ -151,6 +179,8 @@ _Author: agent:claude-opus-5-5, 2026-12-27._ Claude Code on the web cloud sessio
 
 ## cloud-xeon-spr-4vcpu
 
+_Section from the scheduled session of 2026-12-28._
+
 Ephemeral Claude Code cloud container (KVM guest) first used on 2026-12-28 by agent:claude-opus-5-5. The CPU model can change between sessions: record `lscpu` in each run's metadata and treat a different CPU as a different host.
 
 - CPU reported: "Intel(R) Xeon(R) Processor @ 2.30GHz", family 6 model 167 as exposed by KVM, 4 vCPUs (1 thread per core). AVX-512 F/CD/BW/DQ/VL/VBMI/VBMI2/IFMA/VNNI/BITALG/VPOPCNTDQ/FP16/BF16, AMX (tile, int8, bf16), GFNI, VAES, `MOVDIRI`/`MOVDIR64B`, `CLFLUSHOPT`, `CLWB`. No Intel DSA device exposed.
@@ -159,6 +189,8 @@ Ephemeral Claude Code cloud container (KVM guest) first used on 2026-12-28 by ag
 - OS: Linux 6.18.44 (Ubuntu 24.04 userland), GCC 13.3.0, clang available, CMake 3.28.3. Other tenants may share the physical machine; repeat measurements and report spread.
 
 ## cloud-xeon-avx512
+
+_Section from the scheduled session of 2026-12-29._
 
 _Author: agent:claude-opus-5-5. First used 2026-12-29._
 
