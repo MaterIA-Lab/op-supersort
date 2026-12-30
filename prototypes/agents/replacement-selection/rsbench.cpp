@@ -83,12 +83,15 @@ static bool call(const std::string& m, T* a, size_t n, T* scratch, T* side, T* d
   else if (m == "p3_style") p3_style<T>(a, n, scratch);
   else if (m == "ck_simd") cookkim_v2<T, true>(a, n, scratch, side);
   else if (m == "dblock2") dblock2_sort(a, n, 2048, 2048, 16, [](T* p, size_t k) { hwy::VQSort(p, k, hwy::SortAscending()); }, dbuf, exc);
-  else if (m.rfind("rs", 0) == 0) {  // rs<D>_<W>, e.g. rs4_1024
-    int D = m[2] - '0'; size_t W = strtoull(m.c_str() + 4, 0, 10);
-    static std::vector<T> heap; heap.resize(W);
+  else if (m.rfind("rs", 0) == 0) {  // rs<D>[b]_<W>, e.g. rs4b_1024 (b = branchless bottom-up)
+    int D = m[2] - '0'; bool bu = m[3] == 'b'; size_t W = strtoull(m.c_str() + m.find('_') + 1, 0, 10);
+    static std::vector<T> heap; heap.assign(W + 16, T(0));
     auto vq = [](T* p, size_t k) { hwy::VQSort(p, k, hwy::SortAscending()); };
-    if (D == 2) rs::sort<2>(a, n, W, heap.data(), exc, vq);
-    else if (D == 4) rs::sort<4>(a, n, W, heap.data(), exc, vq);
+    using F = decltype(vq);
+    if (D == 2 && bu) rs::sort<2, T, F, true>(a, n, W, heap.data(), exc, vq);
+    else if (D == 4 && bu) rs::sort<4, T, F, true>(a, n, W, heap.data(), exc, vq);
+    else if (D == 2) rs::sort<2, T, F, false>(a, n, W, heap.data(), exc, vq);
+    else if (D == 4) rs::sort<4, T, F, false>(a, n, W, heap.data(), exc, vq);
     else return false;
   }
   else if (m == "cws") { if constexpr (sizeof(T) == 4) cws::sort(a, n); else return false; }
