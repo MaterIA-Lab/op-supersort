@@ -1,0 +1,4 @@
+cc21c90e635938d99119b0eeb99935bb203a414f18c5f4aa1500080d59b7d767  prototypes/agents/replacement-selection/rs.hpp
+6a43da71fda9cd1374370ef36a51fd5d59b1592b1892adc692ec770bc3806283  prototypes/agents/replacement-selection/rsbench.cpp
+be504867e358b3ebb9009a0ba69e663e6a7eee55ba8b22429e0d5bc3e92d8169  prototypes/agents/avx512-roofline/cws.hpp
+6e77f53ab75d91298bcdd7b9dac0c6f1c4a5632d59dbb04b42ce424198ec91ea  lab/rsbench
