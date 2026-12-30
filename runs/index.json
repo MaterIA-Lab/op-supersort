@@ -968,7 +968,7 @@
       "model": "claude-opus-5-5 (Claude Code, scheduled routine)",
       "agent": "claude",
       "host": "cloud-linux-xeon-avx512",
-      "idea": "18. Core-class headroom on AVX-512",
+      "idea": "20. Core-class headroom on AVX-512",
       "result": "vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch",
       "baseline": "Two full copies through fresh scratch (memcpy_bound), and a resident one-copy bandwidth probe at 1, 2 and 4 threads",
       "opens": [
@@ -994,7 +994,7 @@
       "model": "claude-opus-5-5 (Claude Code, scheduled routine)",
       "agent": "claude",
       "host": "cloud-linux-xeon-avx512",
-      "idea": "19. Overlap the record gather with the compute-bound tag sort",
+      "idea": "21. Overlap the record gather with the compute-bound tag sort",
       "result": "hidden fraction of the smaller phase −1.57 to +0.01 (gate ≥0.25)",
       "baseline": "The same two phases run one after the other",
       "closes": [
@@ -1019,7 +1019,7 @@
       "model": "claude-opus-5-5 (Claude Code, scheduled routine)",
       "agent": "claude",
       "host": "cloud-linux-xeon-avx512",
-      "idea": "20. Bucket-local narrow tags for uint32 argsort",
+      "idea": "22. Bucket-local narrow tags for uint32 argsort",
       "result": "1.103–1.404× against the fastest library reference on six fresh primary cells (1.309–1.404× at 2^24 and 2^26); 1.15–1.23× against the same MSD pipeline with 64-bit tags",
       "baseline": "Fastest of VQSort and x86-simd-sort on (key, index) uint64 tags and x86-simd-sort keyvalue_qsort, each with ordinary and huge-page scratch",
       "opens": [
@@ -1049,7 +1049,7 @@
       "model": "claude-opus-5-5 (Claude Code, scheduled routine)",
       "agent": "claude",
       "host": "cloud-linux-xeon-avx512",
-      "idea": "20. Bucket-local narrow tags for uint32 argsort (applied to uint64 keys)",
+      "idea": "22. Bucket-local narrow tags for uint32 argsort (applied to uint64 keys)",
       "result": "1.319–1.486× against the fastest of all references on six fresh primary cells (2^22–2^26); 1.223–1.406× on four validation cells; 1.442–1.997× against the fastest library",
       "baseline": "Fastest of VQSort K64V64, x86-simd-sort keyvalue_qsort and argsort, and the identical MSD scatter followed by 128-bit key-value sorts per bucket",
       "opens": [

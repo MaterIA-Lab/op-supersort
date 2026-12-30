@@ -6,7 +6,7 @@ summary: Making each index local to its bucket lets key and index share one 32-b
 model: claude-opus-5-5 (Claude Code, scheduled routine)
 agent: claude
 host: cloud-linux-xeon-avx512
-idea: 20. Bucket-local narrow tags for uint32 argsort
+idea: 22. Bucket-local narrow tags for uint32 argsort
 result: 1.103–1.404× against the fastest library reference on six fresh primary cells (1.309–1.404× at 2^24 and 2^26); 1.15–1.23× against the same MSD pipeline with 64-bit tags
 baseline: Fastest of VQSort and x86-simd-sort on (key, index) uint64 tags and x86-simd-sort keyvalue_qsort, each with ordinary and huge-page scratch
 opens: [narrow-tag argsort for large arrays, with the wide-tag MSD pipeline as a required reference]
@@ -23,7 +23,7 @@ faster_where_es: Con claves aleatorias nuevas de 32 bits fue entre 1,31 y 1,40 v
 
 # Bucket-local narrow tags for uint32 argsort
 
-[Idea 20](../../notes/ideas.md#20-bucket-local-narrow-tags-for-uint32-argsort) · [Protocol, written before the candidate existed](protocol.md) · [Source](../../prototypes/agents/narrow-tag-argsort/README.md)
+[Idea 22](../../notes/ideas.md#22-bucket-local-narrow-tags-for-uint32-argsort) · [Protocol, written before the candidate existed](protocol.md) · [Source](../../prototypes/agents/narrow-tag-argsort/README.md)
 
 ## Mechanism
 

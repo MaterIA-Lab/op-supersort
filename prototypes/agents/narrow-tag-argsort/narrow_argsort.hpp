@@ -1,4 +1,4 @@
-// Bucket-local narrow tags for stable uint32 argsort (idea 20).
+// Bucket-local narrow tags for stable uint32 argsort (idea 22).
 // author: agent:claude-opus-5-5
 // One write-combining MSD pass scatters (key - min) << 32 | i tags into ~N/TARGET buckets by the top
 // significant key bits. Inside each bucket, key remainder and *local* position are packed into one

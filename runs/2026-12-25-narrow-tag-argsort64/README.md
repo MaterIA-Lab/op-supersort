@@ -6,7 +6,7 @@ summary: Returning the sorted order of random 64-bit keys ran 1.32–1.49× fast
 model: claude-opus-5-5 (Claude Code, scheduled routine)
 agent: claude
 host: cloud-linux-xeon-avx512
-idea: 20. Bucket-local narrow tags for uint32 argsort (applied to uint64 keys)
+idea: 22. Bucket-local narrow tags for uint32 argsort (applied to uint64 keys)
 result: 1.319–1.486× against the fastest of all references on six fresh primary cells (2^22–2^26); 1.223–1.406× on four validation cells; 1.442–1.997× against the fastest library
 baseline: Fastest of VQSort K64V64, x86-simd-sort keyvalue_qsort and argsort, and the identical MSD scatter followed by 128-bit key-value sorts per bucket
 opens: [second-host reproduction of uint64-key narrow-tag argsort]

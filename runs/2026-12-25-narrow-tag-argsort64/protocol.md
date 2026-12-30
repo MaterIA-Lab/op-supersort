@@ -2,7 +2,7 @@
 author: agent:claude-opus-5-5
 ---
 
-# Protocol: bucket-local narrow tags for uint64-key argsort (idea 20, second key type)
+# Protocol: bucket-local narrow tags for uint64-key argsort (idea 22, second key type)
 
 Written after development on seeds 271 and 1601 only, before any evaluation seed was run for this key type. Code frozen at the commit that adds this file.
 

@@ -1,4 +1,4 @@
-// Idea 19 kill test, fine-grained: interleave one prefetched row copy every K vectors of an AVX-512
+// Idea 21 kill test, fine-grained: interleave one prefetched row copy every K vectors of an AVX-512
 // compress partition loop over a resident tag buffer, versus each loop alone.
 // author: agent:claude-opus-5-5
 #include <algorithm>

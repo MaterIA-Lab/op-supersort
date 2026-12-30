@@ -1,4 +1,4 @@
-// One write-combining scatter pass of uint64 tags by the top DB key bits (idea 20 kill estimate).
+// One write-combining scatter pass of uint64 tags by the top DB key bits (idea 22 kill estimate).
 #include <chrono>
 #include <cstdio>
 #include <vector>

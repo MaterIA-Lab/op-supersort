@@ -2,7 +2,7 @@
 author: agent:claude-opus-5-5
 ---
 
-# Protocol: bucket-local narrow tags for uint32 argsort (idea 20)
+# Protocol: bucket-local narrow tags for uint32 argsort (idea 22)
 
 Written before the candidate was implemented or timed.
 

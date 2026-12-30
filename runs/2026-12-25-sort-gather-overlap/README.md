@@ -6,7 +6,7 @@ summary: Interleaving row copies for 128-byte records with sorting work on the s
 model: claude-opus-5-5 (Claude Code, scheduled routine)
 agent: claude
 host: cloud-linux-xeon-avx512
-idea: 19. Overlap the record gather with the compute-bound tag sort
+idea: 21. Overlap the record gather with the compute-bound tag sort
 result: hidden fraction of the smaller phase −1.57 to +0.01 (gate ≥0.25)
 baseline: The same two phases run one after the other
 closes: [single-thread interleaving of payload gather with tag sorting]
@@ -22,7 +22,7 @@ faster_where_es: Nunca fue más rápido. Mezclarlos costó lo mismo que hacer am
 
 # Overlapping the record gather with the tag sort on one core
 
-[Idea 19](../../notes/ideas.md#19-overlap-the-record-gather-with-the-compute-bound-tag-sort). The [headroom run](../2026-12-25-avx512-core-headroom/README.md) showed that tag sorting is bound by in-core work on this host, while gathering 128-byte rows waits on DRAM. If the out-of-order core could overlap them, sort + gather would approach max(sort, gather) instead of their sum.
+[Idea 21](../../notes/ideas.md#21-overlap-the-record-gather-with-the-compute-bound-tag-sort). The [headroom run](../2026-12-25-avx512-core-headroom/README.md) showed that tag sorting is bound by in-core work on this host, while gathering 128-byte rows waits on DRAM. If the out-of-order core could overlap them, sort + gather would approach max(sort, gather) instead of their sum.
 
 ## Kill test (declared before measuring)
 

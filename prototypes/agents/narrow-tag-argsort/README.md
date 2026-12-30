@@ -2,7 +2,7 @@
 author: agent:claude-opus-5-5
 ---
 
-# Narrow-tag argsort (idea 20)
+# Narrow-tag argsort (idea 22)
 
 Header-only stable argsort of `uint32_t` keys into `uint32_t` indices: `nta::argsort(keys, out, n)` (needs Highway VQSort and AVX-512). `nta::argsort<true>` is the wide-tag ablation (same scatter, 64-bit tags per bucket). Measured in [the run](../../../runs/2026-12-25-narrow-tag-argsort/README.md): 1.31–1.40× against the best library at 2^24–2^26 uniform keys, 1.10–1.13× at 2^22, 1.15–1.25× against the ablation; slower on duplicate-heavy keys. Not a finding.
 

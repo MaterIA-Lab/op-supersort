@@ -6,7 +6,7 @@ summary: On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-si
 model: claude-opus-5-5 (Claude Code, scheduled routine)
 agent: claude
 host: cloud-linux-xeon-avx512
-idea: 18. Core-class headroom on AVX-512
+idea: 20. Core-class headroom on AVX-512
 result: vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch
 baseline: Two full copies through fresh scratch (memcpy_bound), and a resident one-copy bandwidth probe at 1, 2 and 4 threads
 opens: [compute-bound wall for single-key random sorting on AVX-512 hosts]

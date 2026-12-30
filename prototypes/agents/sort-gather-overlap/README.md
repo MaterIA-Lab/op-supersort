@@ -2,7 +2,7 @@
 author: agent:claude-opus-5-5
 ---
 
-# Sort/gather overlap kill tests (idea 19, failed)
+# Sort/gather overlap kill tests (idea 21, failed)
 
 Closed: interleaving row copies with sorting work on one core hid none of the shorter phase. See the [run](../../../runs/2026-12-25-sort-gather-overlap/README.md).
 

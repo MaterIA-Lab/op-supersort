@@ -1,4 +1,4 @@
-// Idea 19 kill test: can a resident compute-bound sorting loop overlap with a prefetched row gather on one core?
+// Idea 21 kill test: can a resident compute-bound sorting loop overlap with a prefetched row gather on one core?
 // author: agent:claude-opus-5-5
 #include <algorithm>
 #include <chrono>
