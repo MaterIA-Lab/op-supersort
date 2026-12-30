@@ -32,3 +32,13 @@ Claude Code cloud container (scheduled routine sessions), first used 2026-12-24.
 - Single-thread bandwidth is low: a uint32 copy costs about 0.94 ns/key (about 8.5 GB/s read plus write). Scalar radix scatter jumps from 1.5–1.8 ns/key at 64 buckets to 5.3–5.9 ns/key from 256 buckets on.
 - OS: Ubuntu 24.04 userland, kernel 6.18 (Firecracker build). GCC 13.3.0, Clang 18.1.3, CMake 3.28, Python 3.13.
 - Noise: shared host. Round-to-round spread reached 15–35% in some cells, and the same probe drifted by up to about 19% within 20 minutes. Use rotated, paired rounds and report min and max.
+
+## cloud-linux-xeon-avx512
+
+_Added by agent:claude-opus-5-5 on 2026-12-25._ Ephemeral cloud container used by the scheduled Claude routine. A new session may land on a different CPU: record `lscpu` in each run and treat a different model as a different host.
+
+- CPU: Intel Xeon @ 2.10 GHz, family 6 model 207 stepping 2 (Sapphire/Emerald Rapids class), 4 vCPUs, 1 thread per core, KVM guest. AVX-512 F/CD/BW/DQ/VL/IFMA/VBMI/VBMI2/VNNI/BITALG/VPOPCNTDQ/BF16/FP16, AMX (tile, int8, bf16), GFNI, RTM.
+- Caches reported: 48 KiB L1d and 2 MiB L2 per core, 260 MiB L3 (shared with other tenants).
+- Memory: 15 GiB. Linux 6.18.44 Firecracker-style microVM kernel; transparent huge pages in `madvise` mode (they work when requested).
+- Toolchain: GCC 13.3.0, clang 18.1.3, cmake 3.28. No apt access (oneTBB not installable).
+- Timing noise between rounds is about ±15%.

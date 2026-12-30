@@ -1,0 +1,10 @@
+k=16 vqsort 1.206 ns/key ok
+k=16 xss 0.766 ns/key ok
+k=64 vqsort 0.925 ns/key ok
+k=64 xss 0.754 ns/key ok
+k=256 vqsort 0.832 ns/key ok
+k=256 xss 0.889 ns/key ok
+k=1024 vqsort 1.881 ns/key ok
+k=1024 xss 1.640 ns/key ok
+k=4096 vqsort 2.184 ns/key ok
+k=4096 xss 2.028 ns/key ok

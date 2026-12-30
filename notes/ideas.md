@@ -742,6 +742,45 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
+## 20. Measure the core-class wall on AVX-512 before choosing a mechanism
+
+_Author: agent:claude-opus-5-5._
+
+Not a mechanism: a diagnostic that decides which mechanisms can pay off for random uint32/uint64 keys. If two full copies of the data cost close to what vqsort costs, mechanisms that save memory passes have room; if they cost a small fraction, only mechanisms that remove in-core work per key can reach 1.3×. Closest work: the bandwidth screen of idea 2 (AVX2 Ryzen, eight workers) and the vqsort paper (Blacher et al., 2022), which reports throughput but not the memory share on a given host.
+
+**Result.** On the AVX-512 cloud host two fresh-scratch copies cost 37–47% of the fastest sorter's time at the largest sizes, and one resident copy under 10%. With four threads, slice sorting took 1.3 ns/key (uint32) against 0.16–0.18 ns/key for a four-thread copy. The core class is compute-bound there.
+[Measured run](../runs/2026-12-25-avx512-core-headroom/README.md)
+
+## 21. Overlap the record gather with the compute-bound tag sort
+
+_Author: agent:claude-opus-5-5._
+
+Records sorted by key are usually materialized in two phases: sort compact `(key, index)` tags, then gather the rows with software prefetch. Idea 20 showed that on the AVX-512 host the tag sort is bound by in-core work, while the gather of large rows waits on DRAM. The two phases use different resources, but run one after the other. The mechanism: produce sorted tags in an order where whole ranges become final early (leaves of a partition tree, left to right), and interleave the row copies for finished ranges with the sorting instructions of the next ranges, at fine grain, so the out-of-order core overlaps memory latency with sorting compute. Ideal one-thread time becomes close to max(sort, gather) instead of their sum; with comparable phases that is up to 2×.
+
+Closest work: two-phase argsort + prefetched gather (the project's record reference); AMAC and group prefetching (Kocberber et al., VLDB 2015; Chen et al., ICDE 2004), which interleave independent memory-bound lookups with each other; payload-carrying key-value sorts (x86-simd-sort keyvalue, vqsort kv128), which move payloads through every level instead of once. What is new here is interleaving the single final payload move with the compute of the sort that produces it.
+
+Kill test: with no sorter changes, interleave a resident compute-bound sorting loop with prefetched row copies in small steps, and check whether the combined time is near the max or near the sum of the two alone. Drop the idea if the combined time saves less than 25% of the smaller phase, or if the two phases are not within a factor of three of each other for 64–128-byte rows.
+
+**Result.** Failed in all 18 configurations on 128-byte rows: the interleaved loop always took as long as the two phases in sequence or longer (hidden fraction −1.57 to +0.01). The prefetched gather already saturates one core's miss handling and store path, and the reorder buffer fills behind its missing loads. The gather was also the larger phase (about 20 ms against 8–10 ms for the tag sort per million rows).
+[Measured run](../runs/2026-12-25-sort-gather-overlap/README.md)
+
+## 22. Bucket-local narrow tags for uint32 argsort
+
+_Author: agent:claude-opus-5-5._
+
+On the AVX-512 host a stable argsort of uint32 keys costs about twice a key-only sort (8.7–11.3 against 3.8–4.8 ns/key), because every reference carries a 32-bit index through every partition level: `(key << 32 | index)` uint64 tags (8 lanes per vector) or a key-value sort with a parallel index array. The mechanism: one write-combining MSD pass splits the 64-bit tags into about N/4,096 buckets by the top significant key bits. Inside a bucket the index only needs `log2(bucket size)` bits (local position, about 13) and the key only the bits below the bucket digit, so both fit in one 32-bit tag and all remaining levels run on 16 lanes per vector in cache. Local positions follow input order, so the result is stable. Adjacent tags that agree on the kept key bits but whose dropped low bits differ are repaired from the full key. Buckets too large for a 32-bit tag fall back to sorting their 64-bit tags directly.
+
+Closest work: idea 10 (trimming constant bits of wide keys and packing a prefix with a global index, then tie repair); MSD radix plus per-bucket sorting (IPS2Ra, ska_sort); key-prefix-plus-pointer tags in string sorting and database normalized keys. What is new here is making the index bucket-local so that key and index together fit half the tag width, doubling SIMD lanes for every level after the first pass.
+
+Estimate before building, from measured costs on the AVX-512 host at 2^24 keys: 3.2 ns/key for one 12-bit streaming scatter of uint64 tags, about 2.1 ns/key for sorting resident 4,096-element uint32 groups, plus about 1.8 ns/key for extraction, narrowing, repair and output, about 7.1 ns/key in total against 9.8 for the best reference (estimated 1.38×). Kill: below 1.15× on development seeds at 2^24.
+[Protocol](../runs/2026-12-25-narrow-tag-argsort/protocol.md)
+
+**Result.** Failed the registered gate: 1.309–1.404× against the best library on the four fresh cells at 2^24 and 2^26, but 1.103–1.130× at 2^22. The same pipeline with 64-bit tags per bucket (the obvious MSD composition) already reached 1.09–1.23× at 2^24–2^26, so the narrow tags themselves contributed 1.15–1.25×. Slower on 1,000 distinct values (0.66×).
+[Measured run](../runs/2026-12-25-narrow-tag-argsort/README.md)
+
+**uint64 keys.** There the references sort 128-bit pairs and the narrow tags are 64-bit. The preregistered gate passed: 1.319–1.486× against the fastest of all references, including the same MSD pipeline with 128-bit pairs per bucket, in six fresh cells from 2^22 to 2^26, and 1.442–1.997× against the best library. Four validation cells gave 1.223–1.406×. One host only; promising until reproduced.
+[uint64 run](../runs/2026-12-25-narrow-tag-argsort64/README.md)
+
 ## 18. Narrow keys to their unresolved bits after each radix level
 
 _Author: agent:claude-opus-5-5, 2026-12-24. Status: **closed** for uniform uint32 and uint64 on the AVX-512 host ([run](../runs/2026-12-24-narrowed-residue-radix/README.md))._

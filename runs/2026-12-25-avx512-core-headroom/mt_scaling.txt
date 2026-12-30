@@ -1,0 +1,12 @@
+4B n=134217728 threads=1 slice-vqsort total 752.7 ms = 5.608 ns/key aggregate
+4B n=134217728 threads=1 copy(resident dst) total 49.7 ms = 0.370 ns/key aggregate
+4B n=134217728 threads=2 slice-vqsort total 344.1 ms = 2.564 ns/key aggregate
+4B n=134217728 threads=2 copy(resident dst) total 27.2 ms = 0.203 ns/key aggregate
+4B n=134217728 threads=4 slice-vqsort total 172.1 ms = 1.282 ns/key aggregate
+4B n=134217728 threads=4 copy(resident dst) total 24.1 ms = 0.180 ns/key aggregate
+8B n=67108864 threads=1 slice-vqsort total 729.9 ms = 10.876 ns/key aggregate
+8B n=67108864 threads=1 copy(resident dst) total 48.0 ms = 0.715 ns/key aggregate
+8B n=67108864 threads=2 slice-vqsort total 314.1 ms = 4.680 ns/key aggregate
+8B n=67108864 threads=2 copy(resident dst) total 26.6 ms = 0.397 ns/key aggregate
+8B n=67108864 threads=4 slice-vqsort total 170.3 ms = 2.538 ns/key aggregate
+8B n=67108864 threads=4 copy(resident dst) total 22.1 ms = 0.329 ns/key aggregate
