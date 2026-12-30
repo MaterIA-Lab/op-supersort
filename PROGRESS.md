@@ -92,6 +92,19 @@ was measured; inputs that are not nearly sorted
 cost 0.45–0.89×. The owner has been notified.
 [Timestamp block sort](runs/2026-12-17-avx512-landscape/README.md)
 
+The project's first AVX-512 machine (a 4-vCPU cloud VM) was used to
+test plain random 32-bit keys again. A new way to finish radix buckets
+marked each key in a small bit table and read the marks back in
+order. It sorted correctly but took about twice as long as Google's
+vqsort (0.46–0.47×). On this machine every method that copies keys
+to a second buffer pays twice before it sorts anything: about 24 ms
+to obtain 64 MiB of fresh memory, and a copy back. The best known
+partition-then-sort design reached only 0.63–0.70×. In-place SIMD
+quicksorts (vqsort, x86-simd-sort) were 3–4× faster than every radix
+sort tried. For random keys on such machines, a new idea must work in
+place.
+[Bitmap finishing and headroom](runs/2026-12-18-bucket-bitmap-finish/README.md)
+
 Windows tracking found exactly which pages a writer changed and let
 the sorter skip about 83% of tail comparisons. The complete
 write-and-sort operation ran at 0.410-0.456× of ordinary full
@@ -293,7 +306,7 @@ The caveats matter:
 Generated from the run logs by `scripts/build_progress.py`. Newest first.
 
 <!-- RUNS:START -->
-46 runs: 8 promising, 27 failed, 7 diagnostic, 4 setup.
+47 runs: 8 promising, 28 failed, 7 diagnostic, 4 setup.
 
 | Date | Run | Verdict | Result | What we learned |
 |---|---|---|---|---|
@@ -304,6 +317,7 @@ Generated from the run logs by `scripts/build_progress.py`. Newest first.
 | 2026-12-25 09:40 | [Where the time goes when sorting random integers on an AVX-512 cloud host](runs/2026-12-25-avx512-core-headroom/) | 🔎 diagnostic | vqsort / x86-simd-sort 4.8–5.9 ns per uint32 key and 9.6–12.1 ns per uint64 key at 256 MiB–1 GiB, against 2.0–4.5 ns per key for two full copies with fresh scratch | On a 4-vCPU AVX-512 Xeon microVM the fastest sorters (vqsort and x86-simd-sort) spend most of their time computing, not moving memory. At 512 MiB of uint32 keys, memory transfer accounts for well under half of the sort time, and with four threads a full copy of the data takes about one eighth of the time the four threads spend sorting their own slices. |
 | 2026-12-24 10:40 | [Stable vectorized quicksort for key-value pairs](runs/2026-12-24-stable-vector-quicksort/) | ❌ failed | 1.012-1.048× (uniform 16M), 0.759-0.844× (uniform 64M), 1.214-1.220× (1,000 distinct keys, 16M) on holdout seeds | A stable AVX-512 quicksort that keeps keys and values in separate arrays and partitions with order-preserving compress was correct on every input but missed 1.30×. It reached 1.01-1.05× on 16M uniform keys, 0.76-0.84× on 64M and 1.21-1.22× with 1,000 distinct keys, against a write-combined stable radix sort and a tuned distinct-key counting sort. |
 | 2026-12-24 09:30 | [Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map](runs/2026-12-24-narrowed-residue-radix/) | ❌ failed | 0.632-0.661× (uint32) and 0.830-0.855× (uint64) on 16M uniform keys, dev seeds 271 and 1601 | Sorting only the still-unresolved low bits made the in-cache phase 10-22% cheaper. The full sort still reached only 0.63-0.66× (32-bit keys) and 0.83-0.86× (64-bit keys) of the speed of AVX-512 quicksort on 16M uniform keys, because each pass over main memory costs as much as several quicksort levels on this Xeon host. |
+| 2026-12-18 09:30 | [Bitmap finishing of radix buckets on an AVX-512 host](runs/2026-12-18-bucket-bitmap-finish/) | ❌ failed | 0.46–0.47× at 2^24 on both development seeds (kill test) | Finishing each radix bucket with an L2-resident bitmap was correct but ran at 0.46–0.47× of vqsort on 16.8 million random 32-bit keys. The bitmap finish cost 3.98 ns per key, compared with 2.28 ns for vqsort on the same buckets. On this VM, scatter passes are also expensive, which makes every radix-type sort tested 3.2–4.5× slower than vqsort. |
 | 2026-12-17 11:20 | [Block sort with boundary repair for jittered timestamps on an AVX-512 host](runs/2026-12-17-avx512-landscape/) | 🟡 promising | 1.77–3.24× (round 1, 8 cells), 1.46–3.44× (round 2, 16 cells), 1.47–1.95× on records (round 3, 16 cells), 1.75–4.59× with 4 threads (round 4, 16 cells) | On a cloud Xeon with AVX-512, sorting 2,048-key blocks and repairing only the block boundaries sorted jittered 64-bit timestamps 1.77–3.44× faster than the fastest of VQSort, x86-simd-sort, LearnedSort, pdqsort, IPS⁴o and Rust's sorts on 16 fresh cells, 1.46–2.03× when 1% of keys were displaced by up to 100,000 positions, 1.47–1.95× on 16 cells of 16-byte records, and 1.75–4.59× with four threads against parallel sorters. The adaptive principle is known, the large inputs are synthetic (one small real flight table gave 1.10–1.22×) and only one host was measured; inputs outside the class cost 0.64–0.89× (0.45× in the four-thread version). |
 | 2026-12-16 16:05 | [One CSR row per AVX-512 lane for sorting many short rows](runs/2026-12-16-lane-batched-segments/) | 🟡 promising | vs strongest references incl. prefetch: random-length rows 0.86-1.00× keys, 1.19-1.33× pairs; fixed-length rows 1.84-3.64× (8), 2.06-2.37× (13), 1.28-1.66× (24-25), 0.97-1.03× keys at 16; R-MAT 0.89-0.97× | Giving each AVX-512 lane its own short sparse-matrix row first looked 1.4-2.1× faster than per-row sorters, but a known-technique reference that groups rows by exact length and prefetches each row matched it on random short rows (0.86-1.00× for column numbers, 1.19-1.33× with values). The gain survives on rows of one fixed length that does not fill a vector: 1.84-3.64× at 8 entries, 2.06-2.37× at 13, 1.33-1.66× at 24-25, but about 1.0× for keys at exactly 16. One thread, one host. |
 | 2026-12-16 15:00 | [Coordination for agents working in parallel](runs/2026-12-16-parallel-agents/) | ⚙️ setup | — | Added claims, cross-reviews and a merge driver so that several AI agents (for example Claude and Codex) can run experiments at the same time without repeating work or causing merge conflicts in the shared progress files. |

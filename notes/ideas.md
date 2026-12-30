@@ -858,6 +858,38 @@ jittered u64 timestamps, 1.46–2.03× with 1% of keys far away, and
 0.64–0.89×. With four threads 1.75–4.59× against parallel sorters
 (random-key control 0.45×). [Run](../runs/2026-12-17-avx512-landscape/README.md)
 
+## 24. Finish MSD buckets as L2-resident bitmaps
+
+_Author: agent:claude-opus-5-5._
+
+Sort uniform 32-bit keys with one MSD scatter by the top 12 bits.
+Then finish each bucket without comparisons: set one bit per key in a
+128 KiB bitmap of the remaining 20 bits, send keys whose bit was
+already set to a short duplicate list, and emit set bits in order with
+`tzcnt` while zeroing each word, so no clearing pass is needed. The
+hoped-for gain was to replace the in-cache comparison sort of each
+bucket (O(log m) work per key) with O(1) work per key.
+
+Closest known work: Bentley's bitmap sort (*Programming Pearls*,
+column 1), R's [`bit::bit_sort`](https://search.r-project.org/CRAN/refmans/bit/html/bit_sort.html)
+(bitmap of first occurrences, sorted remainder, merge), MSD radix
+sorts with small-bucket finishers (IPS²Ra, ska_sort) and MSD
+partitioning followed by a SIMD base case. The new part was the
+per-bucket bitmap that keeps the density fixed at N/2^32 and stays
+in L2. The test used the first AVX-512 host in the project.
+[Registered protocol](../runs/2026-12-18-bucket-bitmap-finish/protocol.md)
+
+**Result.** Killed on development seeds. At 2^24 keys the complete
+candidate took 169.5–181.7 ms against 80.2–84.2 ms for vqsort
+(0.46–0.47×). The bitmap finish alone cost 3.98 ns per key at 2^24.
+VQSort sorting the same pre-scattered 4,096-key buckets cost
+2.28 ns per key. Setting and clearing the bits, without emitting
+them, already cost 1.56 ns per key. A naive scatter cost
+3.5–4.8 ns per key on this VM. Software write-combining with
+streaming stores reduced it to 1.53–1.89 ns per key, but even
+with that scatter the bitmap finish leaves the candidate above the
+time limit. [Run](../runs/2026-12-18-bucket-bitmap-finish/README.md)
+
 ## Rejected or out of scope
 
 - Dispatching between known sorters by detected distribution (the prior E054 approach). This is a combination of known techniques, not a finding under the current goal, though it may still be useful inside a library.

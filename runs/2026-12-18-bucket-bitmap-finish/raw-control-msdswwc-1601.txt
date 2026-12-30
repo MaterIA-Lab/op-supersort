@@ -1,0 +1,9 @@
+lg=20 dist=u32 seed=1601 method=msdswwc median_ms=5.820 min=5.129 max=7.602 raw=7.602;5.749;5.129;6.038;5.820
+lg=20 dist=u32 seed=1601 method=vqsort median_ms=4.084 min=3.624 max=4.781 raw=4.781;3.669;3.624;4.650;4.084
+lg=20 dist=u32 seed=1601 method=xss512 median_ms=4.793 min=4.600 max=4.857 raw=4.793;4.857;4.681;4.822;4.600
+lg=24 dist=u32 seed=1601 method=msdswwc median_ms=148.356 min=133.558 max=159.693 raw=148.018;133.558;148.356;155.352;159.693
+lg=24 dist=u32 seed=1601 method=vqsort median_ms=99.379 min=87.160 max=106.947 raw=100.882;87.160;88.412;99.379;106.947
+lg=24 dist=u32 seed=1601 method=xss512 median_ms=92.801 min=85.342 max=108.309 raw=90.442;85.342;92.801;100.021;108.309
+lg=26 dist=u32 seed=1601 method=msdswwc median_ms=620.125 min=545.389 max=691.350 raw=691.350;545.389;547.774;686.750;620.125
+lg=26 dist=u32 seed=1601 method=vqsort median_ms=409.554 min=372.967 max=429.942 raw=402.874;372.967;409.554;429.942;423.552
+lg=26 dist=u32 seed=1601 method=xss512 median_ms=417.058 min=374.397 max=453.353 raw=399.943;430.352;374.397;417.058;453.353

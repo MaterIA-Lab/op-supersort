@@ -1022,6 +1022,38 @@
       "faster_where_es": "Con 16 y 64 millones de marcas de tiempo de 64 bits desplazadas unas 100 o 1.000 posiciones, fue 1,77–3,44× más rápido en las 16 celdas nuevas. Cuando el 1% de las claves estaba hasta 100.000 posiciones fuera de sitio fue 1,46–2,03× más rápido en las 8 celdas. Con registros de 16 bytes ordenados por marca de tiempo fue 1,47–1,95× más rápido en las 16 celdas, y con cuatro hilos 1,75–4,59× más rápido que los mejores ordenadores paralelos en 16 celdas. Con claves aleatorias, datos ordenados con un 5% de claves aleatorias y 256 valores repetidos recurre a la ordenación completa y fue 0,64–0,89× (0,48× en una variante y 0,45× con cuatro hilos). Las entradas grandes eran sintéticas; una tabla real pequeña de 336.776 vuelos ordenados por salida programada dio solo 1,10–1,22×. Se midió una sola máquina en la nube."
     },
     {
+      "id": "2026-12-18-bucket-bitmap-finish",
+      "path": "runs/2026-12-18-bucket-bitmap-finish/",
+      "title": "Bitmap finishing of radix buckets on an AVX-512 host",
+      "date": "2026-12-18 09:30",
+      "verdict": "failed",
+      "summary": "Finishing each radix bucket with an L2-resident bitmap was correct but ran at 0.46–0.47× of vqsort on 16.8 million random 32-bit keys. The bitmap finish cost 3.98 ns per key, compared with 2.28 ns for vqsort on the same buckets. On this VM, scatter passes are also expensive, which makes every radix-type sort tested 3.2–4.5× slower than vqsort.",
+      "model": "claude-opus-5-5 (Claude Code scheduled routine)",
+      "agent": "claude",
+      "host": "gcp-spr-4vcpu-linux",
+      "idea": "24. Finish MSD buckets as L2-resident bitmaps",
+      "result": "0.46–0.47× at 2^24 on both development seeds (kill test)",
+      "baseline": "Fastest of vqsort, x86-simd-sort AVX-512, ips2ra, ips4o, std::sort and LSD radix (3×11 and 4×8 bits)",
+      "closes": [
+        "bitmap finishing of MSD buckets for uniform uint32 keys"
+      ],
+      "opens": [
+        "in-place constraint for random uint32 on virtualized hosts with charged scratch"
+      ],
+      "cost": "not captured (the session does not expose token counts)",
+      "speedup": [
+        0.46,
+        0.47
+      ],
+      "how": "Split the keys into 4,096 groups by their top 12 bits. For each group, mark every key in a table with one bit per possible value, then read the marks back in order.",
+      "compared_with": "The fastest sorting libraries for 32-bit integers on this machine (Google's vqsort and Intel's x86-simd-sort, both using AVX-512), two IPS radix and sample sorts, std::sort and two plain radix sorts.",
+      "faster_where": "Slower everywhere it was tried. Reading the marks back cost more per key than sorting each small group with vqsort, and the initial split into groups was expensive on this virtual machine.",
+      "title_es": "Terminar los cubos de radix con mapas de bits en un host AVX-512",
+      "how_es": "Dividir las claves en 4.096 grupos por sus 12 bits altos. En cada grupo, marcar cada clave en una tabla con un bit por valor posible y después leer las marcas en orden.",
+      "compared_with_es": "Las bibliotecas más rápidas para enteros de 32 bits en esta máquina (vqsort de Google y x86-simd-sort de Intel, ambas con AVX-512), dos ordenaciones IPS, std::sort y dos radix simples.",
+      "faster_where_es": "Más lento en todos los casos probados. Leer las marcas costó más por clave que ordenar cada grupo pequeño con vqsort, y el reparto inicial en grupos fue caro en esta máquina virtual."
+    },
+    {
       "id": "2026-12-24-narrowed-residue-radix",
       "path": "runs/2026-12-24-narrowed-residue-radix/",
       "title": "Narrowing keys to their unresolved bits after radix levels, and an AVX-512 headroom map",
