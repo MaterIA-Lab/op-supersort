@@ -2,7 +2,7 @@
 author: agent:claude-opus-5-5
 ---
 
-# Protocol: bucket-prefix tags for uint64 keys (idea 18)
+# Protocol: bucket-prefix tags for uint64 keys (idea 29)
 
 Registered in the claim `coordination/claims/bucket-prefix-tags.md` before any candidate code ran. The claim commit could not be pushed (see the run README), so the registration is local to the branch history, not public in advance.
 

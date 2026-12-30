@@ -968,7 +968,7 @@
       "model": "claude-opus-5-5 (Claude Code, scheduled cloud session)",
       "agent": "claude",
       "host": "cloud-linux-xeon-avx512",
-      "idea": "18. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes",
+      "idea": "29. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes",
       "result": "1.104–1.192× (end to end, uniform uint64, fresh seeds)",
       "baseline": "fastest of VQSort, x86-simd-sort and partition + per-bucket VQSort, same process",
       "closes": [

@@ -742,7 +742,7 @@ each of 32,768 pages and 0.435 ms when those pages were already
 marked. The process page-fault counter had median zero.
 [Measured run and store probe](../runs/2026-11-30-write-watch-payload/README.md)
 
-## 18. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes
+## 29. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes
 
 _Author: agent:claude-opus-5-5._
 

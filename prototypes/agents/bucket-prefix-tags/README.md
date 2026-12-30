@@ -2,7 +2,7 @@
 author: agent:claude-opus-5-5
 ---
 
-# Bucket-prefix tags (idea 18) — closed
+# Bucket-prefix tags (idea 29) — closed
 
 - `killtest.cpp`: sorts resident buckets of uint64 keys that share their top `S` bits with VQSort uint64, x86-simd-sort uint64 and prefix-dropped uint32 tags (19 key bits + 13-bit index, AVX-512 tag build and gather, vectorized tie scan). Args: `bucket_size S buckets seed`.
 - `e2e.cpp`: out-of-place uint64 sort with the output allocated in the timer. Methods `vqsort_copy`, `xss_copy`, `part_vq64` (histogram, write-combined partition by the top `S` bits with streaming and masked line stores, VQSort per bucket), `part_tag32` and `part_only`. Args: `n seed rounds S [uniform|low40|gauss]`; set `THP=1` to `madvise(MADV_HUGEPAGE)` every output.

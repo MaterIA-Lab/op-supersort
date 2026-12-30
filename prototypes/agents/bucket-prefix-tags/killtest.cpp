@@ -1,4 +1,4 @@
-// Kill test for idea 18: sort a resident bucket of uint64 keys that share their top S bits.
+// Kill test for idea 29: sort a resident bucket of uint64 keys that share their top S bits.
 // (a) VQSort uint64 in place; (b) xss avx512 uint64 in place;
 // (c) prefix-dropped uint32 tags (19 key bits + 13-bit index), VQSort uint32, gather, tie repair, copy back.
 #include <algorithm>

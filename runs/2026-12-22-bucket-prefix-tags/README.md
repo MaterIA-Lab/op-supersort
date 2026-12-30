@@ -6,7 +6,7 @@ summary: After a partition pass, dropping each bucket's shared top bits let 64-b
 model: claude-opus-5-5 (Claude Code, scheduled cloud session)
 agent: claude
 host: cloud-linux-xeon-avx512
-idea: 18. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes
+idea: 29. Drop the bucket's implied prefix so 64-bit keys sort in 32-bit lanes
 result: 1.104–1.192× (end to end, uniform uint64, fresh seeds)
 baseline: fastest of VQSort, x86-simd-sort and partition + per-bucket VQSort, same process
 closes: [bucket-prefix uint32 tags for uniform uint64 keys]
@@ -22,7 +22,7 @@ compared_with_es: VQSort de Google y x86-simd-sort de Intel (ambos AVX-512), cad
 faster_where_es: Con 16 y 128 millones de claves uniformes de 64 bits fue 1,10–1,19× más rápido que la mejor de las tres, por debajo del objetivo de 1,30×, y 1,26–1,51× más rápido que VQSort solo, sobre todo gracias a la pasada de partición ya conocida. La ordenación de cada cubeta tardó el 68–77% del tiempo de VQSort de 64 bits. Fue más lento (0,81×) con claves concentradas en pocas cubetas y 1,03× con una distribución triangular.
 ---
 
-# Bucket-prefix tags for uint64 keys (idea 18)
+# Bucket-prefix tags for uint64 keys (idea 29)
 
 First run on a new host class: an AVX-512 Xeon cloud VM ([`cloud-linux-xeon-avx512`](../../notes/hardware.md#cloud-linux-xeon-avx512)). All earlier runs used the AVX2-only Ryzen or GitHub runners. Registered method: [protocol](protocol.md). Code: [prototype](../../prototypes/agents/bucket-prefix-tags/README.md).
 
@@ -36,7 +36,7 @@ Measured on this host before the candidate existed (in-place, resident, VQSort `
 | 65,536 | 2.5 | 4.7 |
 | 2^24 | 4.3 | 9.2 |
 
-The in-cache base case dominates large sorts here, and 32-bit sorting costs about half of 64-bit sorting. Idea 18 tries to get the 32-bit rate for 64-bit keys by using the prefix that a partition pass already implies.
+The in-cache base case dominates large sorts here, and 32-bit sorting costs about half of 64-bit sorting. Idea 29 tries to get the 32-bit rate for 64-bit keys by using the prefix that a partition pass already implies.
 
 ## Kill test: one resident bucket at a time
 
@@ -67,7 +67,7 @@ Medians in ms, output allocated inside the timer with `MADV_HUGEPAGE` for every 
 
 ## What this shows
 
-- **Idea 18 closes.** Halving the lane width works for the sort itself, but tag build, gather, tie scan and copy back cost about 2 cycles per key, and the partition cost is shared by the candidate and the known combination.
+- **Idea 29 closes.** Halving the lane width works for the sort itself, but tag build, gather, tie scan and copy back cost about 2 cycles per key, and the partition cost is shared by the candidate and the known combination.
 - **The reference set for out-of-place uint64 on AVX-512 must include partition + VQSort.** A simple 4,096- or 32,768-way write-combined partition followed by VQSort per bucket was 1.08–1.27× faster than the best library call (VQSort or x86-simd-sort after a copy) on uniform keys. This is a known combination, not a finding, but it is the strongest reference measured here.
 - **On this host IPS2Ra and IPS4o are far behind** (sequential, in place, 2^24 uint64: 20.8–26.1 ns/key for IPS2Ra and 25.0–33.5 for IPS4o, against 10.3–12.2 for VQSort; [raw](inplace_refs_u64_16M.csv), [uint32](inplace_refs_u32_16M.csv)). The prior research also saw IPS2Ra far slower than VQSort. Neither is configured for AVX-512 base cases, so they are not the strongest references on this class.
 - **Skewed keys break the partition.** With all keys in a few top buckets (`low40`), buckets exceed 8,192 keys and both partition variants lose (0.81–0.84×). A sample-based splitter would be needed, which would make it a known sample sort.
