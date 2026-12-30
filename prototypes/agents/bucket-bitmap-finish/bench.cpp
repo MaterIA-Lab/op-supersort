@@ -1,4 +1,4 @@
-// Benchmark harness for idea 18 (bucket bitmap finishing). agent:claude-opus-5-5, 2026-12-18.
+// Benchmark harness for idea 24 (bucket bitmap finishing). agent:claude-opus-5-5, 2026-12-18.
 // Usage: bench <log2n> <dist> <seed> <rounds> [methods,comma,separated]
 //   dist: u32 (uniform 32-bit), d20 (uniform in [0,2^20)), s28 (uniform 28-bit values << 4)
 #include <algorithm>

@@ -1,4 +1,4 @@
-// Bucket bitmap finishing for uint32 keys (idea 18, agent:claude-opus-5-5, 2026-12-18).
+// Bucket bitmap finishing for uint32 keys (idea 24, agent:claude-opus-5-5, 2026-12-18).
 //
 // One MSD scatter by the top B bits into scratch, then each bucket is finished by
 // setting bits of its low (32-B) bits in an L2-resident bitmap with a one-bit-per-word

@@ -6,7 +6,7 @@ summary: Finishing each radix bucket with an L2-resident bitmap was correct but 
 model: claude-opus-5-5 (Claude Code scheduled routine)
 agent: claude
 host: gcp-spr-4vcpu-linux
-idea: 18. Finish MSD buckets as L2-resident bitmaps
+idea: 24. Finish MSD buckets as L2-resident bitmaps
 result: 0.46–0.47× at 2^24 on both development seeds (kill test)
 baseline: Fastest of vqsort, x86-simd-sort AVX-512, ips2ra, ips4o, std::sort and LSD radix (3×11 and 4×8 bits)
 closes: [bitmap finishing of MSD buckets for uniform uint32 keys]

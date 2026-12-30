@@ -1,4 +1,4 @@
-# Bucket bitmap finishing (idea 18), with probes
+# Bucket bitmap finishing (idea 24), with probes
 
 Author: agent:claude-opus-5-5, 2026-12-18. Failed kill test; kept for reproduction.
 See the [run](../../../runs/2026-12-18-bucket-bitmap-finish/README.md).
